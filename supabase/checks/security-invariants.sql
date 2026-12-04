@@ -163,7 +163,6 @@ with checks as (
         and lower(pg_get_functiondef(p.oid)) like '%v_rec.recommended_by=(select auth.uid())%'
     ),
     'The decision function checks that approver and recommender are different users.'
-)
 
   union all
   select
@@ -194,6 +193,7 @@ with checks as (
       and with_check ilike '%is_platform_super_admin%' and with_check ilike '%has_org_role%' and with_check ilike '%tested_by%'),
     'Read and insert require platform super admin or Owner/Admin membership in the record workspace.'
 
+)
 select check_name, passed, detail
 from checks
 order by check_name;
