@@ -170,13 +170,12 @@ async function loadPlatformAdminOverview() {
   if (!isPlatformSuperAdmin || !supabase) return;
   $("#platform-admin-identity").textContent=currentUser?.email||"Platform owner";
   $("#platform-workspaces").innerHTML='<tr><td colspan="6" class="empty-row">Loading workspaces…</td></tr>';
-  const [orgResult,memberResult,caseResult,auditResult]=await Promise.all([
+  const [orgResult,metricsResult,auditResult]=await Promise.all([
     supabase.from("organizations").select("id,name,slug,organization_type,is_active,created_at").order("created_at",{ascending:false}),
-    supabase.from("organization_members").select("organization_id,user_id"),
-    supabase.from("applications").select("organization_id"),
+    supabase.rpc("platform_get_workspace_metrics"),
     supabase.from("platform_admin_audit").select("id,organization_id,target_email,action,old_role,new_role,created_at").order("created_at",{ascending:false}).limit(20)
   ]);
-  const error=orgResult.error||memberResult.error||caseResult.error||auditResult.error;
+  const error=orgResult.error||metricsResult.error||auditResult.error;
   if(error) {
     $("#platform-workspaces").innerHTML='<tr><td colspan="6" class="empty-row">Platform data could not be loaded. Check database permissions.</td></tr>';
     setMessage("#platform-role-message",error.message,true);
@@ -184,16 +183,12 @@ async function loadPlatformAdminOverview() {
     return;
   }
   const orgs=orgResult.data||[];
-  const memberRows=memberResult.data||[];
-  const caseRows=caseResult.data||[];
+  const metrics=metricsResult.data||[];
   platformWorkspaces=orgs;
-  const memberCounts={},caseCounts={};
-  orgs.forEach(org=>{memberCounts[org.id]=0;caseCounts[org.id]=0;});
-  memberRows.forEach(row=>{if(row.organization_id in memberCounts)memberCounts[row.organization_id]++;});
-  caseRows.forEach(row=>{if(row.organization_id in caseCounts)caseCounts[row.organization_id]++;});
+  const metricMap=Object.fromEntries(metrics.map(row=>[row.organization_id,row]));
   $("#platform-stat-workspaces").textContent=orgs.length;
-  $("#platform-stat-members").textContent=new Set(memberRows.map(x=>x.user_id)).size;
-  $("#platform-stat-cases").textContent=caseRows.length;
+  $("#platform-stat-members").textContent=metrics.reduce((sum,row)=>sum+Number(row.member_count||0),0);
+  $("#platform-stat-cases").textContent=metrics.reduce((sum,row)=>sum+Number(row.case_count||0),0);
   const select=$("#platform-workspace-select");
   const previous=select.value;
   select.innerHTML='<option value="">Choose a workspace</option>'+orgs.map(org=>'<option value="'+escapeHtml(org.id)+'">'+escapeHtml(org.name)+'</option>').join("");
@@ -202,7 +197,7 @@ async function loadPlatformAdminOverview() {
   $("#platform-workspaces").innerHTML=orgs.length?orgs.map(org=>(
     '<tr><td><strong>'+escapeHtml(org.name)+'</strong><br><small class="muted">'+escapeHtml(org.slug)+'</small></td>'+
     '<td>'+escapeHtml((org.organization_type||"workspace").replaceAll("_"," "))+'</td>'+
-    '<td>'+memberCounts[org.id]+'</td><td>'+caseCounts[org.id]+'</td>'+
+    '<td>'+Number(metricMap[org.id]?.member_count||0)+'</td><td>'+Number(metricMap[org.id]?.case_count||0)+'</td>'+
     '<td><span class="status '+(org.is_active?"completed":"declined")+'">'+(org.is_active?"Active":"Inactive")+'</span></td>'+
     '<td><button class="table-action" type="button" data-platform-open="'+escapeHtml(org.id)+'">Manage</button></td></tr>'
   )).join(""):'<tr><td colspan="6" class="empty-row">No workspaces have been created.</td></tr>';
