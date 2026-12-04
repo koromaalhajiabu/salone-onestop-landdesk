@@ -55,6 +55,7 @@ function syncAuthGate() {
   const authenticated = Boolean(currentUser) && !forceAuthScreen;
   $("#auth-gate").hidden = authenticated;
   $("#app-shell").hidden = !authenticated;
+  $("#skip-link").href = authenticated ? "#app-main" : "#auth-title";
 }
 
 function showView(view) {
