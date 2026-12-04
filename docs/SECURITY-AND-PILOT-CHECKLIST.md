@@ -1,41 +1,81 @@
 # Security and pilot checklist
 
-## Before real data
+This checklist is a pre-deployment control document. It does not certify the application or replace a government security assessment.
 
-- [ ] Confirm the contracting organization is authorized to process each category of client and land-service information.
-- [ ] Complete a data map: purpose, lawful basis/consent, data fields, users, retention period, deletion and disclosure rules.
-- [ ] Obtain written approval from the data owner before importing paper registers or scanned files.
-- [ ] Do not collect NIN, full ID images, bank details, mobile-money PINs, OTPs or full title documents in the current build.
-- [ ] Confirm who owns the Supabase project, who can access it, who pays for it and how backups/export will be handled.
-- [ ] Enable MFA for administrator accounts; restrict dashboard access to named maintainers.
-- [ ] Review the Supabase Security Advisor and ensure all exposed tables have RLS enabled.
-- [ ] Ensure only publishable keys are present in client code; search the repository for service-role/secret keys before publishing.
-- [ ] Confirm Supabase Data API exposure settings; RLS policies do not replace schema/table grants.
-- [ ] Verify Auth site URL and exact GitHub Pages redirect URL.
-- [ ] Establish an incident contact, breach escalation process, support hours and data restoration procedure.
+## Institutional authorization and data governance
 
-## Required role tests
+- [ ] Obtain written sponsorship and authorization from the responsible Government of Sierra Leone institution.
+- [ ] Appoint a service owner, data controller, data steward, system owner and named security contact.
+- [ ] Confirm the lawful authority and purpose for every service and each personal-data field.
+- [ ] Complete a data map and privacy impact assessment covering collection, access, disclosure, retention, correction, export and deletion.
+- [ ] Approve records classifications, retention schedules, archive procedures and legal-hold rules.
+- [ ] Obtain written approval from the data owner before importing any existing register or paper file.
+- [ ] Agree where data may be hosted, which support personnel may access it, and the country's data-residency requirements.
+- [ ] Establish a public privacy notice, accessibility support path and complaints/escalation procedure.
 
-1. Citizen A creates an account and submits a case.
-2. Citizen A can read that case and its event history.
-3. Citizen B cannot read Citizen A's case or event history.
-4. Citizen B cannot update the status of Citizen A's case.
-5. A user without organization membership cannot open the Officer Desk or read organization case files.
-6. An `officer` member can read and update cases for their organization only.
-7. An `auditor` can read case files and audit events but cannot update cases.
-8. A citizen cannot insert an `application_events` row directly or delete a case.
-9. An inactive service cannot be used to submit a new case.
-10. Unauthenticated visitors cannot read case records or profiles.
+## Technical and security controls
+
+- [ ] Enable multi-factor authentication for all privileged accounts.
+- [ ] Restrict Supabase and GitHub administrative access to named maintainers.
+- [ ] Review Supabase Security Advisor findings and resolve applicable warnings.
+- [ ] Ensure all exposed tables have row-level security enabled and least-privilege grants.
+- [ ] Confirm no service-role key, secret API key, database password or provider credential is present in client code or Git history.
+- [ ] Confirm Auth Site URL and exact production redirect URLs.
+- [ ] Configure supported password-strength and breached-password controls for the subscription tier in use.
+- [ ] Define rate limits, account lockout/abuse response and credential-recovery support.
+- [ ] Complete independent application security testing against the selected OWASP ASVS baseline.
+- [ ] Verify audit retention, log access, timestamp handling and protection against unauthorized modification.
+- [ ] Define encryption, backup frequency, restoration objectives, recovery-point objective (RPO), recovery-time objective (RTO) and run a restore drill.
+- [ ] Complete dependency review, vulnerability scanning and change/deployment approval procedures.
+- [ ] Perform load and resilience testing using realistic expected public-service demand.
+
+## Accessibility and usability
+
+- [ ] Conduct an independent WCAG 2.2 AA accessibility assessment.
+- [ ] Test keyboard-only navigation, visible focus, labels, validation and error announcements.
+- [ ] Test screen-reader behavior and enlarged text/zoom.
+- [ ] Test on low-cost Android devices, narrow screens and slow connections.
+- [ ] Confirm that users can understand service steps and status labels without relying only on colour.
+- [ ] Validate all language translations with fluent reviewers before publishing them.
+
+## Integration and public-sector readiness
+
+- [ ] Do not connect NCRA/NIN, statutory registers, GIS data, mobile money, SMS or USSD without written agreements and approved technical specifications.
+- [ ] Use documented, versioned APIs and secure server-side integrations for any future external connection.
+- [ ] Complete data-sharing agreements and end-to-end tests with each participating institution.
+- [ ] Do not accept statutory fees or represent a payment as official until the responsible authority and payment provider approve the arrangement.
+- [ ] Define service hours, support ownership, incident severity levels, response times and escalation.
+- [ ] Train users and publish role-specific operating procedures before go-live.
+- [ ] Obtain formal sign-off from the institutional service owner before real public records are entered.
+
+## Required role and security tests
+
+1. Citizen A creates an account and submits a request.
+2. Citizen A can read that request and its event history.
+3. Citizen B cannot read Citizen A's request or event history.
+4. Citizen B cannot update the status of Citizen A's request.
+5. A user without organization membership cannot read organization case files or perform officer actions.
+6. An Officer can read and update only cases within the officer's authorized workspace.
+7. A Reviewer can update authorized review workflows.
+8. An Auditor can read permitted records and events but cannot update cases.
+9. A citizen cannot insert an application event directly or delete a case.
+10. An inactive service cannot be used to submit a new case.
+11. An unauthenticated visitor cannot read private requests, profiles, platform roles or audit records.
+12. A non-platform user cannot call Platform Super Admin functions or read the Platform Super Admin audit trail.
+13. A Platform Super Admin can see aggregate workspace metrics and member rosters but is not granted unrestricted customer case access by that role alone.
+14. A Platform Super Admin can assign only existing, email-verified accounts to approved workspace roles.
+15. The role-assignment function prevents demoting the final Owner of a workspace.
+16. Every successful platform role change creates an auditable event.
 
 ## Pilot acceptance measures
 
-Record a baseline before the pilot, then compare after 30 days:
+Record a baseline before the pilot, then compare after an agreed evaluation period:
+- median time to retrieve a service-request record;
+- percentage of submissions with missing supporting information;
+- average time in each workflow status;
+- number of overdue or unassigned requests;
+- duplicate records and reference corrections;
+- staff time spent preparing routine reports;
+- repeat visits solely to ask for a request status.
 
-- Median time to retrieve a file.
-- Number and percentage of files with missing checklist items.
-- Number of overdue cases and average days in each status.
-- Staff time spent preparing weekly reports.
-- Duplicate file references discovered.
-- Client enquiries requiring an in-person visit just to learn a status.
-
-Do not claim a reduction until it is measured from the pilot data.
+Do not publish claimed improvements until verified pilot measurements support them.
