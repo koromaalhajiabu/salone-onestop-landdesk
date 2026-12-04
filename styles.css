@@ -579,3 +579,39 @@ td{font-size:11px;padding:13px 10px;line-height:1.5}
 .acceptance-expected p{font-size:11px;line-height:1.6;margin:6px 0 0;color:var(--ink)}
 .acceptance-test-form .notice{margin:0;font-size:10px;line-height:1.5}
 @media(max-width:700px){.acceptance-workspace-panel{align-items:stretch;flex-direction:column}.acceptance-scenario-grid{grid-template-columns:1fr}.acceptance-workspace-panel label{width:100%}}
+
+
+/* Privileged account multi-factor authentication */
+.mfa-login-panel{display:grid;gap:11px;border-top:1px solid #edf1ee;padding-top:20px}
+.mfa-step-icon{width:42px;height:36px;border-radius:9px;background:#edf3ef;color:#235c49;font-size:10px;font-weight:900;display:grid;place-items:center;letter-spacing:.08em}
+.mfa-login-panel h3{font-size:17px;color:#173b32;margin:0}
+.mfa-login-panel>p{font-size:11px;color:#71817b;line-height:1.6;margin:0}
+.mfa-form{display:grid;gap:11px}
+.mfa-form label{display:grid;gap:6px;font-size:11px;font-weight:750;color:#394b44}
+.mfa-form input,.mfa-form select{width:100%;min-height:44px;padding:10px 12px;border:1px solid #d5dfd9;border-radius:9px;background:#fff;color:var(--ink);font:inherit}
+.mfa-form input:focus,.mfa-form select:focus{outline:3px solid #e4b84f44;border-color:#6a9786}
+.mfa-form .button{min-height:43px}
+.mfa-form .text-button{background:transparent;border:0;color:#24614e;font-weight:800;font-size:11px;padding:5px}
+.mfa-form .form-message{min-height:18px;margin:0;font-size:10px;line-height:1.5}
+.mfa-disclosure{margin-bottom:14px}
+.mfa-status-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.mfa-status-grid .panel{display:grid;gap:7px}
+.mfa-status-label{font-size:10px;letter-spacing:.08em;text-transform:uppercase;font-weight:850;color:var(--muted)}
+.mfa-status-grid strong{font-size:14px;color:var(--green)}
+.mfa-status-grid small{font-size:10px;color:var(--muted);line-height:1.5}
+.mfa-device-panel{margin-bottom:14px}
+.mfa-factor-list{display:grid;gap:9px}
+.mfa-factor-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:9px;background:#fbfcfb}
+.mfa-factor-row>div{display:grid;gap:3px}
+.mfa-factor-row strong{font-size:11px;color:var(--green)}
+.mfa-factor-row small{font-size:9px;color:var(--muted)}
+.mfa-enrollment-panel{margin-bottom:14px}
+.mfa-enrollment-grid{display:grid;grid-template-columns:180px minmax(0,1fr);gap:18px;align-items:center;margin:10px 0 16px}
+.mfa-qr-wrap{min-height:180px;border:1px solid var(--line);border-radius:10px;padding:9px;display:grid;place-items:center;background:white}
+.mfa-qr-wrap img{display:block;width:100%;max-width:164px;min-height:150px;object-fit:contain}
+.mfa-manual-setup{display:grid;gap:9px;min-width:0}
+.mfa-manual-setup strong{font-size:11px;color:var(--green)}
+.mfa-manual-setup code{display:block;overflow-wrap:anywhere;padding:10px;border-radius:8px;background:#f2f6f3;color:#183d32;font-size:12px;letter-spacing:.08em}
+.mfa-manual-setup p,.mfa-recovery-note{font-size:10px;line-height:1.6;color:var(--muted)}
+.mfa-recovery-note{margin-top:14px}
+@media(max-width:650px){.mfa-status-grid{grid-template-columns:1fr}.mfa-enrollment-grid{grid-template-columns:1fr}.mfa-qr-wrap{width:190px;max-width:100%;margin:0 auto}.mfa-factor-row{grid-template-columns:minmax(0,1fr) auto}.mfa-factor-row .table-action{grid-column:1/-1;width:100%;min-height:38px}}
