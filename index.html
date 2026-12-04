@@ -86,6 +86,7 @@
         <button class="nav-btn" data-view="documents"><span>▧</span> Document centre</button>
         <button class="nav-btn" data-view="notifications"><span>◉</span> Notifications <span id="notifications-count" class="nav-count" hidden>0</span></button>
         <button class="nav-btn hidden" id="case-assignments-nav" data-view="case-assignments"><span>⇄</span> Case assignments</button>
+        <button class="nav-btn" data-view="approval-queue"><span>✓</span> Approval & decisions</button>
         <button class="nav-btn" data-view="officer-desk"><span>◫</span> Officer desk</button>
         <button class="nav-btn" data-view="audit"><span>◷</span> Activity log</button>
         <button class="nav-btn hidden" id="backup-recovery-nav" data-view="backup-recovery"><span>⛨</span> Backup & recovery</button>
@@ -170,6 +171,12 @@
         <div class="notice warning">Access to connected records is controlled by authenticated workspace roles and database policies. Demonstration controls are not valid for official decision-making.</div>
         <div class="demo-controls panel" id="demo-staff-controls"><div><b>Demo staff preview</b><small>Switch only changes the local demo interface.</small></div><button class="button button-outline" id="demo-role-toggle">Enable demo officer view</button></div>
         <div id="officer-content" class="panel"><div class="empty-state">Sign in with an authorized staff account to view assigned cases. In demo mode, enable the demo officer view above.</div></div>
+      </section>
+
+      <section class="view" id="view-approval-queue">
+        <div class="page-heading"><div><span class="eyebrow">REVIEW & ACCOUNTABILITY</span><h2>Approval and decision management</h2><p>Review staff recommendations, record separate supervisor decisions and retrieve decision letters.</p></div></div>
+        <div class="notice warning">This is a pilot workflow. Decisions and letters are administrative demonstrations only; they are not statutory land decisions, title instruments or official Government correspondence.</div>
+        <div id="approval-queue-content"><div class="empty-state">Loading recommendations and decisions…</div></div>
       </section>
 
       <section class="view" id="view-case-assignments">
