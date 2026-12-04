@@ -79,6 +79,8 @@ A future offline module must include encrypted local storage, device/user bindin
 
 ## 8. Standards and verification targets
 
+The accessibility reference is [W3C WCAG 2.2](https://www.w3.org/TR/WCAG22/). The security verification baseline is [OWASP ASVS 5.0.0](https://asvs.owasp.org/). These are selected as targets for testing, not claims of completed conformance.
+
 | Area | Target | Current position |
 |---|---|---|
 | Accessibility | WCAG 2.2 Level AA | Design target; independent audit outstanding |
