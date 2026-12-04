@@ -59,6 +59,15 @@ for (const assertion of [
 }
 
 
+const mfaMigration = read("supabase/migrations/20261204221823_add_privileged_totp_mfa_enforcement.sql").toLowerCase();
+const storageMfaMigration = read("supabase/migrations/20261204222050_extend_privileged_mfa_to_storage.sql").toLowerCase();
+for (const assertion of ["auth.mfa_factors", "privileged_accounts_require_aal2_when_totp_enrolled", "privileged_accounts_require_aal2_before_write", "landdesk_mfa_status"]) {
+  if (!mfaMigration.includes(assertion)) failures.push("Privileged MFA migration is missing: " + assertion);
+}
+if (!storageMfaMigration.includes("storage.objects") || !storageMfaMigration.includes("privileged_accounts_require_aal2_when_totp_enrolled")) {
+  failures.push("Private Storage MFA enforcement migration is incomplete.");
+}
+
 const acceptanceMigration = read("supabase/migrations/20261204220259_create_pilot_acceptance_test_results.sql").toLowerCase();
 for (const assertion of ["enable row level security", "grant select, insert", "private.is_platform_super_admin", "private.has_org_role", "result_status in ('passed','failed','blocked')"]) {
   if (!acceptanceMigration.includes(assertion)) failures.push("Pilot acceptance migration is missing: " + assertion);
@@ -68,9 +77,17 @@ for (const assertion of ["Applicant record isolation", "Auditor is read-only", "
   if (!acceptancePlan.includes(assertion)) failures.push("Acceptance test plan is missing: " + assertion);
 }
 if (!html.includes('id="pilot-acceptance-nav"') || !html.includes('id="view-pilot-acceptance"')) failures.push("Pilot acceptance navigation or view is missing.");
+if (!html.includes('id="security-mfa-nav"') || !html.includes('id="view-security-mfa"') || !html.includes('id="mfa-login-panel"')) failures.push("MFA navigation, settings view or login challenge panel is missing.");
 const app = read("app.js");
 for (const assertion of ["pilot_acceptance_test_results", "function loadPilotAcceptanceCentre", "function submitPilotAcceptanceResult"]) {
   if (!app.includes(assertion)) failures.push("Pilot acceptance application support is missing: " + assertion);
+}
+
+for (const assertion of ["function showLoginMfaGate", "function loadMfaSettings", "function startMfaEnrollment", "function submitLoginMfa", "function submitMfaEnrollment"]) {
+  if (!app.includes(assertion)) failures.push("MFA application support is missing: " + assertion);
+}
+for (const assertion of ["Every RLS table has the privileged AAL2 restrictive policy", "Private Storage access has the privileged AAL2 restrictive policy", "MFA status RPC is authenticated-only"]) {
+  if (!checks.includes(assertion)) failures.push("MFA SQL assurance check is missing: " + assertion);
 }
 
 if (failures.length) {
