@@ -102,7 +102,7 @@ See [Government Deployment Readiness](docs/GOVERNMENT-DEPLOYMENT-READINESS.md) a
 
 ## Standards and assurance position
 
-The interface is being designed toward **WCAG 2.2 Level AA** accessibility and the security work is being organized around the **OWASP Application Security Verification Standard (ASVS) 5.0.0**. This is a design and verification target, not a claim of certification or conformance. Independent accessibility review, security testing and formal institutional approval are still required.
+The interface is being designed toward [WCAG 2.2 Level AA](https://www.w3.org/TR/WCAG22/) accessibility and the security work is being organized around the [OWASP Application Security Verification Standard (ASVS) 5.0.0](https://asvs.owasp.org/). This is a design and verification target, not a claim of certification or conformance. Independent accessibility review, security testing and formal institutional approval are still required.
 
 ## Local development and deployment
 
