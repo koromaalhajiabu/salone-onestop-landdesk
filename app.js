@@ -20,6 +20,8 @@ let services = [];
 let orgId = null;
 let workspaceMemberships = [];
 let notificationRows = [];
+let assignmentTeam = [];
+let assignmentHistory = [];
 let authMode = "signin";
 let forceAuthScreen = false;
 let selectedCase = null;
@@ -67,6 +69,7 @@ function updateChrome() {
   $("#demo-staff-controls").classList.toggle("hidden", connected);
   $("#platform-admin-nav").classList.toggle("hidden", !isPlatformSuperAdmin);
   $("#backup-recovery-nav").classList.toggle("hidden", !canManageWorkspaceOperations());
+  $("#case-assignments-nav").classList.toggle("hidden", !canManageWorkspaceOperations());
 }
 function syncAuthGate() {
   const authenticated = Boolean(currentUser) && !forceAuthScreen;
@@ -80,21 +83,23 @@ function showView(view) {
   $$(".nav-btn").forEach(button => button.classList.toggle("active", button.dataset.view === view));
   if (view === "platform-admin" && !isPlatformSuperAdmin) { showView("overview"); return; }
   if (view === "backup-recovery" && !canManageWorkspaceOperations()) { showView("overview"); return; }
-  const label = ({overview:"Overview","new-case":"Register request","my-cases":"Service requests","documents":"Document centre","notifications":"Notifications","backup-recovery":"Backup & recovery","officer-desk":"Officer review",audit:"Audit trail","platform-admin":"Platform administration"})[view] || "Overview";
+  if (view === "case-assignments" && !canManageWorkspaceOperations()) { showView("overview"); return; }
+  const label = ({overview:"Overview","new-case":"Register request","my-cases":"Service requests","documents":"Document centre","notifications":"Notifications","backup-recovery":"Backup & recovery","case-assignments":"Case assignments","officer-desk":"Officer review",audit:"Audit trail","platform-admin":"Platform administration"})[view] || "Overview";
   $("#crumb-label").textContent=label;
-  $("#page-title").textContent=({overview:"Land services operations","new-case":"Register a service request","my-cases":"Service request register","documents":"Secure supporting documents","notifications":"Your notifications","backup-recovery":"Backup & recovery readiness","officer-desk":"Officer review desk",audit:"Accountability and audit trail"})[view] || label;
+  $("#page-title").textContent=({overview:"Land services operations","new-case":"Register a service request","my-cases":"Service request register","documents":"Secure supporting documents","notifications":"Your notifications","backup-recovery":"Backup & recovery readiness","case-assignments":"Assignment and deadline control","officer-desk":"Officer review desk",audit:"Accountability and audit trail"})[view] || label;
   if (view === "my-cases") renderCaseTable();
   if (view === "documents") loadDocumentCentre();
   if (view === "notifications") loadNotifications();
   if (view === "officer-desk") renderOfficerDesk();
   if (view === "audit") renderAudit();
   if (view === "backup-recovery") renderBackupReadiness();
+  if (view === "case-assignments") loadCaseAssignments();
   if (view === "platform-admin") loadPlatformWorkspaceMembers();
   window.scrollTo({top:0,behavior:"smooth"});
 }
 
 function caseCard(item) {
-  return `<article class="case-row"><div class="case-primary"><strong>${escapeHtml(item.reference_code)} · ${escapeHtml(item.client_name)}</strong><small>${escapeHtml(item.service_type)} · ${escapeHtml(item.district)}, ${escapeHtml(item.locality)}</small></div><div class="case-meta"><span class="status ${statusClass(item.status)}">${escapeHtml(item.status)}</span><small class="muted">${formatDate(item.updated_at)}</small></div><button class="case-open-button" type="button" data-case-id="${escapeHtml(item.id)}">Open case</button></article>`;
+  return `<article class="case-row"><div class="case-primary"><strong>${escapeHtml(item.reference_code)} · ${escapeHtml(item.client_name)}</strong><small>${escapeHtml(item.service_type)} · ${escapeHtml(item.district)}, ${escapeHtml(item.locality)}</small>${item.due_at?`<small class="target-estimate">Target review: ${escapeHtml(formatDate(item.due_at))} (estimate)</small>`:""}</div><div class="case-meta"><span class="status ${statusClass(item.status)}">${escapeHtml(item.status)}</span><small class="muted">${formatDate(item.updated_at)}</small></div><button class="case-open-button" type="button" data-case-id="${escapeHtml(item.id)}">Open case</button></article>`;
 }
 function renderOverview() {
   $("#stat-total").textContent=cases.length;
@@ -106,13 +111,141 @@ function renderOverview() {
 function renderCaseTable() {
   const query=$("#case-search").value.trim().toLowerCase(); const filter=$("#status-filter").value;
   const list=cases.filter(item=>(!filter||item.status===filter) && (!query||[item.reference_code,item.client_name,item.district,item.locality,item.parcel_reference,item.service_type].join(" ").toLowerCase().includes(query)));
-  $("#case-table").innerHTML=list.length ? list.map(item=>`<tr><td class="ref">${escapeHtml(item.reference_code)}</td><td><strong>${escapeHtml(item.client_name)}</strong><br><span class="muted">${escapeHtml(item.district)}, ${escapeHtml(item.locality)}</span></td><td>${escapeHtml(item.service_type)}</td><td><span class="status ${statusClass(item.status)}">${escapeHtml(item.status)}</span></td><td>${formatDate(item.updated_at)}</td><td><button class="table-action" type="button" data-case-id="${escapeHtml(item.id)}">Open / documents</button></td></tr>`).join("") : `<tr><td colspan="6" class="empty-row"><strong>No case files found.</strong><br>Register a test request before trying to upload a document.<br><button class="button button-primary" type="button" data-goto="new-case">Create first test case</button></td></tr>`;
+  $("#case-table").innerHTML=list.length ? list.map(item=>`<tr><td class="ref">${escapeHtml(item.reference_code)}</td><td><strong>${escapeHtml(item.client_name)}</strong><br><span class="muted">${escapeHtml(item.district)}, ${escapeHtml(item.locality)}</span></td><td>${escapeHtml(item.service_type)}</td><td><span class="status ${statusClass(item.status)}">${escapeHtml(item.status)}</span></td><td>${formatDate(item.updated_at)}${item.due_at?`<br><small class="target-estimate">Target: ${escapeHtml(formatDate(item.due_at))}</small>`:""}</td><td><button class="table-action" type="button" data-case-id="${escapeHtml(item.id)}">Open / documents</button></td></tr>`).join("") : `<tr><td colspan="6" class="empty-row"><strong>No case files found.</strong><br>Register a test request before trying to upload a document.<br><button class="button button-primary" type="button" data-goto="new-case">Create first test case</button></td></tr>`;
 }
 function renderOfficerDesk() {
   const allowed=connected ? isStaff : demoStaff;
   if (!allowed) { $("#officer-content").innerHTML=`<div class="empty-state">This account does not have an officer role in the connected organization. In the demo, enable the demo officer view above.</div>`; return; }
   const statuses=["Submitted","Under review","In progress","Waiting for documents","Completed","Declined"];
-  $("#officer-content").innerHTML=`<div class="panel-heading"><div><h3>Review queue</h3><p>${canReview ? "Authorized staff can update the workflow status." : "Auditor access is read-only."}</p></div><span class="status under-review">${cases.length} files</span></div>`+(cases.length?cases.map(item=>`<div class="officer-row"><div><strong>${escapeHtml(item.reference_code)} · ${escapeHtml(item.client_name)}</strong><small>${escapeHtml(item.service_type)} · ${escapeHtml(item.district)}</small></div><div><small>Current status</small><br><span class="status ${statusClass(item.status)}">${escapeHtml(item.status)}</span></div>${canReview ? `<select aria-label="New status for ${escapeHtml(item.reference_code)}" data-status-id="${escapeHtml(item.id)}">${statuses.map(s=>`<option ${s===item.status?"selected":""}>${s}</option>`).join("")}</select><button class="table-action" data-save-status="${escapeHtml(item.id)}">Save</button>` : `<span class="muted">Read only</span><span></span>`}</div>`).join(""):`<div class="empty-state">No cases in the queue.</div>`);
+  const isManager=canManageWorkspaceOperations();
+  const isAuditor=workspaceMemberships.some(member=>member.role==="auditor");
+  const queue=connected && !isManager && !isAuditor ? cases.filter(item=>item.assigned_user_id===currentUser?.id) : cases;
+  $("#officer-content").innerHTML=`<div class="panel-heading"><div><h3>${isManager?"Workspace review queue":isAuditor?"Audit review queue":"My assigned cases"}</h3><p>${canReview ? "Authorised staff can update the workflow status." : "Auditor access is read-only."} ${!isManager&&!isAuditor?"Only cases assigned to your account appear here.":""}</p></div><span class="status under-review">${queue.length} files</span></div>`+(queue.length?queue.map(item=>`<div class="officer-row"><div><strong>${escapeHtml(item.reference_code)} · ${escapeHtml(item.client_name)}</strong><small>${escapeHtml(item.service_type)} · ${escapeHtml(item.district)}</small><small>${item.due_at?"Target: "+escapeHtml(formatDate(item.due_at)):"No target deadline set"}</small></div><div><small>Current status</small><br><span class="status ${statusClass(item.status)}">${escapeHtml(item.status)}</span></div>${canReview ? `<select aria-label="New status for ${escapeHtml(item.reference_code)}" data-status-id="${escapeHtml(item.id)}">${statuses.map(s=>`<option ${s===item.status?"selected":""}>${s}</option>`).join("")}</select><button class="table-action" data-save-status="${escapeHtml(item.id)}">Save</button>` : `<span class="muted">Read only</span><span></span>`}</div>`).join(""):`<div class="empty-state">${isManager||isAuditor?"No case files are in the review queue.":"No cases are currently assigned to your account. Ask a workspace Administrator to assign a case to you."}</div>`);
+}
+
+function dateTimeLocalValue(value){
+  if(!value)return "";
+  const date=new Date(value);
+  if(Number.isNaN(date.getTime()))return "";
+  return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
+}
+function isActiveCase(item){return !["Completed","Declined"].includes(item.status);}
+function deadlineState(item){
+  if(!item.due_at||!isActiveCase(item))return "No deadline";
+  const diff=new Date(item.due_at).getTime()-Date.now();
+  return diff<0?"Overdue":diff<=24*60*60*1000?"Due within 24 hours":"On track";
+}
+function renderCaseAssignments(){
+  const host=$("#assignments-list");
+  if(!host)return;
+  const orgCases=cases.filter(item=>item.organization_id===orgId);
+  const active=orgCases.filter(isActiveCase);
+  const unassigned=active.filter(item=>!item.assigned_user_id);
+  const overdue=active.filter(item=>deadlineState(item)==="Overdue");
+  const upcoming=active.filter(item=>deadlineState(item)==="Due within 24 hours");
+  const workload=assignmentTeam.map(member=>({member,count:active.filter(item=>item.assigned_user_id===member.user_id).length}));
+  const summary=`<div class="assignment-metrics">
+    <article><span>Active cases</span><strong>${active.length}</strong><small>Open administrative work</small></article>
+    <article><span>Unassigned</span><strong>${unassigned.length}</strong><small>Awaiting an Officer or Reviewer</small></article>
+    <article><span>Due within 24 hours</span><strong>${upcoming.length}</strong><small>Target dates approaching</small></article>
+    <article><span>Overdue</span><strong>${overdue.length}</strong><small>Past target date</small></article>
+  </div>`;
+  const rosterNotice=assignmentTeam.length?`<p class="assignment-roster-note">${assignmentTeam.length} eligible Officer/Reviewer account(s) are available for assignment.</p>`:`<div class="notice warning"><strong>No eligible Officers or Reviewers have been added.</strong><p>Add verified staff accounts and assign them the Officer or Reviewer workspace role in Platform Control before assigning cases.</p>${isPlatformSuperAdmin?'<button class="button button-outline" type="button" data-goto="platform-admin">Open Platform Control</button>':""}</div>`;
+  const cards=active.length?active.map(item=>{
+    const current=assignmentTeam.find(member=>member.user_id===item.assigned_user_id);
+    const state=deadlineState(item);
+    return `<article class="assignment-case-card">
+      <div class="assignment-case-heading">
+        <div><span class="eyebrow">${escapeHtml(item.reference_code)}</span><h3>${escapeHtml(item.client_name)}</h3><p>${escapeHtml(item.service_type)} · ${escapeHtml(item.district)}, ${escapeHtml(item.locality)}</p></div>
+        <span class="assignment-state ${state==="Overdue"?"overdue":state==="Due within 24 hours"?"due-soon":""}">${state}</span>
+      </div>
+      <div class="assignment-case-meta"><span class="status ${statusClass(item.status)}">${escapeHtml(item.status)}</span><span>${current?"Assigned to "+escapeHtml(current.display_name):item.assigned_user_id?"Assigned account is not in the current eligible roster":"Unassigned"}</span><span>${item.due_at?"Target: "+escapeHtml(formatDate(item.due_at)):"No target deadline"}</span></div>
+      <form class="assignment-form" data-assignment-form data-application-id="${escapeHtml(item.id)}">
+        <label>Assign to
+          <select name="assignee" ${assignmentTeam.length?"":"disabled"} required>
+            <option value="">Choose an Officer or Reviewer</option>
+            ${assignmentTeam.map(member=>`<option value="${escapeHtml(member.user_id)}" ${member.user_id===item.assigned_user_id?"selected":""}>${escapeHtml(member.display_name)} · ${escapeHtml(member.role)}</option>`).join("")}
+          </select>
+        </label>
+        <label>Target deadline
+          <input name="due_at" type="datetime-local" min="${dateTimeLocalValue(new Date(Date.now()+60*60*1000).toISOString())}" value="${dateTimeLocalValue(item.due_at)}">
+        </label>
+        <label class="assignment-note-field">Internal assignment note
+          <input name="note" type="text" maxlength="1000" placeholder="Optional internal instruction (not shown to applicants)">
+        </label>
+        <button class="button button-primary" type="submit" ${assignmentTeam.length?"":"disabled"}>Save assignment</button>
+        <p class="assignment-form-message" role="status"></p>
+      </form>
+    </article>`;
+  }).join(""):'<div class="empty-state">There are no active cases to assign. New applications will appear here.</div>';
+  const workloadTable=workload.length?`<div class="panel assignment-workload"><div class="panel-heading"><div><h3>Officer workload</h3><p>Open cases currently assigned to each eligible staff member.</p></div></div><div class="table-wrap"><table><thead><tr><th>Staff member</th><th>Role</th><th>Active cases</th></tr></thead><tbody>${workload.map(row=>`<tr><td>${escapeHtml(row.member.display_name)}</td><td>${escapeHtml(row.member.role)}</td><td><strong>${row.count}</strong></td></tr>`).join("")}</tbody></table></div></div>`:'';
+  const historyMarkup=assignmentHistory.length?`<div class="panel assignment-history"><div class="panel-heading"><div><h3>Recent assignment history</h3><p>Restricted to workspace Owners, Administrators and Auditors.</p></div></div><div class="table-wrap"><table><thead><tr><th>Case</th><th>Assigned to</th><th>Changed by</th><th>Target date</th><th>Recorded</th></tr></thead><tbody>${assignmentHistory.map(row=>{const related=orgCases.find(item=>item.id===row.application_id);return `<tr><td>${escapeHtml(related?.reference_code||"Case")}</td><td>${escapeHtml(row.assigned_to_name||"Unassigned")}${row.assigned_to_email?`<br><small class="muted">${escapeHtml(row.assigned_to_email)}</small>`:""}</td><td>${escapeHtml(row.assigned_by_name)}</td><td>${row.due_at?escapeHtml(formatDate(row.due_at)):"—"}</td><td>${escapeHtml(formatDate(row.created_at))}${row.assignment_note?`<br><small class="muted">${escapeHtml(row.assignment_note)}</small>`:""}</td></tr>`}).join("")}</tbody></table></div></div>`:'<div class="panel assignment-history"><div class="empty-state">No assignment changes have been recorded yet.</div></div>';
+  host.innerHTML=summary+rosterNotice+workloadTable+`<div class="assignment-case-list">${cards}</div>`+historyMarkup;
+}
+async function loadCaseAssignments(){
+  const host=$("#assignments-list");
+  if(!host)return;
+  if(!connected||!supabase||!canManageWorkspaceOperations()||!orgId){
+    host.innerHTML='<div class="empty-state">Sign in with a workspace Owner or Administrator account to manage assignments.</div>';
+    return;
+  }
+  host.innerHTML='<div class="empty-state">Loading assignments, staff roster and workload…</div>';
+  const [teamResult,historyResult]=await Promise.all([
+    supabase.rpc("workspace_list_case_assignees",{p_organization_id:orgId}),
+    supabase.from("application_assignment_history").select("id,application_id,assigned_to_name,assigned_to_email,assigned_by_name,due_at,assignment_note,created_at").eq("organization_id",orgId).order("created_at",{ascending:false}).limit(75)
+  ]);
+  if(teamResult.error){
+    console.error("Assignment roster:",teamResult.error.message);
+    host.innerHTML='<div class="empty-state">The eligible staff roster could not be loaded. Verify the workspace permissions and database migration.</div>';
+    return;
+  }
+  assignmentHistory=historyResult.error?[]:(historyResult.data||[]);
+  if(historyResult.error)console.error("Assignment history:",historyResult.error.message);
+  assignmentTeam=teamResult.data||[];
+  renderCaseAssignments();
+}
+async function handleAssignmentSubmit(event){
+  const form=event.target.closest("[data-assignment-form]");
+  if(!form)return;
+  event.preventDefault();
+  const button=form.querySelector('button[type="submit"]');
+  const message=form.querySelector(".assignment-form-message");
+  const assignee=form.elements.assignee.value||null;
+  const rawDue=form.elements.due_at.value;
+  let dueAt=null;
+  if(rawDue){
+    const parsed=new Date(rawDue);
+    if(Number.isNaN(parsed.getTime())||parsed.getTime()<=Date.now()){
+      message.textContent="Choose a future target deadline.";
+      message.classList.add("error");
+      return;
+    }
+    dueAt=parsed.toISOString();
+  }
+  if(!assignee&&dueAt){
+    message.textContent="Select an Officer or Reviewer before setting a deadline.";
+    message.classList.add("error");
+    return;
+  }
+  button.disabled=true;
+  message.classList.remove("error");
+  message.textContent="Saving assignment…";
+  try{
+    const {error}=await supabase.rpc("assign_application",{
+      p_application_id:form.dataset.applicationId,
+      p_assigned_to_user_id:assignee,
+      p_due_at:dueAt,
+      p_assignment_note:form.elements.note.value.trim()
+    });
+    if(error)throw error;
+    await loadConnectedData();
+    await loadCaseAssignments();
+  }catch(error){
+    message.textContent=error?.message||"The assignment could not be saved.";
+    message.classList.add("error");
+  }finally{
+    button.disabled=false;
+  }
 }
 function renderAudit() {
   $("#audit-list").innerHTML=audit.slice().sort((a,b)=>new Date(b.at)-new Date(a.at)).map(item=>`<div class="timeline-item"><strong>${escapeHtml(item.reference_code)} · ${escapeHtml(item.action)}</strong><p>Recorded by ${escapeHtml(item.actor)}</p><small>${formatDate(item.at)}</small></div>`).join("") || `<div class="empty-state">No activity recorded.</div>`;
@@ -259,12 +392,13 @@ async function openCase(id) {
   const readinessItems=[["Identity document sighted",docs.identity],["Survey / site plan",docs.plan],["Deed / agreement",docs.deed],["Receipt evidence",docs.receipt]];
   const unrecordedItems=readinessItems.filter(([,ready])=>!ready).map(([label])=>label);
   const readinessMarkup=unrecordedItems.length?`<p class="readiness-note">Not yet recorded as available: ${unrecordedItems.map(escapeHtml).join(", ")}.</p>`:'<p class="readiness-note">All listed readiness items are marked as available.</p>';
+  const targetDateMarkup=item.due_at?`<p class="progress-note">Current administrative target date: ${escapeHtml(formatDate(item.due_at))}. This is an estimate for workflow planning, not a statutory deadline or guarantee of a decision.</p>`:`<p class="progress-note">No administrative target date has been set for this request.</p>`;
   $("#case-detail-content").innerHTML=`<div class="detail-grid">
     <div class="detail-box"><small>Client</small><strong>${escapeHtml(item.client_name)}</strong></div><div class="detail-box"><small>Contact</small><strong>${escapeHtml(item.client_phone)}</strong></div>
     <div class="detail-box"><small>Service</small><strong>${escapeHtml(item.service_type)}</strong></div><div class="detail-box"><small>Status</small><strong><span class="status ${statusClass(item.status)}">${escapeHtml(item.status)}</span></strong></div>
     <div class="detail-box"><small>Location</small><strong>${escapeHtml([item.district,item.chiefdom,item.locality].filter(Boolean).join(" · "))}</strong></div><div class="detail-box"><small>Parcel / file reference</small><strong>${escapeHtml(item.parcel_reference||"Not provided")}</strong></div>
     <div class="detail-box"><small>Priority</small><strong>${escapeHtml(item.priority)}</strong></div><div class="detail-box"><small>Created</small><strong>${formatDate(item.created_at)}</strong></div>
-  </div><div class="detail-section">Application progress</div>${progressMarkup}<div class="detail-section">Request summary</div><div class="detail-note">${escapeHtml(item.details)}</div>
+  </div><div class="detail-section">Application progress</div>${progressMarkup}${targetDateMarkup}<div class="detail-section">Request summary</div><div class="detail-note">${escapeHtml(item.details)}</div>
   <div class="detail-section">Document readiness checklist</div><div class="detail-grid">
     <div class="detail-box"><small>Identity document sighted</small><strong>${docs.identity?"Yes":"Not recorded"}</strong></div><div class="detail-box"><small>Survey / site plan</small><strong>${docs.plan?"Available":"Not recorded"}</strong></div>
     <div class="detail-box"><small>Deed / agreement</small><strong>${docs.deed?"Available":"Not recorded"}</strong></div><div class="detail-box"><small>Receipt evidence</small><strong>${docs.receipt?"Available":"Not recorded"}</strong></div>
@@ -548,6 +682,7 @@ function bindEvents(){
   $("#case-form").addEventListener("submit",async event=>{event.preventDefault();const button=$("#case-form button[type=submit]");button.disabled=true;setMessage("#form-message","Registering request…");try{const ref=await createCase(event.currentTarget);event.currentTarget.reset();setMessage("#form-message",`Request registered. Reference: ${ref}`);showView("my-cases");}catch(error){setMessage("#form-message",error.message||"Could not register the service request.",true);}finally{button.disabled=false;}});
   $("#case-search").addEventListener("input",renderCaseTable);$("#status-filter").addEventListener("change",renderCaseTable);
   $("#notifications-mark-all").addEventListener("click",markAllNotificationsRead);
+  $("#assignments-list").addEventListener("submit",handleAssignmentSubmit);
   $("#notifications-list").addEventListener("click",async event=>{
     const open=event.target.closest("[data-notification-open]");
     const read=event.target.closest("[data-notification-read]");
