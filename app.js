@@ -779,7 +779,14 @@ function bindEvents(){
   // Bind sign-in first so optional panel setup cannot leave the login form inert.
   const authForm = $("#auth-form");
   if (authForm && !authForm.dataset.authHandlerBound) {
+    // Keep keyboard submission and an explicit button-click path.
     authForm.addEventListener("submit", handleAuthSubmit);
+    const authSubmit = $("#auth-submit");
+    if (authSubmit) {
+      authSubmit.addEventListener("click", () => {
+        handleAuthSubmit({ preventDefault() {}, currentTarget: authForm });
+      });
+    }
     authForm.dataset.authHandlerBound = "true";
   }
   try { managementDashboard.bind(); }
