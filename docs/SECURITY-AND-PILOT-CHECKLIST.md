@@ -26,8 +26,18 @@ This checklist is a pre-deployment control document. It does not certify the app
 - [ ] Complete independent application security testing against the selected OWASP ASVS baseline.
 - [ ] Verify audit retention, log access, timestamp handling and protection against unauthorized modification.
 - [ ] Define encryption, backup frequency, restoration objectives, recovery-point objective (RPO), recovery-time objective (RTO) and run a restore drill.
+- [ ] For the current Free plan, schedule manual database exports and separate Storage object exports to an approved off-site destination; do not assume automated backups or PITR.
 - [ ] Complete dependency review, vulnerability scanning and change/deployment approval procedures.
 - [ ] Perform load and resilience testing using realistic expected public-service demand.
+
+## Notification tests
+
+- [ ] A newly submitted case creates an in-app notification for its applicant.
+- [ ] A case status change creates a notification for the applicant.
+- [ ] A document upload alerts authorised workspace staff other than the uploader.
+- [ ] A document verification or rejection alerts the applicant.
+- [ ] Users can read and mark only their own notifications as read.
+- [ ] Email notifications remain disabled until the institution approves a sender and recipient policy and the provider secret is stored server-side.
 
 ## Supporting-document security tests
 
@@ -41,6 +51,7 @@ This checklist is a pre-deployment control document. It does not certify the app
 - [ ] Confirm rejection requires a reason and the review identity and timestamp are retained.
 - [ ] Confirm signed URLs expire and are not copied into public case pages or reports.
 - [ ] Reconcile orphaned Storage objects and test document restoration from backup.
+- [ ] Confirm that reviewer controls are scoped to the case's own workspace, including users who hold roles in more than one workspace.
 - [ ] Confirm the approved retention schedule covers both metadata and stored files.
 
 ## Accessibility and usability
