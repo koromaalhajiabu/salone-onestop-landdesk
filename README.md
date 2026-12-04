@@ -7,6 +7,9 @@ LandDesk helps a team create a file reference, record a client's request, organi
 ## What's in this release
 
 - Responsive, installable PWA shell for Android and desktop.
+- Authentication-first entry screen with sign-in, account registration, password reset and recovery.
+- Separate Platform Super Admin control plane for the designated software developer.
+- Platform workspace directory, account-role assignment for existing registered users, and a separate audit trail for permission changes.
 - Local demonstration mode with fictional sample cases and browser-only storage.
 - Case intake for land document review, survey coordination, enquiries, transfer administration, leases and customary-document support.
 - Case register, filters, case details, document-readiness checklist and CSV export.
@@ -30,11 +33,11 @@ The demo is not a multi-user database. Browser data may be cleared with browser 
 Use a separate Supabase project for LandDesk. Do not reuse the SLFA databases or another product's database. The SQL migration creates the pilot organization and starter service catalogue.
 
 1. Create a Supabase project for LandDesk.
-2. In **SQL Editor**, run `supabase/migrations/202612040001_landdesk_core.sql`.
+2. In **SQL Editor**, run `supabase/migrations/202612040001_landdesk_core.sql`, then run `supabase/migrations/202612040002_platform_super_admin.sql`.
 3. In **Project Settings → API**, copy the project URL and the **publishable key**. Do not copy a service-role/secret key into the browser.
 4. Edit `config.js` and replace `YOUR_SUPABASE_PROJECT_URL` and `YOUR_SUPABASE_PUBLISHABLE_KEY`.
 5. Check **Project Settings → API → Data API**. If the `public` schema is not exposed to the Data API, enable it deliberately. The RLS policies and SQL grants in the migration still apply; exposure and row access are separate controls.
-6. Enable email authentication in Supabase Auth. Configure the site URL and redirect URL to the GitHub Pages URL.
+6. Enable email authentication in Supabase Auth. Configure the site URL and redirect URL to the GitHub Pages URL. The default app page is the sign-in screen; a valid session is required to open the workspace dashboard.
 7. Create your first account using the app's **Sign in → Create a new account** action. Verify email if confirmation is enabled.
 8. Promote only the trusted workspace owner to the pilot organization's `owner` role using the SQL below. Replace the email with the actual account you just created:
 
@@ -58,10 +61,30 @@ where o.slug = 'klt-landdesk-pilot'
 on conflict (organization_id, user_id) do update set role = excluded.role;
 ```
 
-10. Sign out and sign back in. The owner account should now see the Officer Desk and all cases routed to that organization. Citizens can create accounts and submit to an active service; they can only read their own cases. Officers/reviewers can update case status. Auditors are read-only. Organization membership changes are deliberately not available from the browser in this first release.
+10. Sign out and sign back in. The owner account should now see the Officer Desk and cases routed to that organization. Citizens can create accounts and submit to an active service; they can only read their own cases. Officers/reviewers can update case status. Auditors are read-only.
 11. Run the manual checks in `docs/SECURITY-AND-PILOT-CHECKLIST.md` before entering real client data.
 
 **Important:** Supabase project URL + publishable key are public client configuration, not secrets. Never put `service_role`, secret API keys, database passwords or provider credentials in `config.js`, HTML, JavaScript or GitHub Pages.
+
+## Platform Super Admin
+
+Platform Super Admin is a separate developer-level permission. It is not a workspace role and is not stored in user-editable profile metadata. The platform role is held in `public.platform_admins`, protected by RLS, and the browser has no insert/update/delete grant on that table. The designated platform administrator can inspect the workspace directory, see workspace membership and case totals, list a workspace's registered members, and assign existing registered accounts to the workspace roles `owner`, `admin`, `officer`, `reviewer` or `auditor`.
+
+Workspace role assignments are executed by database functions that verify the caller's Platform Super Admin permission. The function prevents changing the platform owner's own workspace owner role and prevents demoting the last owner of a workspace. Each access change is written to `public.platform_admin_audit`. Anonymous callers cannot execute the role-assignment function. Do not expose service-role or secret API keys to the PWA.
+
+For a new installation, after applying both migrations and registering the trusted developer account, designate the developer using trusted SQL in the Supabase SQL Editor. Replace the placeholder with the registered developer email; never put the real email into a public migration or client file:
+
+```sql
+insert into public.platform_admins(user_id, role, is_active)
+select id, 'platform_super_admin', true
+from auth.users
+where lower(email) = lower('YOUR-PLATFORM-OWNER-EMAIL@example.com')
+  and email_confirmed_at is not null
+on conflict (user_id) do update
+set role = excluded.role, is_active = true;
+```
+
+Only the platform administrator can see the **Platform control** navigation item. Platform Super Admin status must be assigned through trusted database administration, not through the customer-facing UI.
 
 ## Deployment model
 
