@@ -81,6 +81,7 @@ Apply the migrations in order in the Supabase SQL Editor:
 7. `supabase/migrations/20261204160104_case_assignment_deadlines_escalations.sql`
 8. `supabase/migrations/20261204160555_assigned_case_access_scope.sql`
 9. `supabase/migrations/20261204160634_server_only_case_assignment_fields.sql`
+10. `supabase/migrations/20261204160808_deadline_notification_types.sql`
 
 Configure Supabase Auth Site URL and the exact GitHub Pages URL as an allowed redirect. Use the project's publishable key in `config.js`. Never publish privileged credentials.
 
