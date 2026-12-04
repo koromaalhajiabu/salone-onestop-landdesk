@@ -134,7 +134,7 @@ async function loadConnectedData() {
   let query=supabase.from("applications").select("*").order("updated_at",{ascending:false}).limit(200);
   if(!isStaff) query=query.eq("applicant_user_id",currentUser.id);
   const {data,error}=await query;
-  if(error){console.error(error);cases=[];setMessage("#form-message","Could not load your cases. Check the migration and database policies.",true);} else cases=(data||[]).map(row=>({...row, service_type:row.service_name||row.service_type||"Land service", documents:row.document_checklist||{}}));
+  if(error){console.error(error);cases=[];setMessage("#form-message","Could not load service requests. Check the database setup and access policies.",true);} else cases=(data||[]).map(row=>({...row, service_type:row.service_name||row.service_type||"Land service", documents:row.document_checklist||{}}));
   const {data:events,error:eventError}=await supabase.from("application_events").select("id, application_id, action, actor_label, created_at, applications(reference_code)").order("created_at",{ascending:false}).limit(100);
   audit=eventError?[]:(events||[]).map(ev=>({id:ev.id,reference_code:ev.applications?.reference_code||"Case",action:ev.action,actor:ev.actor_label||"System",at:ev.created_at}));
   updateChrome();refreshViews();syncAuthGate();
@@ -341,20 +341,20 @@ function setAuthMode(mode) {
   const isSignup = mode === "signup";
   const isReset = mode === "reset";
   const isRecovery = mode === "recovery";
-  $("#auth-title").textContent = isSignup ? "Create your account" : isReset ? "Reset your password" : isRecovery ? "Choose a new password" : "Sign in to your workspace";
+  $("#auth-title").textContent = isSignup ? "Create your account" : isReset ? "Reset your password" : isRecovery ? "Choose a new password" : "Sign in to Land Services";
   $("#auth-subtitle").textContent = isSignup
-    ? "Create an account to access your LandDesk workspace."
+    ? "Create an account to access the Salone OneStop land services workspace."
     : isReset
       ? "Enter your account email and we will send a secure reset link."
       : isRecovery
         ? "Choose a new password for your LandDesk account."
-        : "Enter your account details to continue to LandDesk.";
+        : "Enter your registered account details to continue to the Salone OneStop workspace.";
   $("#name-field").classList.toggle("hidden", !isSignup);
   $("#auth-full-name").required = isSignup;
   $("#email-field").classList.toggle("hidden", isRecovery);
   $("#password-field-label").classList.toggle("hidden", isReset);
   $("#forgot-password").classList.toggle("hidden", mode !== "signin");
-  $("#auth-switch-prompt").textContent = isSignup ? "Already registered?" : isReset ? "Remember your password?" : "New to LandDesk?";
+  $("#auth-switch-prompt").textContent = isSignup ? "Already registered?" : isReset ? "Remember your password?" : "New to Salone OneStop?";
   $("#auth-mode-toggle").textContent = isSignup || isReset || isRecovery ? "Back to sign in" : "Create an account";
   $("#auth-message").textContent = "";
   $("#auth-email").required = !isRecovery;
@@ -375,7 +375,7 @@ function bindEvents(){
   $$(".nav-btn").forEach(btn=>btn.addEventListener("click",()=>showView(btn.dataset.view)));
   $$('[data-goto]').forEach(btn=>btn.addEventListener("click",()=>showView(btn.dataset.goto)));
   document.addEventListener("click",event=>{const target=event.target.closest("[data-case-id]");if(target)openCase(target.dataset.caseId);});
-  $("#case-form").addEventListener("submit",async event=>{event.preventDefault();const button=$("#case-form button[type=submit]");button.disabled=true;setMessage("#form-message","Registering request…");try{const ref=await createCase(event.currentTarget);event.currentTarget.reset();setMessage("#form-message",`Request registered. Reference: ${ref}`);showView("my-cases");}catch(error){setMessage("#form-message",error.message||"Could not create case.",true);}finally{button.disabled=false;}});
+  $("#case-form").addEventListener("submit",async event=>{event.preventDefault();const button=$("#case-form button[type=submit]");button.disabled=true;setMessage("#form-message","Registering request…");try{const ref=await createCase(event.currentTarget);event.currentTarget.reset();setMessage("#form-message",`Request registered. Reference: ${ref}`);showView("my-cases");}catch(error){setMessage("#form-message",error.message||"Could not register the service request.",true);}finally{button.disabled=false;}});
   $("#case-search").addEventListener("input",renderCaseTable);$("#status-filter").addEventListener("change",renderCaseTable);
   $("#platform-role-form").addEventListener("submit",handlePlatformRoleSubmit);
   $("#platform-workspace-select").addEventListener("change",loadPlatformWorkspaceMembers);
