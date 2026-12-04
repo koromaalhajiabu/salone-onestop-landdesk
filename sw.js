@@ -1,4 +1,4 @@
-const CACHE = "salone-onestop-shell-v12-auth-refresh";
+const CACHE = "salone-onestop-shell-v13-auth-diagnostic";
 const ASSETS = ["./", "./index.html", "./styles.css", "./config.js", "./app.js", "./dashboard.js", "./manifest.webmanifest", "./icon.svg"];
 
 self.addEventListener("install", event => event.waitUntil(
