@@ -193,6 +193,64 @@ with checks as (
       and with_check ilike '%is_platform_super_admin%' and with_check ilike '%has_org_role%' and with_check ilike '%tested_by%'),
     'Read and insert require platform super admin or Owner/Admin membership in the record workspace.'
 
+  union all
+  select
+    'Every RLS table has the privileged AAL2 restrictive policy',
+    (select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace
+      where n.nspname='public' and c.relkind='r' and c.relrowsecurity=true)
+    =
+    (select count(*) from pg_policies p
+      where p.schemaname='public'
+        and p.policyname='privileged_accounts_require_aal2_when_totp_enrolled'
+        and p.permissive='RESTRICTIVE'),
+    'All RLS-enabled application tables enforce account-level MFA when a privileged user has a verified factor.'
+
+  union all
+  select
+    'Every RLS table has the privileged MFA write guard',
+    (select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace
+      where n.nspname='public' and c.relkind='r' and c.relrowsecurity=true)
+    =
+    (select count(*) from pg_trigger t join pg_class c on c.oid=t.tgrelid join pg_namespace n on n.oid=c.relnamespace
+      where n.nspname='public' and c.relkind='r' and not t.tgisinternal
+        and t.tgname='privileged_accounts_require_aal2_before_write'),
+    'Database triggers also guard writes executed through SECURITY DEFINER workflow routines.'
+
+  union all
+  select
+    'Private Storage access has the privileged AAL2 restrictive policy',
+    exists (select 1 from pg_policies
+      where schemaname='storage' and tablename='objects'
+        and policyname='privileged_accounts_require_aal2_when_totp_enrolled'
+        and permissive='RESTRICTIVE'),
+    'Authenticated object access and object writes require AAL2 after the privileged account enrolls TOTP.'
+
+  union all
+  select
+    'Private Storage writes have the privileged MFA guard',
+    exists (select 1 from pg_trigger t
+      join pg_class c on c.oid=t.tgrelid
+      join pg_namespace n on n.oid=c.relnamespace
+      where n.nspname='storage' and c.relname='objects'
+        and not t.tgisinternal and t.tgname='privileged_accounts_require_aal2_before_write'),
+    'Storage object creation, changes and deletion have an additional database write guard.'
+
+  union all
+  select
+    'TOTP factor lookup is restricted to verified factors',
+    exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+      where n.nspname='private' and p.proname='has_verified_totp_factor'
+        and p.prosecdef and lower(pg_get_functiondef(p.oid)) like '%auth.mfa_factors%'
+        and lower(pg_get_functiondef(p.oid)) like '%status%verified%'),
+    'Only verified TOTP factors activate the database AAL2 gate.'
+
+  union all
+  select
+    'MFA status RPC is authenticated-only',
+    has_function_privilege('authenticated','public.landdesk_mfa_status()','EXECUTE')
+      and not has_function_privilege('anon','public.landdesk_mfa_status()','EXECUTE'),
+    'The account security status function cannot be called by anonymous users.'
+
 )
 select check_name, passed, detail
 from checks
