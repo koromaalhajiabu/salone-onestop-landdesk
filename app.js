@@ -166,6 +166,7 @@ async function updateCaseStatus(id,status,note="") {
 async function handleAuthSubmit(event) {
   event.preventDefault();
   const form = event.currentTarget;
+  if (!form.reportValidity()) return;
   const data = new FormData(form);
   const email = String(data.get("email") || "").trim().toLowerCase();
   const password = String(data.get("password") || "");
@@ -243,10 +244,11 @@ function setAuthMode(mode) {
         ? "Choose a new password for your LandDesk account."
         : "Enter your account details to continue to LandDesk.";
   $("#name-field").classList.toggle("hidden", !isSignup);
+  $("#auth-full-name").required = isSignup;
   $("#email-field").classList.toggle("hidden", isRecovery);
   $("#password-field-label").classList.toggle("hidden", isReset);
   $("#forgot-password").classList.toggle("hidden", mode !== "signin");
-  $("#auth-switch-prompt").textContent = isSignup ? "Already registered?" : "New to LandDesk?";
+  $("#auth-switch-prompt").textContent = isSignup ? "Already registered?" : isReset ? "Remember your password?" : "New to LandDesk?";
   $("#auth-mode-toggle").textContent = isSignup || isReset || isRecovery ? "Back to sign in" : "Create an account";
   $("#auth-message").textContent = "";
   $("#auth-email").required = !isRecovery;
