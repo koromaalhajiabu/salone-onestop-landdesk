@@ -83,6 +83,7 @@
         <button class="nav-btn" data-view="my-cases"><span>▤</span> Case files</button>
         <button class="nav-btn" data-view="officer-desk"><span>◫</span> Officer desk</button>
         <button class="nav-btn" data-view="audit"><span>◷</span> Activity log</button>
+        <button class="nav-btn hidden" id="platform-admin-nav" data-view="platform-admin"><span>⚙</span> Platform control</button>
         <button class="nav-btn" data-view="pricing"><span>₣</span> Business model</button>
       </nav>
       <div class="sidebar-bottom">
@@ -168,6 +169,49 @@
       <section class="view" id="view-audit">
         <div class="page-heading"><div><span class="eyebrow">ACCOUNTABILITY</span><h2>Activity log</h2><p>A chronological view of case creation and status changes.</p></div><button class="button button-outline" id="export-csv">Export CSV</button></div>
         <div class="panel"><div id="audit-list" class="timeline"></div></div>
+      </section>
+
+      <section class="view" id="view-platform-admin">
+        <div class="page-heading">
+          <div><span class="eyebrow">DEVELOPER CONTROL PLANE</span><h2>Platform administration</h2><p>Manage customer workspaces and their access without mixing platform ownership with customer workspace roles.</p></div>
+        </div>
+        <div class="platform-owner-strip">
+          <div class="platform-owner-icon">KL</div>
+          <div><span class="platform-owner-label">PLATFORM SUPER ADMIN</span><strong id="platform-admin-identity">Authenticated developer account</strong><small>Platform-level access is independently verified by the database.</small></div>
+          <span class="platform-secure-status"><i></i> Verified role</span>
+        </div>
+        <div class="stats-grid platform-stats">
+          <article class="stat-card"><span>Customer workspaces</span><strong id="platform-stat-workspaces">—</strong><small>Organizations registered on LandDesk</small></article>
+          <article class="stat-card"><span>Linked accounts</span><strong id="platform-stat-members">—</strong><small>Distinct user accounts with workspace access</small></article>
+          <article class="stat-card"><span>Case records</span><strong id="platform-stat-cases">—</strong><small>Across all customer workspaces</small></article>
+          <article class="stat-card"><span>Platform access</span><strong class="platform-live-state">Active</strong><small>Separate from workspace permissions</small></article>
+        </div>
+        <div class="platform-grid">
+          <article class="panel platform-wide">
+            <div class="panel-heading"><div><h3>Workspace directory</h3><p>All customer and internal workspaces visible to the platform owner.</p></div><span class="status completed">Platform view</span></div>
+            <div class="table-wrap"><table class="platform-table"><thead><tr><th>Workspace</th><th>Type</th><th>Accounts</th><th>Cases</th><th>Status</th><th></th></tr></thead><tbody id="platform-workspaces"><tr><td colspan="6" class="empty-row">Loading workspaces…</td></tr></tbody></table></div>
+          </article>
+          <article class="panel">
+            <div class="panel-heading"><div><h3>Workspace access management</h3><p>Assign or change a registered user's workspace role.</p></div></div>
+            <form id="platform-role-form" class="platform-role-form">
+              <label>Workspace<select id="platform-workspace-select" required><option value="">Choose a workspace</option></select></label>
+              <label>Registered user's email<input id="platform-user-email" type="email" required maxlength="254" autocomplete="off" placeholder="user@example.com"></label>
+              <label>Workspace role<select id="platform-user-role" required><option value="owner">Owner</option><option value="admin">Administrator</option><option value="officer">Officer</option><option value="reviewer">Reviewer</option><option value="auditor">Auditor</option></select></label>
+              <button class="button button-primary" type="submit" id="platform-assign-button">Save workspace access</button>
+              <p class="form-message" id="platform-role-message" role="status" aria-live="polite"></p>
+            </form>
+            <div class="platform-permission-note">Only existing registered accounts can be assigned. This control cannot grant or remove Platform Super Admin privileges.</div>
+          </article>
+          <article class="panel">
+            <div class="panel-heading"><div><h3>Selected workspace members</h3><p>Access roster for the selected workspace.</p></div></div>
+            <div class="table-wrap"><table class="platform-table"><thead><tr><th>Account</th><th>Role</th><th>Joined</th></tr></thead><tbody id="platform-members"><tr><td colspan="3" class="empty-row">Select a workspace.</td></tr></tbody></table></div>
+          </article>
+          <article class="panel">
+            <div class="panel-heading"><div><h3>Platform audit trail</h3><p>Recent workspace access changes made through this control panel.</p></div></div>
+            <div id="platform-audit-list" class="platform-audit-list"><div class="empty-state">Loading audit history…</div></div>
+          </article>
+        </div>
+        <div class="notice info platform-notice">Platform Super Admin is a developer-level permission. Workspace Owner, Administrator, Officer, Reviewer and Auditor remain customer-level roles. Changes to workspace roles are recorded in the platform audit trail.</div>
       </section>
 
       <section class="view" id="view-pricing">
