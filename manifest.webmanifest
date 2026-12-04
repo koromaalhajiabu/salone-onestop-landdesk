@@ -1,7 +1,7 @@
 {
-  "name": "LandDesk — Salone OneStop",
-  "short_name": "LandDesk",
-  "description": "Land-service case management by Koroma Leone Tech.",
+  "name": "Salone OneStop — Land Services",
+  "short_name": "Salone OneStop",
+  "description": "Government-focused land-service coordination platform proposal for Sierra Leone, developed by Koroma Leone Tech.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
