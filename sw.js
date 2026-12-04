@@ -1,5 +1,5 @@
-const CACHE = "salone-onestop-shell-v16-auth-load-diagnostic";
-const ASSETS = ["./", "./index.html", "./styles.css", "./config.js", "./app.js", "./dashboard.js", "./manifest.webmanifest", "./icon.svg"];
+const CACHE = "salone-onestop-shell-v17-independent-auth";
+const ASSETS = ["./", "./index.html", "./styles.css", "./config.js", "./app.js", "./auth-bootstrap.js", "./dashboard.js", "./manifest.webmanifest", "./icon.svg"];
 
 self.addEventListener("install", event => event.waitUntil(
   caches.open(CACHE)
@@ -19,7 +19,7 @@ self.addEventListener("fetch", event => {
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
 
   const path = url.pathname;
-  const isAppShell = ["index.html", "app.js", "config.js", "styles.css", "dashboard.js"].some(name => path.endsWith("/" + name));
+  const isAppShell = ["index.html", "app.js", "auth-bootstrap.js", "config.js", "styles.css", "dashboard.js"].some(name => path.endsWith("/" + name));
 
   if (isAppShell) {
     event.respondWith(
