@@ -11,7 +11,7 @@ This report records engineering checks, not a security certification, independen
 
 The Supabase project was responding normally during the review. The following checks were inspected against the connected database:
 
-- Row Level Security is enabled on all 13 application tables in the `public` schema.
+- Row Level Security is enabled on all 14 application tables in the `public` schema.
 - The `anon` role has no direct SELECT, INSERT, UPDATE or DELETE privileges on those application tables.
 - The `land-service-documents` bucket is private and is configured for PDF, JPEG and PNG files up to 10 MB.
 - Storage object policies are limited to authenticated case access; no `anon` or `PUBLIC` object policy was found.
