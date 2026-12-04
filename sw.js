@@ -1,4 +1,4 @@
-const CACHE = "salone-onestop-shell-v19-pilot-acceptance-centre";
+const CACHE = "salone-onestop-shell-v20-privileged-mfa";
 const ASSETS = ["./", "./index.html", "./styles.css", "./config.js", "./app.js", "./auth-bootstrap.js", "./dashboard.js", "./manifest.webmanifest", "./icon.svg"];
 
 self.addEventListener("install", event => event.waitUntil(
