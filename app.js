@@ -617,11 +617,13 @@ async function startMfaEnrollment() {
   if(!isPrivilegedAccount||!currentUser) return;
   const button=$("#mfa-start-enroll");
   button.disabled=true;
+  let createdFactorId=null;
   setMessage("#mfa-enroll-message","Creating a new authenticator setup…");
   try {
-    const {data,error}=await supabase.auth.mfa.enroll({factorType:"totp",friendlyName:"LandDesk authenticator"});
+    const {data,error}=await supabase.auth.mfa.enroll({factorType:"totp",friendlyName:"LandDesk authenticator "+(mfaFactors.length+1)});
     if(error) throw error;
     const factorId=data.id;
+    createdFactorId=factorId;
     const {data:challenge,error:challengeError}=await supabase.auth.mfa.challenge({factorId});
     if(challengeError) throw challengeError;
     mfaEnrollment={factorId,challengeId:challenge.id};
@@ -631,7 +633,11 @@ async function startMfaEnrollment() {
     $("#mfa-enroll-code").value="";
     setMessage("#mfa-enroll-message","Scan the QR code or enter the manual key in your authenticator app, then enter its current code.");
   } catch(error) {
+    if(createdFactorId) {
+      try { await supabase.auth.mfa.unenroll({factorId:createdFactorId}); } catch(cleanupError) { console.warn("Pending authenticator cleanup:",cleanupError); }
+    }
     setMessage("#mfa-enroll-message",error?.message||"Authenticator setup could not be started.",true);
+    await loadMfaSettings();
   } finally {
     button.disabled=false;
   }
@@ -671,8 +677,11 @@ async function submitMfaEnrollment(event) {
 async function removeMfaFactor(factorId) {
   if(!mfaFactors.some(factor=>factor.id===factorId)) return;
   const verified=mfaFactors.filter(factor=>factor.status==="verified");
-  if(verified.length<=1 && !window.confirm("This is your last verified authenticator. Removing it will turn off MFA protection for this account. Continue only if you have a recovery plan.")) return;
-  if(verified.length>1 && !window.confirm("Remove this authenticator from your account? Make sure another verified authenticator is available.")) return;
+  if(factor.status==="unverified") {
+    if(!window.confirm("Remove this unfinished authenticator setup? It has not been verified and does not protect your account.")) return;
+  } else if(verified.length<=1) {
+    if(!window.confirm("This is your last verified authenticator. Removing it will turn off MFA protection for this account. Continue only if you have a recovery plan.")) return;
+  } else if(!window.confirm("Remove this authenticator from your account? Make sure another verified authenticator is available.")) return;
   try {
     const {error}=await supabase.auth.mfa.unenroll({factorId});
     if(error) throw error;
