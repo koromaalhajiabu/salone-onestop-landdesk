@@ -98,7 +98,55 @@ function renderAudit() {
 }
 function refreshViews() { renderOverview(); renderCaseTable(); renderOfficerDesk(); renderAudit(); }
 
-function openCase(id) {
+
+const DOCUMENT_BUCKET="land-service-documents";
+const DOCUMENT_MAX_BYTES=10*1024*1024;
+const DOCUMENT_MIME_TYPES=["application/pdf","image/jpeg","image/png"];
+async function loadCaseDocuments(applicationId){
+ const host=$("#document-list");if(!host||!connected||!supabase)return;
+ host.innerHTML='<div class="empty-state">Loading supporting documents…</div>';
+ const {data:docs,error}=await supabase.from("application_documents").select("id,application_id,original_filename,mime_type,file_size,status,review_note,created_at,storage_path").eq("application_id",applicationId).order("created_at",{ascending:false});
+ if(error){host.innerHTML='<div class="empty-state">Documents could not be loaded. Check access permissions.</div>';console.error(error.message);return;}
+ if(!docs?.length){host.innerHTML='<div class="empty-state">No supporting documents have been uploaded for this request.</div>';return;}
+ const rows=await Promise.all(docs.map(async doc=>{
+  const {data,error}=await supabase.storage.from(DOCUMENT_BUCKET).createSignedUrl(doc.storage_path,90);
+  const url=error?"":data?.signedUrl||"";
+  const controls=canReview?'<div class="document-review-controls"><input id="doc-note-'+escapeHtml(doc.id)+'" maxlength="1000" placeholder="Review note (required for rejection)" aria-label="Review note for '+escapeHtml(doc.original_filename)+'"><button class="button button-outline" type="button" data-doc-verify="'+escapeHtml(doc.id)+'">Verify</button><button class="button button-outline document-reject" type="button" data-doc-reject="'+escapeHtml(doc.id)+'">Reject</button></div>':"";
+  return '<article class="document-item"><div class="document-item-main"><strong>'+escapeHtml(doc.original_filename)+'</strong><small>'+escapeHtml(doc.mime_type)+' · '+(Number(doc.file_size)/1024).toFixed(0)+' KB · '+formatDate(doc.created_at)+'</small><span class="status '+(doc.status==="verified"?"completed":doc.status==="rejected"?"declined":"under-review")+'">'+escapeHtml(doc.status)+'</span>'+(doc.review_note?'<p class="document-review-note">'+escapeHtml(doc.review_note)+'</p>':"")+'</div><div class="document-item-actions">'+(url?'<a class="button button-outline" href="'+escapeHtml(url)+'" target="_blank" rel="noopener noreferrer">Open securely</a>':'<span class="muted">Secure link unavailable</span>')+'</div>'+controls+'</article>';
+ }));
+ host.innerHTML=rows.join("");
+}
+async function handleDocumentUpload(event){
+ event.preventDefault();if(!connected||!currentUser||!selectedCase)return;
+ const input=$("#document-file"),file=input?.files?.[0];
+ if(!file){setMessage("#document-upload-message","Choose a PDF, JPEG or PNG file first.",true);return;}
+ if(!DOCUMENT_MIME_TYPES.includes(file.type)){setMessage("#document-upload-message","Only PDF, JPEG and PNG files are accepted.",true);return;}
+ if(file.size<1||file.size>DOCUMENT_MAX_BYTES){setMessage("#document-upload-message","The file must be no larger than 10 MB.",true);return;}
+ const button=$("#document-upload-button");button.disabled=true;setMessage("#document-upload-message","Uploading securely…");
+ const ext={"application/pdf":"pdf","image/jpeg":"jpg","image/png":"png"}[file.type];
+ const path=[selectedCase.organization_id,selectedCase.id,currentUser.id,crypto.randomUUID()+"."+ext].join("/");
+ try{
+  const {error:uploadError}=await supabase.storage.from(DOCUMENT_BUCKET).upload(path,file,{contentType:file.type,cacheControl:"3600",upsert:false});
+  if(uploadError)throw uploadError;
+  const {error:metaError}=await supabase.from("application_documents").insert({application_id:selectedCase.id,organization_id:selectedCase.organization_id,uploaded_by:currentUser.id,storage_path:path,original_filename:file.name.slice(0,255),mime_type:file.type,file_size:file.size,status:"pending"});
+  if(metaError)throw metaError;
+  input.value="";setMessage("#document-upload-message","Document uploaded and submitted for review.");
+  await loadCaseDocuments(selectedCase.id);await loadConnectedData();
+ }catch(error){setMessage("#document-upload-message",error.message||"The document could not be uploaded.",true);console.error("Document upload:",error);}
+ finally{button.disabled=false;}
+}
+async function handleDocumentReview(documentId,status){
+ if(!connected||!canReview||!currentUser)return;
+ const noteInput=$("#doc-note-"+CSS.escape(documentId)),note=noteInput?.value.trim()||"";
+ if(status==="rejected"&&!note){setMessage("#document-upload-message","Enter a reason before rejecting a document.",true);noteInput?.focus();return;}
+ try{
+  const {error}=await supabase.from("application_documents").update({status,review_note:note,reviewed_by:currentUser.id,reviewed_at:new Date().toISOString()}).eq("id",documentId);
+  if(error)throw error;
+  setMessage("#document-upload-message","Document review decision recorded.");
+  await loadCaseDocuments(selectedCase.id);await loadConnectedData();
+ }catch(error){setMessage("#document-upload-message",error.message||"The review decision could not be saved.",true);}
+}
+async function openCase(id) {
   const item=cases.find(x=>x.id===id); if(!item) return;
   selectedCase=item;
   $("#detail-title").textContent=item.reference_code;
@@ -112,10 +160,11 @@ function openCase(id) {
   <div class="detail-section">Document readiness checklist</div><div class="detail-grid">
     <div class="detail-box"><small>Identity document sighted</small><strong>${docs.identity?"Yes":"Not recorded"}</strong></div><div class="detail-box"><small>Survey / site plan</small><strong>${docs.plan?"Available":"Not recorded"}</strong></div>
     <div class="detail-box"><small>Deed / agreement</small><strong>${docs.deed?"Available":"Not recorded"}</strong></div><div class="detail-box"><small>Receipt evidence</small><strong>${docs.receipt?"Available":"Not recorded"}</strong></div>
-  </div><div class="detail-section">Latest review note</div><div class="detail-note">${escapeHtml(item.review_note||"No review note recorded.")}</div>
+  </div><div class="detail-section">Secure supporting documents</div><section class="document-manager" aria-label="Secure supporting documents">${connected ? ((currentUser && (selectedCase.applicant_user_id===currentUser.id || canReview)) ? '<form id="document-upload-form" class="document-upload-form"><label for="document-file">Upload a supporting document <small>PDF, JPEG or PNG · Maximum 10 MB</small></label><input id="document-file" type="file" accept="application/pdf,image/jpeg,image/png" required><button class="button button-primary" id="document-upload-button" type="submit">Upload document</button><p class="form-message" id="document-upload-message" role="status" aria-live="polite"></p></form>' : '<p class="muted">Your account has read-only access to this document area.</p>') : '<p class="muted">Secure document uploads are available in the connected workspace. Demo records do not accept real files.</p>'}<div id="document-list" class="document-list">${connected ? '<div class="empty-state">Loading supporting documents…</div>' : '<div class="empty-state">No live document storage in demo mode.</div>'}</div></section><div class="detail-section">Latest review note</div><div class="detail-note">${escapeHtml(item.review_note||"No review note recorded.")}</div>
   ${(!connected&&demoStaff)||(connected&&canReview)?`<div class="staff-actions"><select id="detail-status">${["Submitted","Under review","In progress","Waiting for documents","Completed","Declined"].map(s=>`<option ${s===item.status?"selected":""}>${s}</option>`).join("")}</select><input id="detail-note" maxlength="500" placeholder="Record the next action or reason"><button class="button button-primary" id="detail-save">Save update</button></div>`:""}
   <p class="warning-text">This record is workflow evidence only. It is not proof of ownership, registered title, survey approval or government clearance.</p>`;
   $("#case-dialog").showModal();
+  if(connected) loadCaseDocuments(item.id);
 }
 
 async function loadConnectedData() {
@@ -376,6 +425,8 @@ function bindEvents(){
   $$(".nav-btn").forEach(btn=>btn.addEventListener("click",()=>showView(btn.dataset.view)));
   $$('[data-goto]').forEach(btn=>btn.addEventListener("click",()=>showView(btn.dataset.goto)));
   document.addEventListener("click",event=>{const target=event.target.closest("[data-case-id]");if(target)openCase(target.dataset.caseId);});
+  $("#case-dialog").addEventListener("submit",event=>{if(event.target.id==="document-upload-form")handleDocumentUpload(event);});
+  $("#case-dialog").addEventListener("click",event=>{const v=event.target.closest("[data-doc-verify]"),r=event.target.closest("[data-doc-reject]");if(v)handleDocumentReview(v.dataset.docVerify,"verified");if(r)handleDocumentReview(r.dataset.docReject,"rejected");});
   $("#case-form").addEventListener("submit",async event=>{event.preventDefault();const button=$("#case-form button[type=submit]");button.disabled=true;setMessage("#form-message","Registering request…");try{const ref=await createCase(event.currentTarget);event.currentTarget.reset();setMessage("#form-message",`Request registered. Reference: ${ref}`);showView("my-cases");}catch(error){setMessage("#form-message",error.message||"Could not register the service request.",true);}finally{button.disabled=false;}});
   $("#case-search").addEventListener("input",renderCaseTable);$("#status-filter").addEventListener("change",renderCaseTable);
   $("#platform-role-form").addEventListener("submit",handlePlatformRoleSubmit);
