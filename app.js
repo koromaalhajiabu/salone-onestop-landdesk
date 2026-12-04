@@ -24,6 +24,11 @@ let currentUser = null;
 let isStaff = false;
 let canReview = false;
 let isPlatformSuperAdmin = false;
+let isPrivilegedAccount = false;
+let mfaFactors = [];
+let mfaEnrollment = null;
+let loginMfaFactorId = null;
+let loginMfaChallengeId = null;
 let platformWorkspaces = [];
 let demoStaff = false;
 let cases = [];
@@ -94,6 +99,7 @@ function updateChrome() {
   $("#profile-button").textContent = currentUser ? (currentUser.email || "U").slice(0,2).toUpperCase() : "KL";
   $("#demo-staff-controls").classList.toggle("hidden", connected);
   $("#platform-admin-nav").classList.toggle("hidden", !isPlatformSuperAdmin);
+  $("#security-mfa-nav").classList.toggle("hidden", !isPrivilegedAccount);
   $("#pilot-acceptance-nav").classList.toggle("hidden", !canAccessPilotAcceptanceCentre());
   $("#backup-recovery-nav").classList.toggle("hidden", !canManageWorkspaceOperations());
   $("#case-assignments-nav").classList.toggle("hidden", !canManageWorkspaceOperations());
@@ -110,6 +116,7 @@ function showView(view) {
   $$(".view").forEach(section => section.classList.toggle("active", section.id === `view-${view}`));
   $$(".nav-btn").forEach(button => button.classList.toggle("active", button.dataset.view === view));
   if (view === "platform-admin" && !isPlatformSuperAdmin) { showView("overview"); return; }
+  if (view === "security-mfa" && !isPrivilegedAccount) { showView("overview"); return; }
   if (view === "pilot-acceptance" && !canAccessPilotAcceptanceCentre()) { showView("overview"); return; }
   if (view === "backup-recovery" && !canManageWorkspaceOperations()) { showView("overview"); return; }
   if (view === "case-assignments" && !canManageWorkspaceOperations()) { showView("overview"); return; }
@@ -128,6 +135,7 @@ function showView(view) {
   if (view === "approval-queue") loadApprovalQueue();
   if (view === "platform-admin") loadPlatformWorkspaceMembers();
   if (view === "pilot-acceptance") loadPilotAcceptanceCentre();
+  if (view === "security-mfa") loadMfaSettings();
   window.scrollTo({top:0,behavior:"smooth"});
 }
 
