@@ -42,7 +42,7 @@
           <h2 id="auth-title">Sign in to Land Services</h2>
           <p id="auth-subtitle">Enter your registered account details to continue to the Salone OneStop workspace.</p>
         </div>
-        <form id="auth-form" class="auth-form" method="post" action="#" onsubmit="return false;" novalidate>
+        <form id="auth-form" class="auth-form" method="post" action="#" onsubmit="if(this.dataset.authHandlerBound!==\u0027true\u0027){var m=document.getElementById(\u0027auth-message\u0027);if(m)m.textContent=\u0027The sign-in script did not initialize. Please reopen the app and contact the platform administrator if this continues.\u0027;return false;}return false;" novalidate>
           <label id="name-field" class="hidden" for="auth-full-name">Full name
             <input id="auth-full-name" name="full_name" type="text" maxlength="120" autocomplete="name" placeholder="Your full name">
           </label>
