@@ -82,6 +82,7 @@ Apply the migrations in order in the Supabase SQL Editor:
 8. `supabase/migrations/20261204160555_assigned_case_access_scope.sql`
 9. `supabase/migrations/20261204160634_server_only_case_assignment_fields.sql`
 10. `supabase/migrations/20261204160808_deadline_notification_types.sql`
+11. `supabase/migrations/20261204173000_supervisor_approval_decisions.sql`
 
 Configure Supabase Auth Site URL and the exact GitHub Pages URL as an allowed redirect. Use the project's publishable key in `config.js`. Never publish privileged credentials.
 
@@ -194,3 +195,8 @@ Owners and Administrators can use **Case assignments** to allocate active applic
 A pg_cron job runs the deadline processor hourly. It issues in-app reminders within 24 hours of a target date and overdue notices after a target date is missed; overdue reminders repeat no more than once per 24 hours while the case remains active. Notices go to the assigned staff member and workspace Owners/Administrators. The workflow does not send email or SMS. It requires network access for app data and notifications, and is not a substitute for an institution-approved statutory service standard.
 
 Staff must first be registered and assigned an Officer or Reviewer workspace role. The current pilot workspace may have no eligible assignees until those accounts are provisioned. See [Case Assignment and Deadline Workflow](docs/CASE-ASSIGNMENT-AND-DEADLINE-WORKFLOW.md).
+
+
+## Supervisor approval and decisions
+
+Assigned Officers/Reviewers can submit a reasoned recommendation. A different workspace Owner/Administrator must record the supervisor decision; the database prevents self-approval and duplicate decisions. Officers/Reviewers cannot directly set final Completed or Declined statuses. Decision records are retained, applicants receive an in-app notice and can read their own decision record, and authorised staff can print/save a pilot decision letter as PDF from the browser. The letter is explicitly marked as non-official and non-statutory. See [Supervisor Approval and Decisions](docs/SUPERVISOR-APPROVAL-AND-DECISIONS.md).
