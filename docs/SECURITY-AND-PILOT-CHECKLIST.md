@@ -29,6 +29,20 @@ This checklist is a pre-deployment control document. It does not certify the app
 - [ ] Complete dependency review, vulnerability scanning and change/deployment approval procedures.
 - [ ] Perform load and resilience testing using realistic expected public-service demand.
 
+## Supporting-document security tests
+
+- [ ] Confirm the `land-service-documents` bucket is private and limited to PDF, JPEG and PNG files up to 10 MB.
+- [ ] Confirm unauthenticated users cannot list, upload, download or generate signed links for private objects.
+- [ ] Confirm an applicant can only read files attached to their own application.
+- [ ] Confirm staff access is limited to cases in their authorised workspace.
+- [ ] Confirm an Auditor cannot upload, verify or reject documents.
+- [ ] Confirm an upload creates metadata only for a case the uploader may access.
+- [ ] Confirm verification and rejection actions are recorded in the case audit history.
+- [ ] Confirm rejection requires a reason and the review identity and timestamp are retained.
+- [ ] Confirm signed URLs expire and are not copied into public case pages or reports.
+- [ ] Reconcile orphaned Storage objects and test document restoration from backup.
+- [ ] Confirm the approved retention schedule covers both metadata and stored files.
+
 ## Accessibility and usability
 
 - [ ] Conduct an independent WCAG 2.2 AA accessibility assessment.
