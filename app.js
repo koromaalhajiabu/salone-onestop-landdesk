@@ -521,6 +521,169 @@ function openCase(id) {
   if(connected) { loadCaseDocuments(item.id); loadCaseActivity(item.id); }
 }
 
+
+async function showLoginMfaGate(verifiedFactors) {
+  forceAuthScreen=true;
+  const select=$("#mfa-login-factor");
+  select.innerHTML=verifiedFactors.map(factor=>'<option value="'+escapeHtml(factor.id)+'">'+escapeHtml(factor.friendly_name||"Authenticator device")+'</option>').join("");
+  loginMfaFactorId=verifiedFactors[0]?.id||null;
+  loginMfaChallengeId=null;
+  $("#auth-form").classList.add("hidden");
+  $("#mfa-login-panel").classList.remove("hidden");
+  $("#auth-title").textContent="Verify your sign-in";
+  $("#auth-subtitle").textContent="Enter the current code from your registered authenticator to continue.";
+  syncAuthGate();
+  try { await startLoginMfaChallenge(); }
+  catch(error) { setMessage("#mfa-login-message",error?.message||"Could not start authenticator verification.",true); }
+}
+
+async function startLoginMfaChallenge() {
+  const factorId=$("#mfa-login-factor").value||loginMfaFactorId;
+  if(!factorId) throw new Error("Choose an enrolled authenticator.");
+  loginMfaFactorId=factorId;
+  const {data,error}=await supabase.auth.mfa.challenge({factorId});
+  if(error) throw error;
+  loginMfaChallengeId=data.id;
+  $("#mfa-login-code").value="";
+  setMessage("#mfa-login-message","Enter the latest six-digit code shown by your authenticator app.");
+}
+
+async function submitLoginMfa(event) {
+  event.preventDefault();
+  const code=$("#mfa-login-code").value.trim();
+  if(!/^\d{6,8}$/.test(code)) {
+    setMessage("#mfa-login-message","Enter the current code from your authenticator app.",true);
+    return;
+  }
+  if(!loginMfaFactorId||!loginMfaChallengeId) {
+    try { await startLoginMfaChallenge(); } catch(error) { setMessage("#mfa-login-message",error.message,true); return; }
+  }
+  const button=$("#mfa-login-submit");
+  button.disabled=true;
+  setMessage("#mfa-login-message","Verifying authenticator code…");
+  try {
+    const {error}=await supabase.auth.mfa.verify({factorId:loginMfaFactorId,challengeId:loginMfaChallengeId,code});
+    if(error) throw error;
+    forceAuthScreen=false;
+    $("#mfa-login-panel").classList.add("hidden");
+    $("#auth-form").classList.remove("hidden");
+    await loadConnectedData();
+  } catch(error) {
+    setMessage("#mfa-login-message",error?.message||"The authenticator code could not be verified. Try the newest code.",true);
+  } finally {
+    button.disabled=false;
+  }
+}
+
+async function loadMfaSettings() {
+  const host=$("#mfa-factors-list");
+  if(!host) return;
+  if(!currentUser||!isPrivilegedAccount||!supabase) {
+    host.innerHTML='<div class="empty-state">This area is restricted to Platform Super Admins and workspace Owners/Administrators.</div>';
+    return;
+  }
+  host.innerHTML='<div class="empty-state">Loading authenticator devices…</div>';
+  const [statusResult,factorResult,aalResult]=await Promise.all([
+    supabase.rpc("landdesk_mfa_status"),
+    supabase.auth.mfa.listFactors(),
+    supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+  ]);
+  if(statusResult.error||factorResult.error||aalResult.error) {
+    host.innerHTML='<div class="empty-state">Security status could not be loaded. Refresh and try again.</div>';
+    return;
+  }
+  const status=statusResult.data||{};
+  mfaFactors=factorResult.data?.totp||[];
+  const verified=mfaFactors.filter(factor=>factor.status==="verified");
+  $("#mfa-account-status").textContent=verified.length
+    ?"Authenticator active · "+verified.length+" verified device"+(verified.length===1?"":"s")
+    :"Authenticator not enrolled";
+  $("#mfa-account-note").textContent=verified.length
+    ?"This account has a verified authenticator. Supabase requires AAL2 at sign-in."
+    :"No verified authenticator is active. Add one to activate account-level MFA protection.";
+  $("#mfa-enforcement-status").textContent=status.database_enforcement
+    ?"Database AAL2 enforcement active for this account"
+    :"Database AAL2 enforcement activates after TOTP verification";
+  $("#mfa-current-aal").textContent="Current session: "+String(aalResult.data?.currentLevel||"aal1").toUpperCase();
+  host.innerHTML=mfaFactors.length?mfaFactors.map(factor=>{
+    const isVerified=factor.status==="verified";
+    return '<article class="mfa-factor-row"><div><strong>'+escapeHtml(factor.friendly_name||"Authenticator device")+'</strong><small>'+(isVerified?"Verified authenticator":"Pending verification")+' · TOTP</small></div><span class="status '+(isVerified?"completed":"under-review")+'">'+(isVerified?"Active":"Pending")+'</span><button class="table-action" type="button" data-mfa-remove="'+escapeHtml(factor.id)+'">Remove</button></article>';
+  }).join(""):'<div class="empty-state">No authenticator devices are enrolled on this account.</div>';
+  $("#mfa-start-enroll").textContent=verified.length?"Add another authenticator":"Set up an authenticator";
+  $("#mfa-start-enroll").disabled=mfaFactors.some(factor=>factor.status==="unverified");
+}
+
+async function startMfaEnrollment() {
+  if(!isPrivilegedAccount||!currentUser) return;
+  const button=$("#mfa-start-enroll");
+  button.disabled=true;
+  setMessage("#mfa-enroll-message","Creating a new authenticator setup…");
+  try {
+    const {data,error}=await supabase.auth.mfa.enroll({factorType:"totp",friendlyName:"LandDesk authenticator"});
+    if(error) throw error;
+    const factorId=data.id;
+    const {data:challenge,error:challengeError}=await supabase.auth.mfa.challenge({factorId});
+    if(challengeError) throw challengeError;
+    mfaEnrollment={factorId,challengeId:challenge.id};
+    $("#mfa-qr-code").src=data.totp.qr_code;
+    $("#mfa-manual-secret").textContent=data.totp.secret;
+    $("#mfa-enrollment-panel").classList.remove("hidden");
+    $("#mfa-enroll-code").value="";
+    setMessage("#mfa-enroll-message","Scan the QR code or enter the manual key in your authenticator app, then enter its current code.");
+  } catch(error) {
+    setMessage("#mfa-enroll-message",error?.message||"Authenticator setup could not be started.",true);
+  } finally {
+    button.disabled=false;
+  }
+}
+
+async function submitMfaEnrollment(event) {
+  event.preventDefault();
+  if(!mfaEnrollment) {
+    setMessage("#mfa-enroll-message","Start authenticator setup before verifying a code.",true);
+    return;
+  }
+  const code=$("#mfa-enroll-code").value.trim();
+  if(!/^\d{6,8}$/.test(code)) {
+    setMessage("#mfa-enroll-message","Enter the current code from your authenticator app.",true);
+    return;
+  }
+  const button=$("#mfa-enroll-submit");
+  button.disabled=true;
+  setMessage("#mfa-enroll-message","Verifying and activating the authenticator…");
+  try {
+    const {error}=await supabase.auth.mfa.verify({factorId:mfaEnrollment.factorId,challengeId:mfaEnrollment.challengeId,code});
+    if(error) throw error;
+    mfaEnrollment=null;
+    $("#mfa-enrollment-panel").classList.add("hidden");
+    $("#mfa-qr-code").removeAttribute("src");
+    $("#mfa-manual-secret").textContent="";
+    setMessage("#mfa-enroll-message","Authenticator verified. AAL2 protection is now active for this privileged account.");
+    await loadConnectedData();
+    await loadMfaSettings();
+  } catch(error) {
+    setMessage("#mfa-enroll-message",error?.message||"The authenticator could not be verified. Check the device clock and newest code.",true);
+  } finally {
+    button.disabled=false;
+  }
+}
+
+async function removeMfaFactor(factorId) {
+  if(!mfaFactors.some(factor=>factor.id===factorId)) return;
+  const verified=mfaFactors.filter(factor=>factor.status==="verified");
+  if(verified.length<=1 && !window.confirm("This is your last verified authenticator. Removing it will turn off MFA protection for this account. Continue only if you have a recovery plan.")) return;
+  if(verified.length>1 && !window.confirm("Remove this authenticator from your account? Make sure another verified authenticator is available.")) return;
+  try {
+    const {error}=await supabase.auth.mfa.unenroll({factorId});
+    if(error) throw error;
+    await supabase.auth.refreshSession();
+    await loadConnectedData();
+    await loadMfaSettings();
+  } catch(error) {
+    alert("The authenticator could not be removed: "+(error?.message||"Unknown error"));
+  }
+}
+
 async function loadConnectedData() {
   const {data:{session}}=await supabase.auth.getSession(); currentUser=session?.user||null;
   if (!currentUser) { cases=[]; isStaff=false; canReview=false; isPlatformSuperAdmin=false; platformWorkspaces=[]; services=[]; orgId=null; workspaceMemberships=[]; notificationRows=[]; updateChrome(); refreshViews(); syncAuthGate(); return; }
