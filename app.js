@@ -86,7 +86,7 @@ function showView(view) {
   if (view === "case-assignments" && !canManageWorkspaceOperations()) { showView("overview"); return; }
   const label = ({overview:"Overview","new-case":"Register request","my-cases":"Service requests","documents":"Document centre","notifications":"Notifications","backup-recovery":"Backup & recovery","case-assignments":"Case assignments","officer-desk":"Officer review",audit:"Audit trail","platform-admin":"Platform administration"})[view] || "Overview";
   $("#crumb-label").textContent=label;
-  $("#page-title").textContent=({overview:"Land services operations","new-case":"Register a service request","my-cases":"Service request register","documents":"Secure supporting documents","notifications":"Your notifications","backup-recovery":"Backup & recovery readiness","case-assignments":"Assignment and deadline control","officer-desk":"Officer review desk",audit:"Accountability and audit trail"})[view] || label;
+  $("#page-title").textContent=({overview:"Land services operations","new-case":"Register a service request","my-cases":"Service request register","documents":"Secure supporting documents","notifications":"Your notifications","backup-recovery":"Backup & recovery readiness","case-assignments":"Assignment and deadline control","approval-queue":"Approval & decisions","officer-desk":"Officer review desk",audit:"Accountability and audit trail"})[view] || label;
   if (view === "my-cases") renderCaseTable();
   if (view === "documents") loadDocumentCentre();
   if (view === "notifications") loadNotifications();
@@ -94,6 +94,7 @@ function showView(view) {
   if (view === "audit") renderAudit();
   if (view === "backup-recovery") renderBackupReadiness();
   if (view === "case-assignments") loadCaseAssignments();
+  if (view === "approval-queue") loadApprovalQueue();
   if (view === "platform-admin") loadPlatformWorkspaceMembers();
   window.scrollTo({top:0,behavior:"smooth"});
 }
@@ -247,6 +248,52 @@ async function handleAssignmentSubmit(event){
     button.disabled=false;
   }
 }
+
+async function loadApprovalQueue(){
+ const host=$("#approval-queue-content"); if(!host)return;
+ if(!connected||!supabase||!currentUser){host.innerHTML='<div class="empty-state">Sign in to view approval records.</div>';return;}
+ host.innerHTML='<div class="empty-state">Loading approval queue…</div>';
+ const {data:recommendations,error:rErr}=await supabase.from("application_recommendations").select("id,application_id,recommendation,rationale,conditions,recommended_by,created_at,applications(reference_code,client_name,service_name,status)").order("created_at",{ascending:false}).limit(100);
+ const {data:decisions,error:dErr}=await supabase.from("application_decisions").select("id,application_id,decision,decision_reference,decision_title,decision_body,conditions,approved_by_name,approved_at,applications(reference_code,client_name,service_name)").order("approved_at",{ascending:false}).limit(100);
+ if(rErr||dErr){console.error("Approval queue:",rErr||dErr);host.innerHTML='<div class="empty-state">Approval records could not be loaded. Check workspace access and database policies.</div>';return;}
+ const recs=recommendations||[], decs=decisions||[];
+ const pending=recs.filter(r=>!decs.some(d=>d.application_id===r.application_id));
+ const recMarkup=pending.length?pending.map(r=>{
+  const app=r.applications||{};
+  return `<article class="approval-card"><div class="approval-card-head"><div><span class="eyebrow">${escapeHtml(app.reference_code||"Case")}</span><h3>${escapeHtml(app.client_name||"Applicant")}</h3><p>${escapeHtml(app.service_name||"Land service")}</p></div><span class="status under-review">Awaiting decision</span></div>
+  <p><strong>Recommendation:</strong> ${escapeHtml(r.recommendation.replaceAll("_"," "))}</p><p><strong>Rationale:</strong> ${escapeHtml(r.rationale)}</p>${r.conditions?`<p><strong>Proposed conditions:</strong> ${escapeHtml(r.conditions)}</p>`:""}
+  <small>Submitted ${escapeHtml(formatDate(r.created_at))}</small>
+  ${canManageWorkspaceOperations()&&r.recommended_by!==currentUser.id?`<form class="decision-form" data-decision-form data-recommendation-id="${escapeHtml(r.id)}" data-application-id="${escapeHtml(r.application_id)}">
+   <label>Supervisor decision<select name="decision" required><option value="approved">Approve recommendation</option><option value="declined">Decline request</option><option value="returned_for_review">Return for further review</option><option value="information_required">Request additional information</option></select></label>
+   <label>Decision title<input name="title" required maxlength="180" value="Administrative case decision"></label>
+   <label>Reason / decision text<textarea name="body" required minlength="20" maxlength="4000" placeholder="Record the reason, scope and next administrative step."></textarea></label>
+   <label>Conditions / next steps<textarea name="conditions" maxlength="4000"></textarea></label>
+   <button class="button button-primary" type="submit">Record supervisor decision</button><p class="decision-form-message" role="status"></p>
+  </form>`:`<p class="muted">A different workspace Owner or Administrator must record the decision. The recommending account cannot approve its own recommendation.</p>`}</article>`;
+ }).join(""):'<div class="empty-state">There are no recommendations awaiting a supervisor decision.</div>';
+ const decisionMarkup=decs.length?decs.map(d=>`<article class="approval-card"><div class="approval-card-head"><div><span class="eyebrow">${escapeHtml(d.decision_reference)}</span><h3>${escapeHtml(d.decision_title)}</h3><p>${escapeHtml(d.applications?.reference_code||"Case")} · ${escapeHtml(d.applications?.client_name||"Applicant")}</p></div><span class="status ${d.decision==="approved"?"completed":d.decision==="declined"?"declined":"under-review"}">${escapeHtml(d.decision.replaceAll("_"," "))}</span></div><p>${escapeHtml(d.decision_body)}</p>${d.conditions?`<p><strong>Conditions / next steps:</strong> ${escapeHtml(d.conditions)}</p>`:""}<small>Recorded by ${escapeHtml(d.approved_by_name)} · ${escapeHtml(formatDate(d.approved_at))}</small><button class="button button-outline" type="button" data-print-decision="${escapeHtml(d.id)}">Print / Save decision letter as PDF</button></article>`).join(""):'<div class="empty-state">No decisions have been recorded.</div>';
+ host.innerHTML=`<div class="panel-heading"><div><h3>Awaiting supervisor decision</h3><p>${pending.length} recommendation(s) awaiting action.</p></div></div><div class="approval-list">${recMarkup}</div><div class="panel-heading approval-section-heading"><div><h3>Recorded decisions</h3><p>Decision history is retained for audit and applicant access.</p></div></div><div class="approval-list">${decisionMarkup}</div>`;
+}
+async function handleDecisionSubmit(event){
+ const form=event.target.closest("[data-decision-form]");if(!form)return;
+ event.preventDefault();const button=form.querySelector('button[type="submit"]'),msg=form.querySelector(".decision-form-message");button.disabled=true;msg.textContent="Recording decision…";
+ try{
+  const {error}=await supabase.rpc("record_application_decision",{p_recommendation_id:form.dataset.recommendationId,p_decision:form.elements.decision.value,p_decision_title:form.elements.title.value.trim(),p_decision_body:form.elements.body.value.trim(),p_conditions:form.elements.conditions.value.trim()});
+  if(error)throw error;
+  await loadConnectedData();await loadApprovalQueue();msg.textContent="Decision recorded. The applicant has an in-app notification.";
+ }catch(error){msg.textContent=error.message||"Decision could not be recorded.";msg.classList.add("error");}
+ finally{button.disabled=false;}
+}
+async function printDecisionLetter(id){
+ const {data,error}=await supabase.from("application_decisions").select("*,applications(reference_code,client_name,service_name,district,chiefdom,locality)").eq("id",id).single();
+ if(error||!data){alert(error?.message||"Decision letter unavailable.");return;}
+ const d=data,a=d.applications||{};
+ const w=window.open("","_blank","noopener,noreferrer");
+ if(!w){alert("Allow pop-ups to print the decision letter.");return;}
+ w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(d.decision_reference)}</title><style>body{font:14px Arial,sans-serif;color:#20382e;max-width:780px;margin:48px auto;padding:0 28px;line-height:1.65}header{border-bottom:3px solid #1f684d;padding-bottom:18px;margin-bottom:30px}h1{font-size:22px;margin:4px 0}h2{font-size:18px;margin-top:34px}.meta{color:#586c61;font-size:12px}.body{white-space:pre-wrap}.notice{border:1px solid #b58b3a;padding:12px;margin-top:35px;font-size:11px;color:#78591f}.sign{margin-top:48px}.foot{border-top:1px solid #ccd6ce;margin-top:45px;padding-top:12px;font-size:10px;color:#66766d}@media print{body{margin:20mm auto}}</style></head><body><header><div><strong>KOROMA LEONE TECH · SALONE ONESTOP</strong></div><div class="meta">Land Services Pilot · Administrative workflow record</div></header><div class="meta">Decision reference: ${escapeHtml(d.decision_reference)}<br>Case reference: ${escapeHtml(a.reference_code||"")}<br>Date recorded: ${escapeHtml(formatDate(d.approved_at))}</div><h1>${escapeHtml(d.decision_title)}</h1><p><strong>Applicant:</strong> ${escapeHtml(a.client_name||"")}<br><strong>Service:</strong> ${escapeHtml(a.service_name||"")}<br><strong>Location:</strong> ${escapeHtml([a.district,a.chiefdom,a.locality].filter(Boolean).join(", "))}</p><p><strong>Decision:</strong> ${escapeHtml(d.decision.replaceAll("_"," "))}</p><h2>Reason and administrative direction</h2><div class="body">${escapeHtml(d.decision_body)}</div>${d.conditions?`<h2>Conditions / next steps</h2><div class="body">${escapeHtml(d.conditions)}</div>`:""}<div class="sign"><strong>${escapeHtml(d.approved_by_name)}</strong><br>Recorded supervisor</div><div class="notice"><strong>IMPORTANT STATUS NOTICE</strong><br>This document is generated by a Koroma Leone Tech pilot platform. It is not an official Government of Sierra Leone instrument, land title, ownership determination or statutory decision. It has no legal effect unless formally adopted, authorised and issued by the competent institution.</div><div class="foot">Generated from the Salone OneStop pilot. Decision records are retained in the system audit history.</div><script>window.onload=()=>window.print()<\/script></body></html>`);
+ w.document.close();
+}
+
 function renderAudit() {
   $("#audit-list").innerHTML=audit.slice().sort((a,b)=>new Date(b.at)-new Date(a.at)).map(item=>`<div class="timeline-item"><strong>${escapeHtml(item.reference_code)} · ${escapeHtml(item.action)}</strong><p>Recorded by ${escapeHtml(item.actor)}</p><small>${formatDate(item.at)}</small></div>`).join("") || `<div class="empty-state">No activity recorded.</div>`;
 }
@@ -380,7 +427,29 @@ async function loadCaseActivity(applicationId) {
   host.innerHTML=data?.length?data.map(event=>`<div class="timeline-item"><strong>${escapeHtml(event.action)}</strong><p>${escapeHtml(event.actor_label||"System")}${event.from_status||event.to_status?" · "+escapeHtml(event.from_status||"")+" → "+escapeHtml(event.to_status||""):""}</p>${event.note?`<p>${escapeHtml(event.note)}</p>`:""}<small>${formatDate(event.created_at)}</small></div>`).join(""):'<div class="empty-state">No case activity has been recorded yet.</div>';
 }
 
-async function openCase(id) {
+async 
+async function renderCaseDecisionPanel(applicationId){
+ const host=$("#case-decision-panel");if(!host)return;
+ const [r,d]=await Promise.all([
+  supabase.from("application_recommendations").select("id,recommendation,rationale,created_at,recommended_by").eq("application_id",applicationId).order("created_at",{ascending:false}),
+  supabase.from("application_decisions").select("id,decision,decision_reference,decision_title,decision_body,conditions,approved_by_name,approved_at").eq("application_id",applicationId).order("approved_at",{ascending:false})
+ ]);
+ if(r.error||d.error){host.innerHTML='<p class="muted">Decision history could not be loaded.</p>';return;}
+ const recs=r.data||[],decs=d.data||[];
+ const recMarkup=recs.map(x=>`<p><strong>${escapeHtml(x.recommendation.replaceAll("_"," "))}</strong> · ${escapeHtml(formatDate(x.created_at))}<br>${escapeHtml(x.rationale)}</p>`).join("")||'<p class="muted">No staff recommendation recorded.</p>';
+ const decMarkup=decs.map(x=>`<article class="decision-record"><strong>${escapeHtml(x.decision_title)}</strong><p>${escapeHtml(x.decision_reference)} · ${escapeHtml(x.decision.replaceAll("_"," "))}</p><p>${escapeHtml(x.decision_body)}</p><small>Recorded by ${escapeHtml(x.approved_by_name)} · ${escapeHtml(formatDate(x.approved_at))}</small><button type="button" class="button button-outline" data-print-decision="${escapeHtml(x.id)}">Print / Save PDF</button></article>`).join("")||'<p class="muted">No supervisor decision recorded.</p>';
+ const assigned=item=>item.assigned_user_id===currentUser.id;
+ const mayRecommend=canReview&&(canManageWorkspaceOperations()||assigned(cases.find(x=>x.id===applicationId)||{}));
+ host.innerHTML=`<div class="detail-section">Officer recommendation</div>${mayRecommend?`<form id="recommendation-form" class="recommendation-form" data-recommendation-form data-application-id="${escapeHtml(applicationId)}"><label>Recommendation<select name="recommendation"><option value="approve">Recommend approval</option><option value="decline">Recommend decline</option><option value="request_information">Request additional information</option><option value="further_review">Further review required</option></select></label><label>Rationale<textarea name="rationale" minlength="10" maxlength="4000" required placeholder="Explain the review findings and evidence considered."></textarea></label><label>Proposed conditions / next steps<textarea name="conditions" maxlength="4000"></textarea></label><button class="button button-primary" type="submit">Submit recommendation for supervisor review</button><p class="decision-form-message" role="status"></p></form>`:"<p class='muted'>Only the assigned Officer/Reviewer can submit a recommendation.</p>"}<div class="detail-section">Supervisor decision history</div>${decMarkup}<div class="detail-section">Recommendation history</div>${recMarkup}`;
+}
+async function handleRecommendationSubmit(event){
+ const form=event.target.closest("[data-recommendation-form]");if(!form)return;
+ event.preventDefault();const button=form.querySelector('button[type="submit"]'),msg=form.querySelector(".decision-form-message");button.disabled=true;msg.textContent="Submitting recommendation…";
+ try{const {error}=await supabase.rpc("submit_application_recommendation",{p_application_id:form.dataset.applicationId,p_recommendation:form.elements.recommendation.value,p_rationale:form.elements.rationale.value.trim(),p_conditions:form.elements.conditions.value.trim()});if(error)throw error;await loadConnectedData();await renderCaseDecisionPanel(form.dataset.applicationId);msg.textContent="Recommendation submitted for separate supervisor review.";}
+ catch(error){msg.textContent=error.message||"Recommendation could not be submitted.";msg.classList.add("error");}finally{button.disabled=false;}
+}
+
+function openCase(id) {
   const item=cases.find(x=>x.id===id); if(!item) { console.warn("Case not present in the loaded account list:",id); return; }
   selectedCase=item;
   $("#detail-title").textContent=item.reference_code;
@@ -402,7 +471,7 @@ async function openCase(id) {
   <div class="detail-section">Document readiness checklist</div><div class="detail-grid">
     <div class="detail-box"><small>Identity document sighted</small><strong>${docs.identity?"Yes":"Not recorded"}</strong></div><div class="detail-box"><small>Survey / site plan</small><strong>${docs.plan?"Available":"Not recorded"}</strong></div>
     <div class="detail-box"><small>Deed / agreement</small><strong>${docs.deed?"Available":"Not recorded"}</strong></div><div class="detail-box"><small>Receipt evidence</small><strong>${docs.receipt?"Available":"Not recorded"}</strong></div>
-  </div>${readinessMarkup}<div class="detail-section">Secure supporting documents</div><section class="document-manager" aria-label="Secure supporting documents">${connected ? (canUploadDocumentsForCase(selectedCase) ? '<form id="document-upload-form" class="document-upload-form"><label for="document-file">Upload a supporting document <small>PDF, JPEG or PNG · Maximum 10 MB</small></label><input id="document-file" type="file" accept="application/pdf,image/jpeg,image/png" required><button class="button button-primary" id="document-upload-button" type="submit">Upload document</button></form>' : '<p class="muted">Your account has read-only access to this document area.</p>') : '<p class="muted">Secure document uploads are available in the connected workspace. Demo records do not accept real files.</p>'}<p class="form-message" id="document-action-message" role="status" aria-live="polite"></p><div id="document-list" class="document-list">${connected ? '<div class="empty-state">Loading supporting documents…</div>' : '<div class="empty-state">No live document storage in demo mode.</div>'}</div></section><div class="detail-section">Case activity and progress history</div><div id="case-activity-list" class="timeline"><div class="empty-state">Loading case history…</div></div><div class="detail-section">Latest review note</div><div class="detail-note">${escapeHtml(item.review_note||"No review note recorded.")}</div>
+  </div>${readinessMarkup}<div class="detail-section">Secure supporting documents</div><section class="document-manager" aria-label="Secure supporting documents">${connected ? (canUploadDocumentsForCase(selectedCase) ? '<form id="document-upload-form" class="document-upload-form"><label for="document-file">Upload a supporting document <small>PDF, JPEG or PNG · Maximum 10 MB</small></label><input id="document-file" type="file" accept="application/pdf,image/jpeg,image/png" required><button class="button button-primary" id="document-upload-button" type="submit">Upload document</button></form>' : '<p class="muted">Your account has read-only access to this document area.</p>') : '<p class="muted">Secure document uploads are available in the connected workspace. Demo records do not accept real files.</p>'}<p class="form-message" id="document-action-message" role="status" aria-live="polite"></p><div id="document-list" class="document-list">${connected ? '<div class="empty-state">Loading supporting documents…</div>' : '<div class="empty-state">No live document storage in demo mode.</div>'}</div></section><div id="case-decision-panel" class="case-decision-panel"><div class="empty-state">Loading review and decision history…</div></div><div class="detail-section">Case activity and progress history</div><div id="case-activity-list" class="timeline"><div class="empty-state">Loading case history…</div></div><div class="detail-section">Latest review note</div><div class="detail-note">${escapeHtml(item.review_note||"No review note recorded.")}</div>
   ${(!connected&&demoStaff)||(connected&&canReview)?`<div class="staff-actions"><select id="detail-status">${["Submitted","Under review","In progress","Waiting for documents","Completed","Declined"].map(s=>`<option ${s===item.status?"selected":""}>${s}</option>`).join("")}</select><input id="detail-note" maxlength="500" placeholder="Record the next action or reason"><button class="button button-primary" id="detail-save">Save update</button></div>`:""}
   <p class="warning-text">This record is workflow evidence only. It is not proof of ownership, registered title, survey approval or government clearance.</p>`;
   const dialog=$("#case-dialog");
@@ -683,6 +752,9 @@ function bindEvents(){
   $("#case-search").addEventListener("input",renderCaseTable);$("#status-filter").addEventListener("change",renderCaseTable);
   $("#notifications-mark-all").addEventListener("click",markAllNotificationsRead);
   $("#assignments-list").addEventListener("submit",handleAssignmentSubmit);
+  $("#case-dialog").addEventListener("submit",handleRecommendationSubmit);
+  $("#approval-queue-content").addEventListener("submit",handleDecisionSubmit);
+  document.addEventListener("click",event=>{const print=event.target.closest("[data-print-decision]");if(print)printDecisionLetter(print.dataset.printDecision);});
   $("#notifications-list").addEventListener("click",async event=>{
     const open=event.target.closest("[data-notification-open]");
     const read=event.target.closest("[data-notification-read]");
