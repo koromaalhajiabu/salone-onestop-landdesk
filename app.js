@@ -4,9 +4,19 @@ const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const cfg = window.SALONE_CONFIG || {};
 const connected = /^https:\/\/.+\.supabase\.co$/.test(cfg.supabaseUrl || "") && !!cfg.supabasePublishableKey && !String(cfg.supabasePublishableKey).includes("YOUR_");
 let supabase = null;
+let supabaseLoadError = null;
 if (connected) {
-  const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2.58.0");
-  supabase = createClient(cfg.supabaseUrl, cfg.supabasePublishableKey);
+  try {
+    const modulePromise = import("https://esm.sh/@supabase/supabase-js@2.58.0");
+    const timeoutPromise = new Promise((_, reject) =>
+      setTimeout(() => reject(new Error("The secure sign-in library did not load in time. Check your internet connection or browser content settings, then refresh.")), 12000)
+    );
+    const { createClient } = await Promise.race([modulePromise, timeoutPromise]);
+    supabase = createClient(cfg.supabaseUrl, cfg.supabasePublishableKey);
+  } catch (error) {
+    supabaseLoadError = error;
+    console.error("Supabase client failed to load:", error);
+  }
 }
 const DEMO_KEY = "landdesk_demo_cases_v1";
 const DEMO_AUDIT_KEY = "landdesk_demo_audit_v1";
@@ -827,7 +837,7 @@ function bindEvents(){
 async function init() {
   bindEvents();
   setAuthMode("signin");
-  if (connected) {
+  if (connected && supabase) {
     supabase.auth.onAuthStateChange((event, session) => {
       if (event === "PASSWORD_RECOVERY") {
         currentUser = session?.user || null;
@@ -843,7 +853,9 @@ async function init() {
   } else {
     updateChrome();
     syncAuthGate();
-    setMessage("#auth-message", "Account access is not connected. Contact the platform administrator.", true);
+    setMessage("#auth-message", supabaseLoadError?.message || "Account access is not connected. Check the app configuration and refresh the page.", true);
+    const state = $("#connection-state");
+    if (state) state.innerHTML = "<i style='background:#b93832'></i> Sign-in service unavailable";
   }
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
     navigator.serviceWorker.register("./sw.js").catch(err => console.warn("Service worker:", err));
