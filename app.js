@@ -12,6 +12,8 @@ const DEMO_AUDIT_KEY = "landdesk_demo_audit_v1";
 let currentUser = null;
 let isStaff = false;
 let canReview = false;
+let isPlatformSuperAdmin = false;
+let platformWorkspaces = [];
 let demoStaff = false;
 let cases = [];
 let services = [];
@@ -47,6 +49,7 @@ function updateChrome() {
   $("#auth-button").textContent = currentUser ? "Sign out" : "Sign in";
   $("#profile-button").textContent = currentUser ? (currentUser.email || "U").slice(0,2).toUpperCase() : "KL";
   $("#demo-staff-controls").classList.toggle("hidden", connected);
+  $("#platform-admin-nav").classList.toggle("hidden", !isPlatformSuperAdmin);
 }
 function syncAuthGate() {
   const authenticated = Boolean(currentUser) && !forceAuthScreen;
@@ -57,12 +60,14 @@ function syncAuthGate() {
 function showView(view) {
   $$(".view").forEach(section => section.classList.toggle("active", section.id === `view-${view}`));
   $$(".nav-btn").forEach(button => button.classList.toggle("active", button.dataset.view === view));
-  const label = ({overview:"Overview","new-case":"New case","my-cases":"Case files","officer-desk":"Officer desk",audit:"Activity log",pricing:"Business model"})[view] || "Overview";
+  if (view === "platform-admin" && !isPlatformSuperAdmin) { showView("overview"); return; }
+  const label = ({overview:"Overview","new-case":"New case","my-cases":"Case files","officer-desk":"Officer desk",audit:"Activity log","platform-admin":"Platform administration",pricing:"Business model"})[view] || "Overview";
   $("#crumb-label").textContent=label;
   $("#page-title").textContent=({overview:"Land case operations","new-case":"Open a new case","my-cases":"Case register","officer-desk":"Officer desk",audit:"Activity log",pricing:"Business model"})[view] || label;
   if (view === "my-cases") renderCaseTable();
   if (view === "officer-desk") renderOfficerDesk();
   if (view === "audit") renderAudit();
+  if (view === "platform-admin") loadPlatformWorkspaceMembers();
   window.scrollTo({top:0,behavior:"smooth"});
 }
 
@@ -114,7 +119,10 @@ function openCase(id) {
 
 async function loadConnectedData() {
   const {data:{session}}=await supabase.auth.getSession(); currentUser=session?.user||null;
-  if (!currentUser) { cases=[]; isStaff=false; canReview=false; services=[]; orgId=null; updateChrome(); refreshViews(); syncAuthGate(); return; }
+  if (!currentUser) { cases=[]; isStaff=false; canReview=false; isPlatformSuperAdmin=false; platformWorkspaces=[]; services=[]; orgId=null; updateChrome(); refreshViews(); syncAuthGate(); return; }
+  const {data:platformRole,error:platformRoleError}=await supabase.from("platform_admins").select("role").eq("user_id",currentUser.id).eq("is_active",true).maybeSingle();
+  if(platformRoleError) console.warn("Platform role lookup:",platformRoleError.message);
+  isPlatformSuperAdmin=platformRole?.role==="platform_super_admin";
   const {data:members,error:memberError}=await supabase.from("organization_members").select("organization_id, role").eq("user_id",currentUser.id);
   if(memberError) console.warn("Membership lookup:",memberError.message);
   isStaff=!!members?.some(m=>["owner","admin","officer","reviewer","auditor"].includes(m.role));
@@ -130,6 +138,109 @@ async function loadConnectedData() {
   const {data:events,error:eventError}=await supabase.from("application_events").select("id, application_id, action, actor_label, created_at, applications(reference_code)").order("created_at",{ascending:false}).limit(100);
   audit=eventError?[]:(events||[]).map(ev=>({id:ev.id,reference_code:ev.applications?.reference_code||"Case",action:ev.action,actor:ev.actor_label||"System",at:ev.created_at}));
   updateChrome();refreshViews();syncAuthGate();
+  if(isPlatformSuperAdmin) await loadPlatformAdminOverview();
+}
+
+
+function platformDate(value) {
+  if (!value) return "—";
+  return new Date(value).toLocaleDateString("en-SL", {year:"numeric",month:"short",day:"numeric"});
+}
+
+async function loadPlatformWorkspaceMembers() {
+  if (!isPlatformSuperAdmin || !supabase) return;
+  const orgId = $("#platform-workspace-select").value;
+  if (!orgId) {
+    $("#platform-members").innerHTML = '<tr><td colspan="3" class="empty-row">Select a workspace.</td></tr>';
+    return;
+  }
+  $("#platform-members").innerHTML = '<tr><td colspan="3" class="empty-row">Loading members…</td></tr>';
+  const {data,error}=await supabase.rpc("platform_list_workspace_members",{p_organization_id:orgId});
+  if(error) {
+    $("#platform-members").innerHTML = '<tr><td colspan="3" class="empty-row">Could not load this workspace roster.</td></tr>';
+    console.error("Platform member list:",error.message);
+    return;
+  }
+  $("#platform-members").innerHTML=(data||[]).length ? data.map(member=>(
+    '<tr><td><strong>'+escapeHtml(member.full_name||member.email)+'</strong><br><small class="muted">'+escapeHtml(member.email)+'</small></td><td><span class="status '+(member.role==="owner"?"completed":"under-review")+'">'+escapeHtml(member.role)+'</span></td><td>'+platformDate(member.joined_at)+'</td></tr>'
+  )).join("") : '<tr><td colspan="3" class="empty-row">No members assigned yet.</td></tr>';
+}
+
+async function loadPlatformAdminOverview() {
+  if (!isPlatformSuperAdmin || !supabase) return;
+  $("#platform-admin-identity").textContent=currentUser?.email||"Platform owner";
+  $("#platform-workspaces").innerHTML='<tr><td colspan="6" class="empty-row">Loading workspaces…</td></tr>';
+  const [orgResult,memberResult,caseResult,auditResult]=await Promise.all([
+    supabase.from("organizations").select("id,name,slug,organization_type,is_active,created_at").order("created_at",{ascending:false}),
+    supabase.from("organization_members").select("organization_id,user_id"),
+    supabase.from("applications").select("organization_id"),
+    supabase.from("platform_admin_audit").select("id,organization_id,target_email,action,old_role,new_role,created_at").order("created_at",{ascending:false}).limit(20)
+  ]);
+  const error=orgResult.error||memberResult.error||caseResult.error||auditResult.error;
+  if(error) {
+    $("#platform-workspaces").innerHTML='<tr><td colspan="6" class="empty-row">Platform data could not be loaded. Check database permissions.</td></tr>';
+    setMessage("#platform-role-message",error.message,true);
+    console.error("Platform overview:",error.message);
+    return;
+  }
+  const orgs=orgResult.data||[];
+  const memberRows=memberResult.data||[];
+  const caseRows=caseResult.data||[];
+  platformWorkspaces=orgs;
+  const memberCounts={},caseCounts={};
+  orgs.forEach(org=>{memberCounts[org.id]=0;caseCounts[org.id]=0;});
+  memberRows.forEach(row=>{if(row.organization_id in memberCounts)memberCounts[row.organization_id]++;});
+  caseRows.forEach(row=>{if(row.organization_id in caseCounts)caseCounts[row.organization_id]++;});
+  $("#platform-stat-workspaces").textContent=orgs.length;
+  $("#platform-stat-members").textContent=new Set(memberRows.map(x=>x.user_id)).size;
+  $("#platform-stat-cases").textContent=caseRows.length;
+  const select=$("#platform-workspace-select");
+  const previous=select.value;
+  select.innerHTML='<option value="">Choose a workspace</option>'+orgs.map(org=>'<option value="'+escapeHtml(org.id)+'">'+escapeHtml(org.name)+'</option>').join("");
+  if(orgs.some(org=>org.id===previous))select.value=previous;
+  else if(orgs.length)select.value=orgs[0].id;
+  $("#platform-workspaces").innerHTML=orgs.length?orgs.map(org=>(
+    '<tr><td><strong>'+escapeHtml(org.name)+'</strong><br><small class="muted">'+escapeHtml(org.slug)+'</small></td>'+
+    '<td>'+escapeHtml((org.organization_type||"workspace").replaceAll("_"," "))+'</td>'+
+    '<td>'+memberCounts[org.id]+'</td><td>'+caseCounts[org.id]+'</td>'+
+    '<td><span class="status '+(org.is_active?"completed":"declined")+'">'+(org.is_active?"Active":"Inactive")+'</span></td>'+
+    '<td><button class="table-action" type="button" data-platform-open="'+escapeHtml(org.id)+'">Manage</button></td></tr>'
+  )).join(""):'<tr><td colspan="6" class="empty-row">No workspaces have been created.</td></tr>';
+  const orgNames=Object.fromEntries(orgs.map(o=>[o.id,o.name]));
+  const logs=auditResult.data||[];
+  $("#platform-audit-list").innerHTML=logs.length?logs.map(item=>(
+    '<div class="platform-audit-item"><div><strong>'+escapeHtml(item.action.replaceAll("_"," "))+'</strong><small>'+escapeHtml(item.target_email)+' · '+escapeHtml(orgNames[item.organization_id]||"Workspace")+'</small></div>'+
+    '<span class="platform-audit-change">'+escapeHtml(item.old_role||"new")+' → '+escapeHtml(item.new_role||"—")+'</span><time>'+platformDate(item.created_at)+'</time></div>'
+  )).join(""):'<div class="empty-state">No platform role changes recorded yet.</div>';
+  await loadPlatformWorkspaceMembers();
+}
+
+async function handlePlatformRoleSubmit(event) {
+  event.preventDefault();
+  if (!isPlatformSuperAdmin) return;
+  const organizationId=$("#platform-workspace-select").value;
+  const email=$("#platform-user-email").value.trim();
+  const role=$("#platform-user-role").value;
+  if(!organizationId||!email||!role) {
+    setMessage("#platform-role-message","Choose a workspace, enter a registered email and select a role.",true);
+    return;
+  }
+  const button=$("#platform-assign-button");
+  button.disabled=true;
+  setMessage("#platform-role-message","Saving workspace access…");
+  try {
+    const {data,error}=await supabase.rpc("platform_assign_workspace_role",{
+      p_organization_id:organizationId,p_user_email:email,p_role:role
+    });
+    if(error)throw error;
+    setMessage("#platform-role-message",(data?.full_name||data?.email||email)+" now has the "+role+" role in "+(data?.workspace||"the selected workspace")+".");
+    $("#platform-user-email").value="";
+    await loadPlatformAdminOverview();
+  } catch(error) {
+    setMessage("#platform-role-message",error.message||"Workspace access could not be saved.",true);
+  } finally {
+    button.disabled=false;
+  }
 }
 
 async function createCase(form) {
@@ -271,6 +382,15 @@ function bindEvents(){
   document.addEventListener("click",event=>{const target=event.target.closest("[data-case-id]");if(target)openCase(target.dataset.caseId);});
   $("#case-form").addEventListener("submit",async event=>{event.preventDefault();const button=$("#case-form button[type=submit]");button.disabled=true;setMessage("#form-message","Saving case file…");try{const ref=await createCase(event.currentTarget);event.currentTarget.reset();setMessage("#form-message",`Case file created. Reference: ${ref}`);showView("my-cases");}catch(error){setMessage("#form-message",error.message||"Could not create case.",true);}finally{button.disabled=false;}});
   $("#case-search").addEventListener("input",renderCaseTable);$("#status-filter").addEventListener("change",renderCaseTable);
+  $("#platform-role-form").addEventListener("submit",handlePlatformRoleSubmit);
+  $("#platform-workspace-select").addEventListener("change",loadPlatformWorkspaceMembers);
+  $("#platform-workspaces").addEventListener("click",event=>{
+    const button=event.target.closest("[data-platform-open]");
+    if(!button)return;
+    $("#platform-workspace-select").value=button.dataset.platformOpen;
+    loadPlatformWorkspaceMembers();
+    $("#platform-user-email").focus();
+  });
   $("#auth-button").addEventListener("click", async () => {
     if (!currentUser || !supabase) return;
     const { error } = await supabase.auth.signOut();
