@@ -33,7 +33,7 @@ The demo is not a multi-user database. Browser data may be cleared with browser 
 Use a separate Supabase project for LandDesk. Do not reuse the SLFA databases or another product's database. The SQL migration creates the pilot organization and starter service catalogue.
 
 1. Create a Supabase project for LandDesk.
-2. In **SQL Editor**, run `supabase/migrations/202612040001_landdesk_core.sql`, then run `supabase/migrations/202612040002_platform_super_admin.sql`.
+2. In **SQL Editor**, run `supabase/migrations/202612040001_landdesk_core.sql`, then run `supabase/migrations/202612040002_platform_super_admin.sql` and `supabase/migrations/202612040003_tighten_platform_admin_data_scope.sql`.
 3. In **Project Settings → API**, copy the project URL and the **publishable key**. Do not copy a service-role/secret key into the browser.
 4. Edit `config.js` and replace `YOUR_SUPABASE_PROJECT_URL` and `YOUR_SUPABASE_PUBLISHABLE_KEY`.
 5. Check **Project Settings → API → Data API**. If the `public` schema is not exposed to the Data API, enable it deliberately. The RLS policies and SQL grants in the migration still apply; exposure and row access are separate controls.
@@ -68,7 +68,7 @@ on conflict (organization_id, user_id) do update set role = excluded.role;
 
 ## Platform Super Admin
 
-Platform Super Admin is a separate developer-level permission. It is not a workspace role and is not stored in user-editable profile metadata. The platform role is held in `public.platform_admins`, protected by RLS, and the browser has no insert/update/delete grant on that table. The designated platform administrator can inspect the workspace directory, see workspace membership and case totals, list a workspace's registered members, and assign existing registered accounts to the workspace roles `owner`, `admin`, `officer`, `reviewer` or `auditor`.
+Platform Super Admin is a separate developer-level permission. It is not a workspace role and is not stored in user-editable profile metadata. The platform role is held in `public.platform_admins`, protected by RLS, and the browser has no insert/update/delete grant on that table. The designated platform administrator can inspect the workspace directory and aggregate membership/case totals, list a workspace's registered members, and assign existing registered accounts to the workspace roles `owner`, `admin`, `officer`, `reviewer` or `auditor`.
 
 Workspace role assignments are executed by database functions that verify the caller's Platform Super Admin permission. The function prevents changing the platform owner's own workspace owner role and prevents demoting the last owner of a workspace. Each access change is written to `public.platform_admin_audit`. Anonymous callers cannot execute the role-assignment function. Do not expose service-role or secret API keys to the PWA.
 
