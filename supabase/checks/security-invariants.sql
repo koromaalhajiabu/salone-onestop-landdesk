@@ -164,6 +164,36 @@ with checks as (
     ),
     'The decision function checks that approver and recommender are different users.'
 )
+
+  union all
+  select
+    'Pilot acceptance evidence has RLS enabled',
+    exists (select 1 from pg_class c join pg_namespace n on n.oid=c.relnamespace
+      where n.nspname='public' and c.relname='pilot_acceptance_test_results' and c.relrowsecurity=true),
+    'The manual test evidence register is protected by row-level security.'
+
+  union all
+  select
+    'Pilot acceptance evidence grants are append-only',
+    has_table_privilege('authenticated','public.pilot_acceptance_test_results','SELECT')
+      and has_table_privilege('authenticated','public.pilot_acceptance_test_results','INSERT')
+      and not has_table_privilege('authenticated','public.pilot_acceptance_test_results','UPDATE')
+      and not has_table_privilege('authenticated','public.pilot_acceptance_test_results','DELETE')
+      and not has_table_privilege('anon','public.pilot_acceptance_test_results','SELECT')
+      and not has_table_privilege('anon','public.pilot_acceptance_test_results','INSERT'),
+    'Authenticated users may read/insert within policy scope; no authenticated update/delete or anonymous table access.'
+
+  union all
+  select
+    'Pilot acceptance policies restrict evidence to platform admins or workspace managers',
+    exists (select 1 from pg_policies where schemaname='public' and tablename='pilot_acceptance_test_results'
+      and policyname='pilot_acceptance_test_results_select_authorized_managers'
+      and qual ilike '%is_platform_super_admin%' and qual ilike '%has_org_role%')
+    and exists (select 1 from pg_policies where schemaname='public' and tablename='pilot_acceptance_test_results'
+      and policyname='pilot_acceptance_test_results_insert_authorized_managers'
+      and with_check ilike '%is_platform_super_admin%' and with_check ilike '%has_org_role%' and with_check ilike '%tested_by%'),
+    'Read and insert require platform super admin or Owner/Admin membership in the record workspace.'
+
 select check_name, passed, detail
 from checks
 order by check_name;

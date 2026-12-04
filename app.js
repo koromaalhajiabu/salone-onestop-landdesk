@@ -36,6 +36,20 @@ let assignmentHistory = [];
 let authMode = "signin";
 let forceAuthScreen = false;
 let selectedCase = null;
+const pilotAcceptanceScenarios = Object.freeze([
+  {key:"applicant-isolation",title:"Applicant record isolation",roles:"Applicant A and Applicant B",group:"Applicant access",expected:"Applicant A can list and open A’s own fictional case. Applicant B cannot see that case in the list and cannot read it by its known record ID.",steps:"Create one fictional case while signed in as Applicant A. Sign out, sign in as Applicant B, then check the normal case list and a direct record lookup using A’s test record ID."},
+  {key:"document-isolation",title:"Private document and signed-link isolation",roles:"Applicant A and Applicant B",group:"Document access",expected:"Applicant B cannot read Applicant A’s document metadata, download A’s private Storage object or obtain a valid signed URL for A’s file.",steps:"Upload a harmless dummy PDF to Applicant A’s fictional case. Test metadata access and a fresh signed-URL request from Applicant B. Do not use real identity or land documents."},
+  {key:"unassigned-staff",title:"Unassigned staff access is denied",roles:"Unassigned Officer or Reviewer",group:"Staff permissions",expected:"A staff account that is not assigned to the fictional case cannot read the case or perform case review actions.",steps:"Keep the staff test account outside the case assignment. Attempt to open the known test case and perform an allowed review action."},
+  {key:"assigned-officer",title:"Assigned Officer access works within scope",roles:"Assigned Officer",group:"Staff permissions",expected:"An Officer assigned to a case can access only the permitted assigned case and can perform the permitted review workflow actions.",steps:"Assign a fictional case to the Officer test account. Confirm the assigned case is visible and a permitted review action works. Also check that another unassigned case remains unavailable."},
+  {key:"auditor-read-only",title:"Auditor is read-only",roles:"Auditor",group:"Read-only controls",expected:"An Auditor can read permitted workspace records and audit history but cannot update case status, upload or review documents, assign cases or record decisions.",steps:"Sign in as the Auditor test account. Verify permitted read views, then attempt each prohibited write operation and confirm it is denied."},
+  {key:"supervisor-separation",title:"Supervisor approval separation of duties",roles:"Officer/Reviewer and Owner/Admin",group:"Approval controls",expected:"The user who submitted a recommendation cannot record the decision on that same recommendation. A distinct authorized Owner/Admin can record the decision.",steps:"Submit a recommendation as an Officer or Reviewer. Try to decide it using the same account, then use a separate Owner/Admin account to record the decision."},
+  {key:"platform-admin-boundary",title:"Platform Super Admin cannot read applicant case content by role alone",roles:"Platform Super Admin without workspace membership",group:"Platform boundary",expected:"A Platform Super Admin who has no membership in the tested workspace cannot read applicant case contents solely because of platform-level status.",steps:"Use a platform admin test account that is not a workspace member. Attempt to read a fictional case and its document metadata by known IDs. Do not alter membership during the test."},
+  {key:"notification-ownership",title:"Notification ownership",roles:"Applicant A and Applicant B",group:"Applicant access",expected:"Each applicant sees and can mark as read only notifications addressed to that same authenticated user.",steps:"Generate one test notification for each applicant. Confirm neither account can list, open or mark the other account’s notification as read."},
+  {key:"session-lifecycle",title:"Session and signed-link lifecycle",roles:"Applicant and workspace administrator",group:"Session security",expected:"Logout removes access to protected views; expired signed document links stop working; revoked workspace membership no longer grants workspace access after the session is refreshed.",steps:"Test sign-out, expiry of a short-lived signed URL and membership revocation. Refresh authentication after revocation before checking access."},
+  {key:"workspace-isolation",title:"Workspace boundary isolation",roles:"Owner/Admin in Workspace A and Workspace B",group:"Workspace access",expected:"A workspace Owner/Admin can access evidence and business records only for workspaces where that account has an authorized membership, apart from expressly permitted platform administration.",steps:"Use two fictional workspaces and separate role accounts. Try reading a case and acceptance evidence from the other workspace using its known IDs."}
+]);
+let pilotAcceptanceRows = [];
+let pilotAcceptanceOrganizationId = null;
 const managementDashboard = createManagementDashboard({getSupabase:()=>supabase,getUser:()=>currentUser,getOrgId:()=>orgId,getServices:()=>services,canManage:()=>canManageWorkspaceOperations(),hasRole:(roles)=>hasWorkspaceRole(orgId,roles),isPlatformAdmin:()=>isPlatformSuperAdmin});
 
 const demoCases = [
@@ -80,6 +94,7 @@ function updateChrome() {
   $("#profile-button").textContent = currentUser ? (currentUser.email || "U").slice(0,2).toUpperCase() : "KL";
   $("#demo-staff-controls").classList.toggle("hidden", connected);
   $("#platform-admin-nav").classList.toggle("hidden", !isPlatformSuperAdmin);
+  $("#pilot-acceptance-nav").classList.toggle("hidden", !canAccessPilotAcceptanceCentre());
   $("#backup-recovery-nav").classList.toggle("hidden", !canManageWorkspaceOperations());
   $("#case-assignments-nav").classList.toggle("hidden", !canManageWorkspaceOperations());
   $("#management-dashboard-nav").classList.toggle("hidden", !managementDashboard.canAccess());
@@ -95,12 +110,13 @@ function showView(view) {
   $$(".view").forEach(section => section.classList.toggle("active", section.id === `view-${view}`));
   $$(".nav-btn").forEach(button => button.classList.toggle("active", button.dataset.view === view));
   if (view === "platform-admin" && !isPlatformSuperAdmin) { showView("overview"); return; }
+  if (view === "pilot-acceptance" && !canAccessPilotAcceptanceCentre()) { showView("overview"); return; }
   if (view === "backup-recovery" && !canManageWorkspaceOperations()) { showView("overview"); return; }
   if (view === "case-assignments" && !canManageWorkspaceOperations()) { showView("overview"); return; }
   if (view === "management-dashboard" && !managementDashboard.canAccess()) { showView("overview"); return; }
-  const label = ({"management-dashboard":"Government management dashboard",overview:"Overview","new-case":"Register request","my-cases":"Service requests","documents":"Document centre","notifications":"Notifications","backup-recovery":"Backup & recovery","case-assignments":"Case assignments","officer-desk":"Officer review",audit:"Audit trail","platform-admin":"Platform administration"})[view] || "Overview";
+  const label = ({"management-dashboard":"Government management dashboard",overview:"Overview","new-case":"Register request","my-cases":"Service requests","documents":"Document centre","notifications":"Notifications","backup-recovery":"Backup & recovery","pilot-acceptance":"Pilot acceptance & testing","case-assignments":"Case assignments","officer-desk":"Officer review",audit:"Audit trail","platform-admin":"Platform administration"})[view] || "Overview";
   $("#crumb-label").textContent=label;
-  $("#page-title").textContent=({overview:"Land services operations","new-case":"Register a service request","my-cases":"Service request register","documents":"Secure supporting documents","notifications":"Your notifications","backup-recovery":"Backup & recovery readiness","case-assignments":"Assignment and deadline control","management-dashboard":"Government management dashboard","approval-queue":"Approval & decisions","officer-desk":"Officer review desk",audit:"Accountability and audit trail"})[view] || label;
+  $("#page-title").textContent=({overview:"Land services operations","new-case":"Register a service request","my-cases":"Service request register","documents":"Secure supporting documents","notifications":"Your notifications","backup-recovery":"Backup & recovery readiness","case-assignments":"Assignment and deadline control","management-dashboard":"Government management dashboard","approval-queue":"Approval & decisions","officer-desk":"Officer review desk","pilot-acceptance":"Pilot acceptance and testing centre",audit:"Accountability and audit trail"})[view] || label;
   if (view === "my-cases") renderCaseTable();
   if (view === "documents") loadDocumentCentre();
   if (view === "notifications") loadNotifications();
@@ -111,6 +127,7 @@ function showView(view) {
   if (view === "management-dashboard") managementDashboard.load();
   if (view === "approval-queue") loadApprovalQueue();
   if (view === "platform-admin") loadPlatformWorkspaceMembers();
+  if (view === "pilot-acceptance") loadPilotAcceptanceCentre();
   window.scrollTo({top:0,behavior:"smooth"});
 }
 
@@ -774,6 +791,173 @@ function setAuthMode(mode) {
 }
 function exportCsv(){const rows=[["Reference","Client","Phone","Service","District","Chiefdom","Locality","Status","Priority","Created"],...cases.map(x=>[x.reference_code,x.client_name,x.client_phone,x.service_type,x.district,x.chiefdom,x.locality,x.status,x.priority,x.created_at])];const csv=rows.map(row=>row.map(v=>'"'+String(v??"").replaceAll('"','""')+'"').join(",")).join("\r\n");const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="salone-onestop-service-register.csv";a.click();URL.revokeObjectURL(url);}
 
+
+function canAccessPilotAcceptanceCentre() {
+  return Boolean(currentUser) && (isPlatformSuperAdmin || canManageWorkspaceOperations());
+}
+
+function acceptanceStatusLabel(status) {
+  return status === "not-run" ? "Not run" : status.charAt(0).toUpperCase() + status.slice(1);
+}
+
+function renderPilotAcceptanceCentre() {
+  const latestByScenario = new Map();
+  pilotAcceptanceRows.forEach(row => { if (!latestByScenario.has(row.scenario_key)) latestByScenario.set(row.scenario_key, row); });
+  const latestRows = [...latestByScenario.values()];
+  $("#pilot-test-total").textContent = pilotAcceptanceScenarios.length;
+  $("#pilot-test-passed").textContent = latestRows.filter(row => row.result_status === "passed").length;
+  $("#pilot-test-failed").textContent = latestRows.filter(row => row.result_status === "failed").length;
+  $("#pilot-test-not-run").textContent = pilotAcceptanceScenarios.length - latestRows.length;
+
+  $("#pilot-test-scenarios").innerHTML = pilotAcceptanceScenarios.map(scenario => {
+    const latest = latestByScenario.get(scenario.key);
+    const status = latest?.result_status || "not-run";
+    const runInfo = latest
+      ? '<small>Latest run: ' + escapeHtml(formatDate(latest.tested_at)) + ' · ' + escapeHtml(latest.tested_role) + '</small>'
+      : '<small>No test result has been recorded.</small>';
+    return '<article class="acceptance-scenario-card">' +
+      '<div class="acceptance-card-top"><span class="acceptance-group">' + escapeHtml(scenario.group) + '</span><span class="acceptance-result acceptance-result-' + status + '">' + acceptanceStatusLabel(status) + '</span></div>' +
+      '<h3>' + escapeHtml(scenario.title) + '</h3><p class="acceptance-expected-copy">' + escapeHtml(scenario.expected) + '</p>' +
+      '<p class="acceptance-role-copy"><strong>Required role(s):</strong> ' + escapeHtml(scenario.roles) + '</p>' + runInfo +
+      (latest?.result_status === "failed" ? '<p class="acceptance-failure-note">Latest outcome requires investigation.</p>' : '') +
+      '<button class="button button-outline acceptance-record-button" type="button" data-pilot-test-key="' + escapeHtml(scenario.key) + '">Record ' + (latest ? 'another result' : 'test result') + '</button></article>';
+  }).join("");
+
+  $("#pilot-test-history").innerHTML = pilotAcceptanceRows.length
+    ? pilotAcceptanceRows.map(row => '<tr><td><strong>' + escapeHtml(row.scenario_title) + '</strong></td>' +
+        '<td>' + escapeHtml(row.tested_role) + (row.test_account_label ? '<br><small class="muted">' + escapeHtml(row.test_account_label) + '</small>' : '') + '</td>' +
+        '<td><span class="acceptance-result acceptance-result-' + escapeHtml(row.result_status) + '">' + acceptanceStatusLabel(row.result_status) + '</span></td>' +
+        '<td>' + escapeHtml(formatDate(row.tested_at)) + '</td><td>' + (row.evidence_reference ? escapeHtml(row.evidence_reference) : '—') + '</td></tr>').join("")
+    : '<tr><td colspan="5" class="empty-row">No test evidence has been recorded for this workspace. All scenarios remain Not run.</td></tr>';
+}
+
+async function loadPilotAcceptanceResults() {
+  const status = $("#pilot-test-load-state");
+  const history = $("#pilot-test-history");
+  if (!pilotAcceptanceOrganizationId) {
+    pilotAcceptanceRows = [];
+    renderPilotAcceptanceCentre();
+    status.textContent = "Choose an authorized workspace to view its test evidence.";
+    return;
+  }
+  status.textContent = "Loading append-only test evidence…";
+  history.innerHTML = '<tr><td colspan="5" class="empty-row">Loading test history…</td></tr>';
+  const { data, error } = await supabase.from("pilot_acceptance_test_results")
+    .select("id,scenario_key,scenario_title,tested_role,test_account_label,expected_result,actual_result,result_status,evidence_reference,notes,tested_at")
+    .eq("organization_id", pilotAcceptanceOrganizationId).order("tested_at", { ascending: false }).limit(120);
+  if (error) {
+    pilotAcceptanceRows = [];
+    renderPilotAcceptanceCentre();
+    status.textContent = "Evidence could not be loaded: " + error.message;
+    return;
+  }
+  pilotAcceptanceRows = data || [];
+  status.textContent = "Showing " + pilotAcceptanceRows.length + " saved result(s). Results are immutable in this application.";
+  renderPilotAcceptanceCentre();
+}
+
+async function loadPilotAcceptanceCentre() {
+  const host = $("#pilot-test-scenarios");
+  if (!canAccessPilotAcceptanceCentre()) {
+    host.innerHTML = '<div class="empty-state">This section is restricted to platform super admins and workspace Owners/Admins.</div>';
+    return;
+  }
+  if (!connected || !supabase) {
+    host.innerHTML = '<div class="empty-state">The acceptance evidence register requires a connected Supabase session. Demo-mode records are not saved as test evidence.</div>';
+    return;
+  }
+  host.innerHTML = '<div class="empty-state">Loading acceptance scenarios…</div>';
+  const workspaceSelect = $("#pilot-test-workspace");
+  const allowedIds = [...new Set(workspaceMemberships.filter(member => ["owner", "admin"].includes(member.role)).map(member => member.organization_id))];
+  let orgQuery = supabase.from("organizations").select("id,name").order("name");
+  if (!isPlatformSuperAdmin) {
+    if (!allowedIds.length) {
+      workspaceSelect.innerHTML = '<option value="">No Owner/Admin workspace membership</option>';
+      host.innerHTML = '<div class="empty-state">An Owner or Admin workspace membership is required to run or inspect acceptance tests.</div>';
+      return;
+    }
+    orgQuery = orgQuery.in("id", allowedIds);
+  }
+  const { data: orgRows, error: orgError } = await orgQuery;
+  if (orgError) {
+    workspaceSelect.innerHTML = '<option value="">Workspace list unavailable</option>';
+    host.innerHTML = '<div class="empty-state">Authorized workspace list could not be loaded: ' + escapeHtml(orgError.message) + '</div>';
+    return;
+  }
+  const organizations = orgRows || [];
+  if (!organizations.length) {
+    workspaceSelect.innerHTML = '<option value="">No authorized workspace</option>';
+    host.innerHTML = '<div class="empty-state">No workspace is available to this account for pilot acceptance testing.</div>';
+    return;
+  }
+  workspaceSelect.innerHTML = organizations.map(org => '<option value="' + escapeHtml(org.id) + '">' + escapeHtml(org.name || "Workspace") + '</option>').join("");
+  if (!organizations.some(org => org.id === pilotAcceptanceOrganizationId)) {
+    pilotAcceptanceOrganizationId = organizations.find(org => org.id === orgId)?.id || organizations[0].id;
+  }
+  workspaceSelect.value = pilotAcceptanceOrganizationId;
+  await loadPilotAcceptanceResults();
+}
+
+function openPilotAcceptanceDialog(scenarioKey) {
+  if (!canAccessPilotAcceptanceCentre() || !pilotAcceptanceOrganizationId) return;
+  const scenario = pilotAcceptanceScenarios.find(item => item.key === scenarioKey);
+  if (!scenario) return;
+  const form = $("#pilot-test-form");
+  form.reset();
+  form.elements.scenario_key.value = scenario.key;
+  form.elements.scenario_title.value = scenario.title;
+  form.elements.expected_result.value = scenario.expected;
+  form.elements.tested_role.value = scenario.roles;
+  $("#pilot-test-dialog-title").textContent = scenario.title;
+  $("#pilot-test-expected").textContent = scenario.expected + " " + scenario.steps;
+  $("#pilot-test-form-message").textContent = "";
+  const dialog = $("#pilot-test-dialog");
+  if (typeof dialog.showModal === "function") dialog.showModal();
+  else dialog.setAttribute("open", "");
+}
+
+function closePilotAcceptanceDialog() {
+  const dialog = $("#pilot-test-dialog");
+  if (dialog.close) dialog.close();
+  else dialog.removeAttribute("open");
+}
+
+async function submitPilotAcceptanceResult(event) {
+  event.preventDefault();
+  if (!canAccessPilotAcceptanceCentre() || !pilotAcceptanceOrganizationId || !connected || !supabase) {
+    setMessage("#pilot-test-form-message", "Your account does not have permission to save this test result.", true);
+    return;
+  }
+  const form = event.currentTarget;
+  const submit = form.querySelector('button[type="submit"]');
+  const payload = {
+    organization_id: pilotAcceptanceOrganizationId,
+    scenario_key: form.elements.scenario_key.value,
+    scenario_title: form.elements.scenario_title.value,
+    tested_role: form.elements.tested_role.value.trim(),
+    test_account_label: form.elements.test_account_label.value.trim() || null,
+    expected_result: form.elements.expected_result.value,
+    actual_result: form.elements.actual_result.value.trim(),
+    result_status: form.elements.result_status.value,
+    evidence_reference: form.elements.evidence_reference.value.trim() || null,
+    notes: form.elements.notes.value.trim() || null
+  };
+  if (!payload.tested_role || !payload.actual_result) {
+    setMessage("#pilot-test-form-message", "Enter the tested role and the actual result observed.", true);
+    return;
+  }
+  submit.disabled = true;
+  setMessage("#pilot-test-form-message", "Saving immutable test evidence…");
+  const { error } = await supabase.from("pilot_acceptance_test_results").insert(payload);
+  submit.disabled = false;
+  if (error) {
+    setMessage("#pilot-test-form-message", "Evidence was not saved: " + error.message, true);
+    return;
+  }
+  closePilotAcceptanceDialog();
+  await loadPilotAcceptanceResults();
+}
+
 function bindEvents(){
   // Bind sign-in first so optional panel setup cannot leave the login form inert.
   const authForm = $("#auth-form");
@@ -801,6 +985,12 @@ function bindEvents(){
   $("#case-dialog").addEventListener("click",event=>{const v=event.target.closest("[data-doc-verify]"),r=event.target.closest("[data-doc-reject]");if(v)handleDocumentReview(v.dataset.docVerify,"verified");if(r)handleDocumentReview(r.dataset.docReject,"rejected");});
   $("#case-form").addEventListener("submit",async event=>{event.preventDefault();const button=$("#case-form button[type=submit]");button.disabled=true;setMessage("#form-message","Registering request…");try{const ref=await createCase(event.currentTarget);event.currentTarget.reset();setMessage("#form-message",`Request registered. Reference: ${ref}`);showView("my-cases");}catch(error){setMessage("#form-message",error.message||"Could not register the service request.",true);}finally{button.disabled=false;}});
   $("#case-search").addEventListener("input",renderCaseTable);$("#status-filter").addEventListener("change",renderCaseTable);
+  $("#pilot-test-refresh").addEventListener("click",loadPilotAcceptanceCentre);
+  $("#pilot-test-workspace").addEventListener("change",event=>{pilotAcceptanceOrganizationId=event.currentTarget.value;loadPilotAcceptanceResults();});
+  $("#pilot-test-scenarios").addEventListener("click",event=>{const button=event.target.closest("[data-pilot-test-key]");if(button)openPilotAcceptanceDialog(button.dataset.pilotTestKey);});
+  $("#pilot-test-form").addEventListener("submit",submitPilotAcceptanceResult);
+  $("#close-pilot-test-dialog").addEventListener("click",closePilotAcceptanceDialog);
+  $("#cancel-pilot-test").addEventListener("click",closePilotAcceptanceDialog);
   $("#notifications-mark-all").addEventListener("click",markAllNotificationsRead);
   $("#assignments-list").addEventListener("submit",handleAssignmentSubmit);
   $("#case-dialog").addEventListener("submit",handleRecommendationSubmit);

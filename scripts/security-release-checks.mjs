@@ -58,6 +58,21 @@ for (const assertion of [
   if (!checks.includes(assertion)) failures.push(`SQL assurance check is missing: ${assertion}`);
 }
 
+
+const acceptanceMigration = read("supabase/migrations/20261204223000_create_pilot_acceptance_test_results.sql").toLowerCase();
+for (const assertion of ["enable row level security", "grant select, insert", "private.is_platform_super_admin", "private.has_org_role", "result_status in ('passed','failed','blocked')"]) {
+  if (!acceptanceMigration.includes(assertion)) failures.push("Pilot acceptance migration is missing: " + assertion);
+}
+const acceptancePlan = read("docs/ROLE-BASED-ACCEPTANCE-TEST-PLAN.md");
+for (const assertion of ["Applicant record isolation", "Auditor is read-only", "Platform Super Admin", "fictional test accounts"]) {
+  if (!acceptancePlan.includes(assertion)) failures.push("Acceptance test plan is missing: " + assertion);
+}
+if (!html.includes('id="pilot-acceptance-nav"') || !html.includes('id="view-pilot-acceptance"')) failures.push("Pilot acceptance navigation or view is missing.");
+const app = read("app.js");
+for (const assertion of ["pilot_acceptance_test_results", "function loadPilotAcceptanceCentre", "function submitPilotAcceptanceResult"]) {
+  if (!app.includes(assertion)) failures.push("Pilot acceptance application support is missing: " + assertion);
+}
+
 if (failures.length) {
   console.error("LandDesk security/release checks failed:");
   for (const failure of failures) console.error(" - " + failure);

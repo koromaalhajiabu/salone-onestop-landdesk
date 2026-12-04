@@ -97,6 +97,7 @@
         <button class="nav-btn" data-view="officer-desk"><span>◫</span> Officer desk</button>
         <button class="nav-btn" data-view="audit"><span>◷</span> Activity log</button>
         <button class="nav-btn hidden" id="backup-recovery-nav" data-view="backup-recovery"><span>⛨</span> Backup & recovery</button>
+        <button class="nav-btn hidden" id="pilot-acceptance-nav" data-view="pilot-acceptance"><span>✓</span> Pilot acceptance & testing</button>
         <button class="nav-btn hidden" id="platform-admin-nav" data-view="platform-admin"><span>⚙</span> Platform control</button>
       </nav>
       <div class="sidebar-bottom">
@@ -245,6 +246,21 @@
         <div id="backup-readiness-content"></div>
       </section>
 
+      <section class="view" id="view-pilot-acceptance">
+        <div class="page-heading row-between"><div><span class="eyebrow">PILOT QUALITY ASSURANCE</span><h2>Pilot acceptance & testing centre</h2><p>Run controlled role-based checks with fictional accounts and retain an append-only record of the observed outcomes.</p></div><button class="button button-outline" id="pilot-test-refresh" type="button">Refresh evidence</button></div>
+        <div class="notice warning acceptance-disclosure"><b>MANUAL TEST EVIDENCE:</b> The centre records outcomes entered by an authorized tester. It does not execute browser security tests or independently verify a result. Use separate fictional test accounts only. Never enter passwords, recovery codes, real applicant data, deeds, identity documents or sensitive parcel information.</div>
+        <div class="panel acceptance-workspace-panel"><label>Workspace under test<select id="pilot-test-workspace" required><option value="">Loading authorized workspaces…</option></select></label><span id="pilot-test-load-state" class="muted">Evidence is restricted to platform super admins and workspace Owners/Admins.</span></div>
+        <div class="stats-grid acceptance-summary-grid">
+          <article class="stat-card"><span>Test scenarios</span><strong id="pilot-test-total">10</strong><small>Defined acceptance checks</small></article>
+          <article class="stat-card"><span>Latest passed</span><strong id="pilot-test-passed">0</strong><small>Most recent recorded outcome</small></article>
+          <article class="stat-card"><span>Latest failed</span><strong id="pilot-test-failed">0</strong><small>Requires investigation</small></article>
+          <article class="stat-card"><span>Not yet recorded</span><strong id="pilot-test-not-run">10</strong><small>No evidence submitted yet</small></article>
+        </div>
+        <div class="panel acceptance-scenario-panel"><div class="panel-heading"><div><h3>Acceptance scenarios</h3><p>Record a new result after physically completing the steps with the required test accounts.</p></div></div><div id="pilot-test-scenarios" class="acceptance-scenario-grid"><div class="empty-state">Loading acceptance scenarios…</div></div></div>
+        <div class="panel acceptance-history-panel"><div class="panel-heading"><div><h3>Test evidence register</h3><p>Historical results are retained; corrections are recorded as a new test run rather than editing prior evidence.</p></div></div><div class="table-wrap"><table><thead><tr><th>Scenario</th><th>Tested role / account label</th><th>Outcome</th><th>Tested at</th><th>Evidence reference</th></tr></thead><tbody id="pilot-test-history"><tr><td colspan="5" class="empty-row">No test evidence loaded.</td></tr></tbody></table></div></div>
+        <p class="dashboard-data-footnote">A database metadata check is not a substitute for a two-account browser test. A “Passed” entry means the tester recorded that outcome; it is not a certification, penetration test or Government acceptance.</p>
+      </section>
+
       <section class="view" id="view-platform-admin">
         <div class="page-heading">
           <div><span class="eyebrow">DEVELOPER CONTROL PLANE</span><h2>Platform administration</h2><p>Manage customer workspaces and their access without mixing platform ownership with customer workspace roles.</p></div>
@@ -292,6 +308,22 @@
     </main>
   </div>
 
+  <dialog id="pilot-test-dialog" class="case-dialog acceptance-dialog">
+    <div class="dialog-head"><div><span class="eyebrow">MANUAL TEST RESULT</span><h3 id="pilot-test-dialog-title">Record acceptance test</h3></div><button class="close-button" id="close-pilot-test-dialog" type="button" aria-label="Close">×</button></div>
+    <form id="pilot-test-form" class="acceptance-test-form">
+      <input type="hidden" name="scenario_key"><input type="hidden" name="scenario_title"><input type="hidden" name="expected_result">
+      <div class="acceptance-expected"><strong>Expected result and test steps</strong><p id="pilot-test-expected"></p></div>
+      <label>Role(s) tested<input name="tested_role" required maxlength="120" autocomplete="off"></label>
+      <label>Fictional test account label (optional)<input name="test_account_label" maxlength="80" autocomplete="off" placeholder="e.g. APPLICANT-A / APPLICANT-B"></label>
+      <label>Observed outcome<select name="result_status" required><option value="passed">Passed — expected behaviour observed</option><option value="failed">Failed — unexpected access or behaviour</option><option value="blocked">Blocked — test could not be completed</option></select></label>
+      <label>Actual result observed<textarea name="actual_result" required maxlength="2500" rows="4" placeholder="Describe exactly what happened. Do not include passwords or personal data."></textarea></label>
+      <label>Non-sensitive evidence reference (optional)<input name="evidence_reference" maxlength="400" autocomplete="off" placeholder="e.g. internal test note ID or GitHub issue"></label>
+      <label>Additional notes (optional)<textarea name="notes" maxlength="1200" rows="3" placeholder="Reproducible details only. Do not include applicant data or credentials."></textarea></label>
+      <p class="notice warning">The result is saved with your authenticated user ID and timestamp. Saved evidence cannot be edited or deleted from this application.</p>
+      <div class="form-actions"><button class="button button-outline" id="cancel-pilot-test" type="button">Cancel</button><button class="button button-primary" type="submit">Save test evidence</button></div>
+      <p id="pilot-test-form-message" class="form-message" role="status" aria-live="polite"></p>
+    </form>
+  </dialog>
   <dialog id="case-dialog" class="case-dialog"><div class="dialog-head"><div><span class="eyebrow">CASE DETAILS</span><h3 id="detail-title">Case file</h3></div><button class="close-button" id="close-case-dialog" aria-label="Close">×</button></div><div id="case-detail-content"></div></dialog>
 
   <script>document.getElementById("auth-year").textContent = new Date().getFullYear();</script>

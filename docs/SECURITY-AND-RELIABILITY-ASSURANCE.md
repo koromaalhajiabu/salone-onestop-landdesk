@@ -76,3 +76,12 @@ Minimum pilot discipline: export before every schema release and at least weekly
 ## Pilot boundary
 
 Until the open items are closed and a responsible institution has given written authorization, LandDesk remains a proposal/pilot. It must not be described as an official Government service, title register, ownership verification service, statutory decision system or certified production platform.
+
+
+## Pilot acceptance and evidence register
+
+A restricted Pilot Acceptance & Testing Centre is now part of the application. It is available to platform super admins and workspace Owners/Admins. Evidence is scoped by workspace and guarded by database RLS. The register is append-only: authenticated users can read and insert permitted results, but cannot update or delete prior entries through the Data API. Each saved entry records the authenticated tester and database timestamp.
+
+The centre defines ten manual scenarios covering applicant isolation, private document access, assignment scope, Officer access, Auditor read-only access, separation of duties, the platform-admin boundary, notification ownership, session lifecycle and workspace isolation. An operator must perform the browser actions using dedicated fictional accounts before recording a result. The interface explicitly says that a result is manually entered and not independently verified.
+
+The database metadata security checks have been expanded to include RLS, table grants and authorization policies for the evidence register. Passing those structural checks does not mean the ten browser scenarios have passed. At initial release, every scenario remains **Not run** until actual test evidence is entered by an authorized tester.

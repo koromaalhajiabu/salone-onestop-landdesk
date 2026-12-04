@@ -546,3 +546,36 @@ td{font-size:11px;padding:13px 10px;line-height:1.5}
  .main-area{padding:0!important;margin:0!important}.view{display:none!important}#view-management-dashboard{display:block!important}#management-dashboard-content{display:block!important}
  .dashboard-kpi,.panel{box-shadow:none!important;break-inside:avoid}.dashboard-analysis-grid{gap:8px}.dashboard-analysis-grid table{min-width:0}.dashboard-data-footnote{font-size:8pt}
 }
+
+
+/* Pilot acceptance & testing centre */
+.acceptance-disclosure{margin-bottom:14px}
+.acceptance-workspace-panel{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:15px}
+.acceptance-workspace-panel label{display:grid;gap:7px;width:min(440px,100%);font-size:11px;font-weight:700;color:var(--green)}
+.acceptance-workspace-panel select{width:100%;border:1px solid var(--line);border-radius:8px;padding:10px;background:#fff;color:var(--ink);font:inherit}
+.acceptance-summary-grid{margin-bottom:15px}
+.acceptance-scenario-panel,.acceptance-history-panel{margin-bottom:15px}
+.acceptance-scenario-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.acceptance-scenario-card{border:1px solid var(--line);border-radius:12px;padding:15px;background:#fff;min-width:0}
+.acceptance-card-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:11px}
+.acceptance-group{font-size:9px;text-transform:uppercase;letter-spacing:.07em;font-weight:800;color:var(--muted)}
+.acceptance-result{display:inline-flex;align-items:center;border-radius:20px;padding:5px 9px;font-size:9px;font-weight:800;white-space:nowrap;background:#edf1ef;color:#5a6860}
+.acceptance-result-passed{background:#e6f4eb;color:#17653f}
+.acceptance-result-failed{background:#fbe9e7;color:#a42f2a}
+.acceptance-result-blocked{background:#fff2dc;color:#8b5a0c}
+.acceptance-scenario-card h3{font-size:14px;margin:0 0 8px;color:var(--green)}
+.acceptance-expected-copy{font-size:11px;line-height:1.6;color:var(--muted);margin:0 0 10px}
+.acceptance-role-copy{font-size:10px;line-height:1.5;margin:0 0 8px}
+.acceptance-scenario-card>small{display:block;color:var(--muted);font-size:9px;margin:0 0 11px}
+.acceptance-failure-note{font-size:10px;color:#a42f2a;font-weight:700;margin:0 0 9px}
+.acceptance-record-button{font-size:10px;padding:8px 11px}
+.acceptance-dialog{max-width:620px;width:min(620px,calc(100% - 24px));max-height:90vh;overflow:auto}
+.acceptance-test-form{display:grid;gap:12px;padding:0 18px 18px}
+.acceptance-test-form label{display:grid;gap:6px;font-size:11px;font-weight:700;color:var(--green)}
+.acceptance-test-form input,.acceptance-test-form select,.acceptance-test-form textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:10px;background:#fff;color:var(--ink);font:inherit;font-size:12px;box-sizing:border-box}
+.acceptance-test-form textarea{resize:vertical;line-height:1.5}
+.acceptance-expected{padding:12px;border:1px solid #dce8e1;border-radius:9px;background:#f5f8f6}
+.acceptance-expected strong{font-size:11px;color:var(--green)}
+.acceptance-expected p{font-size:11px;line-height:1.6;margin:6px 0 0;color:var(--ink)}
+.acceptance-test-form .notice{margin:0;font-size:10px;line-height:1.5}
+@media(max-width:700px){.acceptance-workspace-panel{align-items:stretch;flex-direction:column}.acceptance-scenario-grid{grid-template-columns:1fr}.acceptance-workspace-panel label{width:100%}}
