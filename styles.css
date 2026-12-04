@@ -466,3 +466,24 @@ td{font-size:11px;padding:13px 10px;line-height:1.5}
 .assignment-history .table-wrap{overflow-x:auto}
 @media(max-width:900px){.assignment-form{grid-template-columns:1fr 1fr}.assignment-note-field{grid-column:1/-1}.assignment-form button{grid-column:1/-1;width:100%}}
 @media(max-width:700px){.assignment-metrics{grid-template-columns:1fr 1fr}.assignment-case-heading{display:grid}.assignment-case-heading .assignment-state{width:max-content}.assignment-form{grid-template-columns:1fr}.assignment-note-field,.assignment-form button{grid-column:auto}.assignment-form button{width:100%}}
+
+/* Supervisor approval and immutable decision records */
+.approval-list{display:grid;gap:12px}
+.approval-card{padding:18px;border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:var(--shadow)}
+.approval-card-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.approval-card h3{font-size:15px;margin:4px 0;color:var(--green)}
+.approval-card p{font-size:12px;line-height:1.6;color:#4e6258}
+.approval-card small{display:block;color:var(--muted);font-size:10px;margin:8px 0}
+.approval-card>.button{margin-top:10px}
+.approval-section-heading{margin-top:26px}
+.decision-form,.recommendation-form{display:grid;gap:11px;padding:15px;margin-top:14px;border:1px solid var(--line);border-radius:10px;background:#f8faf8}
+.decision-form label,.recommendation-form label{display:grid;gap:6px;font-size:11px;font-weight:700;color:#40594d}
+.decision-form input,.decision-form select,.decision-form textarea,.recommendation-form select,.recommendation-form textarea{width:100%;min-height:40px;padding:10px;border:1px solid #d3dfd7;border-radius:8px;background:#fff;font:inherit;color:var(--ink)}
+.decision-form textarea,.recommendation-form textarea{min-height:88px;resize:vertical}
+.decision-form-message{font-size:11px;color:#26704d}
+.decision-form-message.error{color:#a93832}
+.case-decision-panel{margin:16px 0}
+.decision-record{display:grid;gap:7px;padding:13px;border:1px solid var(--line);border-radius:9px;margin:10px 0}
+.decision-record p{font-size:11px;line-height:1.6;margin:0}
+.decision-record small{color:var(--muted);font-size:10px}
+@media(max-width:650px){.approval-card-head{display:grid}.approval-card-head .status{width:max-content}}
