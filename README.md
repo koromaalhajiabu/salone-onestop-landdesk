@@ -124,3 +124,42 @@ A government pilot should baseline and measure:
 - service enquiries resolved without repeat visits.
 
 Do not publish claimed efficiency or service-quality gains until the pilot produces verified measurements.
+
+
+## Secure supporting-document management
+
+The connected workspace includes a private Supabase Storage bucket named `land-service-documents` and a case-linked `application_documents` metadata table.
+
+- Accepted files: PDF, JPEG and PNG; maximum 10 MB per file.
+- Files remain in a private bucket and are opened through short-lived signed URLs.
+- Storage object policies scope access to the related case and authenticated applicant or authorised workspace staff.
+- Document metadata is protected by row-level security. Applicants and authorised staff can read records; authorised staff can record verification or rejection decisions.
+- Rejection requires a reason in the interface. Uploads and review decisions create entries in the case activity history.
+- This is administrative document handling only. It does not use OCR, establish authenticity, determine ownership or treat an uploaded file as proof of title.
+
+### Backup and recovery operating procedure
+
+The Supabase Free plan must not be assumed to provide scheduled database backups or point-in-time recovery. Before any pilot with real information:
+
+1. Assign a Government-approved data controller and records owner. Define retention, deletion, legal hold, incident response and recovery authority.
+2. Export the database on an approved schedule using Supabase's supported database export/backup process. Store encrypted copies outside the application project, with access limited to named custodians.
+3. Back up Storage objects separately. A database export alone does not include the binary contents of the private document bucket. Preserve object paths and verify file counts and checksums.
+4. Keep an encrypted, access-controlled copy separate from the production project. Never put backups in this public GitHub repository.
+5. Maintain a recovery log with backup date, operator, export result, object count, checksum verification and restore-test result.
+6. Perform a restore rehearsal in a separate authorised environment. Verify database references, object availability, permissions, audit history and application login.
+7. Define recovery point and recovery time objectives with the institution. Do not promise a recovery level until tested.
+
+### Pre-pilot security and acceptance tests
+
+- Unauthenticated visitors cannot list, upload or download private objects.
+- Applicants can access only documents attached to their own applications.
+- Members of another workspace cannot access a case or its files.
+- Staff can access files only within their authorised workspace.
+- Auditors can view but cannot approve or reject documents.
+- Unsupported MIME types and files larger than 10 MB are rejected.
+- Document decisions create audit events and rejection reasons are retained.
+- Signed links expire and are not used as permanent public URLs.
+- Orphaned Storage objects from failed metadata writes are monitored and reconciled under an approved process.
+- Backup restoration, access revocation, incident response and mobile upload behavior are tested.
+
+These controls are an implementation baseline, not a penetration-test report, security certification or Government approval. Real deeds, identity documents or other sensitive records must not be uploaded until institutional authority, lawful basis, retention and security arrangements are formally approved.
