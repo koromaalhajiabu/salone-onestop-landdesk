@@ -121,9 +121,9 @@ function showView(view) {
   if (view === "backup-recovery" && !canManageWorkspaceOperations()) { showView("overview"); return; }
   if (view === "case-assignments" && !canManageWorkspaceOperations()) { showView("overview"); return; }
   if (view === "management-dashboard" && !managementDashboard.canAccess()) { showView("overview"); return; }
-  const label = ({"management-dashboard":"Government management dashboard",overview:"Overview","new-case":"Register request","my-cases":"Service requests","documents":"Document centre","notifications":"Notifications","backup-recovery":"Backup & recovery","pilot-acceptance":"Pilot acceptance & testing","case-assignments":"Case assignments","officer-desk":"Officer review",audit:"Audit trail","platform-admin":"Platform administration"})[view] || "Overview";
+  const label = ({"security-mfa":"Security & MFA","management-dashboard":"Government management dashboard",overview:"Overview","new-case":"Register request","my-cases":"Service requests","documents":"Document centre","notifications":"Notifications","backup-recovery":"Backup & recovery","pilot-acceptance":"Pilot acceptance & testing","case-assignments":"Case assignments","officer-desk":"Officer review",audit:"Audit trail","platform-admin":"Platform administration"})[view] || "Overview";
   $("#crumb-label").textContent=label;
-  $("#page-title").textContent=({overview:"Land services operations","new-case":"Register a service request","my-cases":"Service request register","documents":"Secure supporting documents","notifications":"Your notifications","backup-recovery":"Backup & recovery readiness","case-assignments":"Assignment and deadline control","management-dashboard":"Government management dashboard","approval-queue":"Approval & decisions","officer-desk":"Officer review desk","pilot-acceptance":"Pilot acceptance and testing centre",audit:"Accountability and audit trail"})[view] || label;
+  $("#page-title").textContent=({overview:"Land services operations","new-case":"Register a service request","my-cases":"Service request register","documents":"Secure supporting documents","notifications":"Your notifications","backup-recovery":"Backup & recovery readiness","case-assignments":"Assignment and deadline control","management-dashboard":"Government management dashboard","approval-queue":"Approval & decisions","officer-desk":"Officer review desk","pilot-acceptance":"Pilot acceptance and testing centre","security-mfa":"Account security and MFA",audit:"Accountability and audit trail"})[view] || label;
   if (view === "my-cases") renderCaseTable();
   if (view === "documents") loadDocumentCentre();
   if (view === "notifications") loadNotifications();
@@ -686,7 +686,47 @@ async function removeMfaFactor(factorId) {
 
 async function loadConnectedData() {
   const {data:{session}}=await supabase.auth.getSession(); currentUser=session?.user||null;
-  if (!currentUser) { cases=[]; isStaff=false; canReview=false; isPlatformSuperAdmin=false; platformWorkspaces=[]; services=[]; orgId=null; workspaceMemberships=[]; notificationRows=[]; updateChrome(); refreshViews(); syncAuthGate(); return; }
+  if (currentUser) {
+    const {data:securityStatus,error:securityStatusError}=await supabase.rpc("landdesk_mfa_status");
+    if (securityStatusError) {
+      forceAuthScreen=true;
+      $("#auth-form").classList.remove("hidden");
+      $("#mfa-login-panel").classList.add("hidden");
+      setMessage("#auth-message","Account security could not be verified. The workspace is being kept closed. Refresh and try again.",true);
+      syncAuthGate();
+      return;
+    }
+    isPrivilegedAccount=Boolean(securityStatus?.is_privileged);
+    const {data:aalData,error:aalError}=await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (aalError) {
+      forceAuthScreen=true;
+      setMessage("#auth-message","The authenticator session level could not be checked. Refresh and try again.",true);
+      syncAuthGate();
+      return;
+    }
+    if (aalData?.nextLevel==="aal2" && aalData?.currentLevel!=="aal2") {
+      const {data:factorData,error:factorError}=await supabase.auth.mfa.listFactors();
+      if (factorError) {
+        forceAuthScreen=true;
+        setMessage("#auth-message","Your registered authenticator could not be loaded: "+factorError.message,true);
+        syncAuthGate();
+        return;
+      }
+      const verifiedFactors=(factorData?.totp||[]).filter(factor=>factor.status==="verified");
+      if (!verifiedFactors.length) {
+        forceAuthScreen=true;
+        setMessage("#auth-message","This account needs authenticator recovery before workspace access can continue. Contact the project administrator.",true);
+        syncAuthGate();
+        return;
+      }
+      await showLoginMfaGate(verifiedFactors);
+      return;
+    }
+    forceAuthScreen=false;
+    $("#mfa-login-panel").classList.add("hidden");
+    $("#auth-form").classList.remove("hidden");
+  }
+  if (!currentUser) { cases=[]; isStaff=false; canReview=false; isPlatformSuperAdmin=false; isPrivilegedAccount=false; platformWorkspaces=[]; services=[]; orgId=null; workspaceMemberships=[]; notificationRows=[]; mfaFactors=[]; loginMfaFactorId=null; loginMfaChallengeId=null; mfaEnrollment=null; forceAuthScreen=false; $("#mfa-login-panel").classList.add("hidden"); $("#auth-form").classList.remove("hidden"); updateChrome(); refreshViews(); syncAuthGate(); return; }
   const {data:platformRole,error:platformRoleError}=await supabase.from("platform_admins").select("role").eq("user_id",currentUser.id).eq("is_active",true).maybeSingle();
   if(platformRoleError) console.warn("Platform role lookup:",platformRoleError.message);
   isPlatformSuperAdmin=platformRole?.role==="platform_super_admin";
