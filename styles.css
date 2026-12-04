@@ -423,3 +423,16 @@ td{font-size:11px;padding:13px 10px;line-height:1.5}
   .notification-actions{justify-content:flex-start}
   .backup-status-grid{grid-template-columns:1fr}
 }
+
+
+/* Case status and document-readiness progress */
+.case-progress{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:9px 0 6px}
+.case-progress-step{display:grid;justify-items:center;gap:6px;text-align:center;position:relative;min-width:0}
+.case-progress-step span{display:grid;place-items:center;width:27px;height:27px;border:1px solid #d4dfd8;border-radius:50%;background:#fff;color:#62766c;font-size:10px;font-weight:800}
+.case-progress-step small{font-size:9px;line-height:1.4;color:#63766c}
+.case-progress-step.done span{background:#e9f3ed;border-color:#82ad94;color:#235b3d}
+.case-progress-step.current span{background:#f7f0df;border:2px solid #c5a24d;color:#644c1c}
+.case-progress-step.done small,.case-progress-step.current small{color:#29483a;font-weight:800}
+.progress-note,.readiness-note{font-size:10px;line-height:1.6;color:#52685d;margin:8px 0 14px}
+.progress-declined{color:#8c3d37}
+@media(max-width:480px){.case-progress{gap:3px}.case-progress-step small{font-size:8px}}
