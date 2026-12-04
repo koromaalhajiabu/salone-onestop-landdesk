@@ -59,7 +59,7 @@ for (const assertion of [
 }
 
 
-const acceptanceMigration = read("supabase/migrations/20261204223000_create_pilot_acceptance_test_results.sql").toLowerCase();
+const acceptanceMigration = read("supabase/migrations/20261204220259_create_pilot_acceptance_test_results.sql").toLowerCase();
 for (const assertion of ["enable row level security", "grant select, insert", "private.is_platform_super_admin", "private.has_org_role", "result_status in ('passed','failed','blocked')"]) {
   if (!acceptanceMigration.includes(assertion)) failures.push("Pilot acceptance migration is missing: " + assertion);
 }
