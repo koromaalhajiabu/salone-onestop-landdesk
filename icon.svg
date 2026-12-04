@@ -1,1 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="28" fill="#123b35"/><path d="M28 95V33h15v48h54v14H28Z" fill="#e4b84f"/><path d="M55 33h16v48H55z" fill="#fff" opacity=".96"/><circle cx="91" cy="37" r="12" fill="#e4b84f"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Salone OneStop">
+  <rect width="128" height="128" rx="26" fill="#123b35"/>
+  <path d="M18 22h92" stroke="#1eb53a" stroke-width="7" stroke-linecap="round"/>
+  <path d="M18 33h92" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+  <path d="M18 44h92" stroke="#0072c6" stroke-width="7" stroke-linecap="round"/>
+  <path d="M83 61c-5-7-13-11-24-11-15 0-25 8-25 20 0 10 8 16 23 19l10 2c7 1 10 4 10 8 0 5-6 8-15 8-11 0-20-4-27-12l-10 11c9 10 22 15 38 15 18 0 30-9 30-23 0-11-8-18-24-21l-10-2c-6-1-9-3-9-7 0-4 5-7 12-7 8 0 15 3 20 9z" fill="#fff"/>
+</svg>
