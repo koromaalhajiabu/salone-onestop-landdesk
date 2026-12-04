@@ -442,7 +442,6 @@ async function loadCaseActivity(applicationId) {
   host.innerHTML=data?.length?data.map(event=>`<div class="timeline-item"><strong>${escapeHtml(event.action)}</strong><p>${escapeHtml(event.actor_label||"System")}${event.from_status||event.to_status?" · "+escapeHtml(event.from_status||"")+" → "+escapeHtml(event.to_status||""):""}</p>${event.note?`<p>${escapeHtml(event.note)}</p>`:""}<small>${formatDate(event.created_at)}</small></div>`).join(""):'<div class="empty-state">No case activity has been recorded yet.</div>';
 }
 
-async 
 async function renderCaseDecisionPanel(applicationId){
  const host=$("#case-decision-panel");if(!host)return;
  const [r,d]=await Promise.all([
