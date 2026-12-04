@@ -499,7 +499,7 @@ async function loadConnectedData() {
   isStaff=!!members?.some(m=>["owner","admin","officer","reviewer","auditor"].includes(m.role));
   canReview=!!members?.some(m=>["owner","admin","officer","reviewer"].includes(m.role));
   orgId=members?.[0]?.organization_id||null;
-  const {data:svc, error:serviceError}=await supabase.from("service_catalog").select("id, name, organization_id").eq("is_active",true).order("name");
+  const {data:svc, error:serviceError}=await supabase.from("service_catalog").select("id, name, organization_id, department_name").eq("is_active",true).order("name");
   if(serviceError) console.warn("Service catalogue:",serviceError.message);
   services=svc||[];
   let query=supabase.from("applications").select("*").order("updated_at",{ascending:false}).limit(200);
