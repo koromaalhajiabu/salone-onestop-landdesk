@@ -69,6 +69,19 @@
           <p id="auth-message" class="form-message" role="status" aria-live="polite"></p>
           <div class="auth-switch"><span id="auth-switch-prompt">New to Salone OneStop?</span><button class="text-button" id="auth-mode-toggle" type="button">Create an account</button></div>
         </form>
+
+        <section id="mfa-login-panel" class="mfa-login-panel hidden" aria-labelledby="mfa-login-title">
+          <div class="mfa-step-icon">2FA</div>
+          <h3 id="mfa-login-title">Authenticator verification</h3>
+          <p>Your account has multi-factor authentication enabled. Verify the current code to continue.</p>
+          <form id="mfa-login-form" class="mfa-form">
+            <label>Authenticator device<select id="mfa-login-factor" required></select></label>
+            <label>Six- to eight-digit verification code<input id="mfa-login-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,8}" maxlength="8" required placeholder="000000"></label>
+            <button class="button button-primary" id="mfa-login-submit" type="submit">Verify and continue</button>
+            <button class="text-button" id="mfa-login-resend" type="button">Generate a new challenge</button>
+            <p id="mfa-login-message" class="form-message" role="status" aria-live="polite"></p>
+          </form>
+        </section>
         <div class="auth-assurance"><span class="assurance-dot"></span><span>Use only your own account. Access and permissions are subject to institutional authorization.</span></div>
       </section>
       <footer class="auth-panel-footer">
@@ -87,6 +100,7 @@
       <div class="workspace-label">INSTITUTIONAL WORKSPACE</div>
       <nav class="nav" aria-label="Main navigation">
         <button class="nav-btn active" data-view="overview"><span>▦</span> Overview</button>
+        <button class="nav-btn hidden" id="security-mfa-nav" data-view="security-mfa"><span>⛨</span> Security & MFA</button>
         <button class="nav-btn hidden" id="pilot-acceptance-nav" data-view="pilot-acceptance"><span>✓</span> Pilot acceptance & testing</button>
         <button class="nav-btn hidden" id="management-dashboard-nav" data-view="management-dashboard"><span>▥</span> Government management dashboard</button>
         <button class="nav-btn" data-view="new-case"><span>＋</span> New case</button>
@@ -303,6 +317,33 @@
           </article>
         </div>
         <div class="notice info platform-notice">Platform Super Admin is a developer-level permission. Workspace Owner, Administrator, Officer, Reviewer and Auditor remain customer-level roles. Changes to workspace roles are recorded in the platform audit trail.</div>
+      </section>
+
+
+      <section class="view" id="view-security-mfa">
+        <div class="page-heading"><div><span class="eyebrow">ACCOUNT SECURITY · AUTHENTICATOR</span><h2>Security and multi-factor authentication</h2><p>Protect privileged access with a time-based authenticator code and a verified AAL2 session.</p></div></div>
+        <div class="notice warning mfa-disclosure"><b>ACCOUNT-LEVEL ENFORCEMENT:</b> Once a TOTP authenticator is verified, Supabase challenges this account at sign-in and the database requires AAL2 for privileged access. Other privileged accounts are unaffected until they enrol their own authenticator.</div>
+        <div class="mfa-status-grid">
+          <article class="panel"><span class="mfa-status-label">Account status</span><strong id="mfa-account-status">Checking authenticator…</strong><small id="mfa-account-note">Security status loads from Supabase Auth and the database.</small></article>
+          <article class="panel"><span class="mfa-status-label">Database protection</span><strong id="mfa-enforcement-status">Checking AAL2 enforcement…</strong><small id="mfa-current-aal">Current session: —</small></article>
+        </div>
+        <div class="panel mfa-device-panel">
+          <div class="panel-heading"><div><h3>Authenticator devices</h3><p>Add a second device or authenticator app before relying on MFA as your only sign-in route.</p></div><button class="button button-primary" type="button" id="mfa-start-enroll">Set up an authenticator</button></div>
+          <div id="mfa-factors-list" class="mfa-factor-list"><div class="empty-state">Loading authenticator devices…</div></div>
+        </div>
+        <div class="panel mfa-enrollment-panel hidden" id="mfa-enrollment-panel">
+          <div class="panel-heading"><div><h3>Set up TOTP authenticator</h3><p>Scan this QR code with a compatible authenticator app. Keep the manual setup key private.</p></div></div>
+          <div class="mfa-enrollment-grid">
+            <div class="mfa-qr-wrap"><img id="mfa-qr-code" alt="QR code for authenticator setup"></div>
+            <div class="mfa-manual-setup"><strong>Manual setup key</strong><code id="mfa-manual-secret"></code><p>Use an authenticator app on a device you control. Do not share this key or take a screenshot of it.</p></div>
+          </div>
+          <form id="mfa-enroll-form" class="mfa-form">
+            <label>Authenticator verification code<input id="mfa-enroll-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,8}" maxlength="8" required placeholder="Enter current code"></label>
+            <div class="form-actions"><button class="button button-outline" id="mfa-cancel-enroll" type="button">Cancel setup</button><button class="button button-primary" id="mfa-enroll-submit" type="submit">Verify and activate</button></div>
+            <p id="mfa-enroll-message" class="form-message" role="status" aria-live="polite"></p>
+          </form>
+        </div>
+        <div class="notice info mfa-recovery-note"><b>RECOVERY:</b> Supabase does not issue backup recovery codes. Enrol a second authenticator on another device and verify it before signing out. If every authenticator is lost, account recovery may require the project administrator to remove the lost factor from Supabase Auth.</div>
       </section>
 
       <footer class="footer">Salone OneStop Land Services is a government-focused platform proposal developed by Koroma Leone Tech. It is not an official Government of Sierra Leone service until formally approved, authorized and institutionally operated. The system does not determine legal ownership or issue statutory title.</footer>
