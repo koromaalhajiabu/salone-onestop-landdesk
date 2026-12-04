@@ -347,7 +347,7 @@ function setAuthMode(mode) {
     : isReset
       ? "Enter your account email and we will send a secure reset link."
       : isRecovery
-        ? "Choose a new password for your LandDesk account."
+        ? "Choose a new password for your Salone OneStop account."
         : "Enter your registered account details to continue to the Salone OneStop workspace.";
   $("#name-field").classList.toggle("hidden", !isSignup);
   $("#auth-full-name").required = isSignup;
@@ -369,7 +369,7 @@ function setAuthMode(mode) {
   $("#toggle-password").textContent = "Show";
   $("#auth-password").type = "password";
 }
-function exportCsv(){const rows=[["Reference","Client","Phone","Service","District","Chiefdom","Locality","Status","Priority","Created"],...cases.map(x=>[x.reference_code,x.client_name,x.client_phone,x.service_type,x.district,x.chiefdom,x.locality,x.status,x.priority,x.created_at])];const csv=rows.map(row=>row.map(v=>'"'+String(v??"").replaceAll('"','""')+'"').join(",")).join("\r\n");const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="landdesk-case-register.csv";a.click();URL.revokeObjectURL(url);}
+function exportCsv(){const rows=[["Reference","Client","Phone","Service","District","Chiefdom","Locality","Status","Priority","Created"],...cases.map(x=>[x.reference_code,x.client_name,x.client_phone,x.service_type,x.district,x.chiefdom,x.locality,x.status,x.priority,x.created_at])];const csv=rows.map(row=>row.map(v=>'"'+String(v??"").replaceAll('"','""')+'"').join(",")).join("\r\n");const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="salone-onestop-service-register.csv";a.click();URL.revokeObjectURL(url);}
 
 function bindEvents(){
   $$(".nav-btn").forEach(btn=>btn.addEventListener("click",()=>showView(btn.dataset.view)));
