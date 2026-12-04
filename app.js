@@ -61,9 +61,9 @@ function showView(view) {
   $$(".view").forEach(section => section.classList.toggle("active", section.id === `view-${view}`));
   $$(".nav-btn").forEach(button => button.classList.toggle("active", button.dataset.view === view));
   if (view === "platform-admin" && !isPlatformSuperAdmin) { showView("overview"); return; }
-  const label = ({overview:"Overview","new-case":"New case","my-cases":"Case files","officer-desk":"Officer desk",audit:"Activity log","platform-admin":"Platform administration",pricing:"Business model"})[view] || "Overview";
+  const label = ({overview:"Overview","new-case":"Register request","my-cases":"Service requests","officer-desk":"Officer review",audit:"Audit trail","platform-admin":"Platform administration"})[view] || "Overview";
   $("#crumb-label").textContent=label;
-  $("#page-title").textContent=({overview:"Land case operations","new-case":"Open a new case","my-cases":"Case register","officer-desk":"Officer desk",audit:"Activity log",pricing:"Business model"})[view] || label;
+  $("#page-title").textContent=({overview:"Land services operations","new-case":"Register a service request","my-cases":"Service request register","officer-desk":"Officer review desk",audit:"Accountability and audit trail"})[view] || label;
   if (view === "my-cases") renderCaseTable();
   if (view === "officer-desk") renderOfficerDesk();
   if (view === "audit") renderAudit();
@@ -375,7 +375,7 @@ function bindEvents(){
   $$(".nav-btn").forEach(btn=>btn.addEventListener("click",()=>showView(btn.dataset.view)));
   $$('[data-goto]').forEach(btn=>btn.addEventListener("click",()=>showView(btn.dataset.goto)));
   document.addEventListener("click",event=>{const target=event.target.closest("[data-case-id]");if(target)openCase(target.dataset.caseId);});
-  $("#case-form").addEventListener("submit",async event=>{event.preventDefault();const button=$("#case-form button[type=submit]");button.disabled=true;setMessage("#form-message","Saving case file…");try{const ref=await createCase(event.currentTarget);event.currentTarget.reset();setMessage("#form-message",`Case file created. Reference: ${ref}`);showView("my-cases");}catch(error){setMessage("#form-message",error.message||"Could not create case.",true);}finally{button.disabled=false;}});
+  $("#case-form").addEventListener("submit",async event=>{event.preventDefault();const button=$("#case-form button[type=submit]");button.disabled=true;setMessage("#form-message","Registering request…");try{const ref=await createCase(event.currentTarget);event.currentTarget.reset();setMessage("#form-message",`Request registered. Reference: ${ref}`);showView("my-cases");}catch(error){setMessage("#form-message",error.message||"Could not create case.",true);}finally{button.disabled=false;}});
   $("#case-search").addEventListener("input",renderCaseTable);$("#status-filter").addEventListener("change",renderCaseTable);
   $("#platform-role-form").addEventListener("submit",handlePlatformRoleSubmit);
   $("#platform-workspace-select").addEventListener("change",loadPlatformWorkspaceMembers);
