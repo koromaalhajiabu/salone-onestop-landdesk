@@ -19,7 +19,7 @@ self.addEventListener("fetch", event => {
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
 
   const path = url.pathname;
-  const isAppShell = /\\/(?:index\\.html|app\\.js|config\\.js|styles\\.css|dashboard\\.js)$/.test(path);
+  const isAppShell = ["index.html", "app.js", "config.js", "styles.css", "dashboard.js"].some(name => path.endsWith("/" + name));
 
   if (isAppShell) {
     event.respondWith(
