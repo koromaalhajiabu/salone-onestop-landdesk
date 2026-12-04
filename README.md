@@ -20,7 +20,7 @@ Salone OneStop is designed as a secure digital coordination platform for land-se
 - Workspace roles: Owner, Administrator, Officer, Reviewer and Auditor.
 - Separate Platform Super Admin for the software maintainer.
 - Platform workspace directory, aggregate membership/case counts, member roster and audited workspace-role assignment.
-- Automated in-app notifications for request submission, case status changes, document uploads and document review decisions.
+- Automated in-app notifications for request submission, case status changes, document uploads and document review decisions.\n- Owner/Administrator-controlled assignment of active cases to verified workspace Officers or Reviewers, with restricted assignment history.\n- Administrative target deadlines, workload reporting, applicant-visible target-date estimates and scheduled in-app reminders for approaching and missed targets (hourly processing).
 - Owner-only backup and recovery readiness page, with the current Free-plan limitations clearly disclosed.
 - Supabase Auth and PostgreSQL with row-level security and least-privilege grants.
 
@@ -75,7 +75,7 @@ Apply the migrations in order in the Supabase SQL Editor:
 3. `supabase/migrations/202612040003_tighten_platform_admin_data_scope.sql`
 4. `supabase/migrations/202612040004_verified_workspace_role_assignment.sql`
 5. `supabase/migrations/202612040005_secure_application_document_management.sql`
-6. `supabase/migrations/20261204153226_user_in_app_notifications.sql`
+6. `supabase/migrations/20261204153226_user_in_app_notifications.sql`\n7. `supabase/migrations/20261204160104_case_assignment_deadlines_escalations.sql`
 
 Configure Supabase Auth Site URL and the exact GitHub Pages URL as an allowed redirect. Use the project's publishable key in `config.js`. Never publish privileged credentials.
 
@@ -179,3 +179,12 @@ Database-generated in-app notifications are active for case submission, status c
 The application includes an owner-only Backup & Recovery readiness page. It does not execute backups. The Supabase Free plan does not include automatic database backups or point-in-time recovery; the database must be exported manually, and Storage objects must be exported separately. See [Backup and Recovery Runbook](docs/BACKUP-AND-RECOVERY-RUNBOOK.md).
 
 The current database has no real applicant cases or uploaded files. Use the fictional workflow test in [Pilot Workflow Test Plan](docs/PILOT-WORKFLOW-TEST-PLAN.md) before considering a controlled pilot.
+
+
+## Case assignment and deadline management
+
+Owners and Administrators can use **Case assignments** to allocate active applications to verified workspace Officers or Reviewers, set an administrative target date, review workload, and inspect restricted assignment history. Each assignment writes a history record and an in-app notice for the assigned staff member. Applicants can view the current target date as an estimate, with an explicit statement that it is not a statutory deadline or guaranteed outcome.
+
+A pg_cron job runs the deadline processor hourly. It issues in-app reminders within 24 hours of a target date and overdue notices after a target date is missed; overdue reminders repeat no more than once per 24 hours while the case remains active. Notices go to the assigned staff member and workspace Owners/Administrators. The workflow does not send email or SMS. It requires network access for app data and notifications, and is not a substitute for an institution-approved statutory service standard.
+
+Staff must first be registered and assigned an Officer or Reviewer workspace role. The current pilot workspace may have no eligible assignees until those accounts are provisioned. See [Case Assignment and Deadline Workflow](docs/CASE-ASSIGNMENT-AND-DEADLINE-WORKFLOW.md).
