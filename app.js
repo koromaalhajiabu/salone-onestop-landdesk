@@ -18,6 +18,8 @@ let demoStaff = false;
 let cases = [];
 let services = [];
 let orgId = null;
+let workspaceMemberships = [];
+let notificationRows = [];
 let authMode = "signin";
 let forceAuthScreen = false;
 let selectedCase = null;
@@ -42,6 +44,20 @@ function escapeHtml(value) { return String(value ?? "").replace(/[&<>"']/g, ch =
 function makeReference() { return `LD-${new Date().getFullYear()}-${Math.random().toString(36).slice(2,8).toUpperCase()}`; }
 function setMessage(selector, text, isError=false) { const el=$(selector); if (!el) return; el.textContent=text; el.style.color=isError ? "#a93832" : "#1d5b4f"; }
 
+function hasWorkspaceRole(organizationId, roles) {
+  return workspaceMemberships.some(member => member.organization_id === organizationId && roles.includes(member.role));
+}
+function canUploadDocumentsForCase(item) {
+  return !!currentUser && !!item && (item.applicant_user_id === currentUser.id ||
+    hasWorkspaceRole(item.organization_id, ["owner","admin","officer","reviewer"]));
+}
+function canReviewDocumentsForCase(item) {
+  return !!currentUser && !!item && hasWorkspaceRole(item.organization_id, ["owner","admin","officer","reviewer"]);
+}
+function canManageWorkspaceOperations() {
+  return workspaceMemberships.some(member => ["owner","admin"].includes(member.role));
+}
+
 function updateChrome() {
   $("#mode-pill").textContent = connected ? "CONNECTED WORKSPACE" : "DEMO MODE";
   $("#connection-state").innerHTML = connected ? "<i style='background:#279764'></i> Supabase connected" : "<i></i> Local demo";
@@ -50,6 +66,7 @@ function updateChrome() {
   $("#profile-button").textContent = currentUser ? (currentUser.email || "U").slice(0,2).toUpperCase() : "KL";
   $("#demo-staff-controls").classList.toggle("hidden", connected);
   $("#platform-admin-nav").classList.toggle("hidden", !isPlatformSuperAdmin);
+  $("#backup-recovery-nav").classList.toggle("hidden", !canManageWorkspaceOperations());
 }
 function syncAuthGate() {
   const authenticated = Boolean(currentUser) && !forceAuthScreen;
@@ -62,30 +79,34 @@ function showView(view) {
   $$(".view").forEach(section => section.classList.toggle("active", section.id === `view-${view}`));
   $$(".nav-btn").forEach(button => button.classList.toggle("active", button.dataset.view === view));
   if (view === "platform-admin" && !isPlatformSuperAdmin) { showView("overview"); return; }
-  const label = ({overview:"Overview","new-case":"Register request","my-cases":"Service requests","officer-desk":"Officer review",audit:"Audit trail","platform-admin":"Platform administration"})[view] || "Overview";
+  if (view === "backup-recovery" && !canManageWorkspaceOperations()) { showView("overview"); return; }
+  const label = ({overview:"Overview","new-case":"Register request","my-cases":"Service requests","documents":"Document centre","notifications":"Notifications","backup-recovery":"Backup & recovery","officer-desk":"Officer review",audit:"Audit trail","platform-admin":"Platform administration"})[view] || "Overview";
   $("#crumb-label").textContent=label;
-  $("#page-title").textContent=({overview:"Land services operations","new-case":"Register a service request","my-cases":"Service request register","officer-desk":"Officer review desk",audit:"Accountability and audit trail"})[view] || label;
+  $("#page-title").textContent=({overview:"Land services operations","new-case":"Register a service request","my-cases":"Service request register","documents":"Secure supporting documents","notifications":"Your notifications","backup-recovery":"Backup & recovery readiness","officer-desk":"Officer review desk",audit:"Accountability and audit trail"})[view] || label;
   if (view === "my-cases") renderCaseTable();
+  if (view === "documents") loadDocumentCentre();
+  if (view === "notifications") loadNotifications();
   if (view === "officer-desk") renderOfficerDesk();
   if (view === "audit") renderAudit();
+  if (view === "backup-recovery") renderBackupReadiness();
   if (view === "platform-admin") loadPlatformWorkspaceMembers();
   window.scrollTo({top:0,behavior:"smooth"});
 }
 
 function caseCard(item) {
-  return `<div class="case-row" data-case-id="${escapeHtml(item.id)}"><div class="case-primary"><strong>${escapeHtml(item.reference_code)} · ${escapeHtml(item.client_name)}</strong><small>${escapeHtml(item.service_type)} · ${escapeHtml(item.district)}, ${escapeHtml(item.locality)}</small></div><div class="case-meta"><span class="status ${statusClass(item.status)}">${escapeHtml(item.status)}</span><small class="muted">${formatDate(item.updated_at)}</small></div></div>`;
+  return `<article class="case-row"><div class="case-primary"><strong>${escapeHtml(item.reference_code)} · ${escapeHtml(item.client_name)}</strong><small>${escapeHtml(item.service_type)} · ${escapeHtml(item.district)}, ${escapeHtml(item.locality)}</small></div><div class="case-meta"><span class="status ${statusClass(item.status)}">${escapeHtml(item.status)}</span><small class="muted">${formatDate(item.updated_at)}</small></div><button class="case-open-button" type="button" data-case-id="${escapeHtml(item.id)}">Open case</button></article>`;
 }
 function renderOverview() {
   $("#stat-total").textContent=cases.length;
   $("#stat-review").textContent=cases.filter(x=>["Submitted","Under review"].includes(x.status)).length;
   $("#stat-progress").textContent=cases.filter(x=>["In progress","Waiting for documents"].includes(x.status)).length;
   $("#stat-complete").textContent=cases.filter(x=>["Completed"].includes(x.status)).length;
-  $("#recent-cases").innerHTML=cases.slice().sort((a,b)=>new Date(b.updated_at)-new Date(a.updated_at)).slice(0,5).map(caseCard).join("") || `<div class="empty-state">No case files yet. Open the first case to start the register.</div>`;
+  $("#recent-cases").innerHTML=cases.slice().sort((a,b)=>new Date(b.updated_at)-new Date(a.updated_at)).slice(0,5).map(caseCard).join("") || `<div class="empty-state"><strong>No case files yet.</strong><p>Register one fictional test request first. The secure document area appears when you open that case.</p><button class="button button-primary" type="button" data-goto="new-case">Create first test case</button></div>`;
 }
 function renderCaseTable() {
   const query=$("#case-search").value.trim().toLowerCase(); const filter=$("#status-filter").value;
   const list=cases.filter(item=>(!filter||item.status===filter) && (!query||[item.reference_code,item.client_name,item.district,item.locality,item.parcel_reference,item.service_type].join(" ").toLowerCase().includes(query)));
-  $("#case-table").innerHTML=list.length ? list.map(item=>`<tr><td class="ref">${escapeHtml(item.reference_code)}</td><td><strong>${escapeHtml(item.client_name)}</strong><br><span class="muted">${escapeHtml(item.district)}, ${escapeHtml(item.locality)}</span></td><td>${escapeHtml(item.service_type)}</td><td><span class="status ${statusClass(item.status)}">${escapeHtml(item.status)}</span></td><td>${formatDate(item.updated_at)}</td><td><button class="table-action" data-case-id="${escapeHtml(item.id)}">Open</button></td></tr>`).join("") : `<tr><td colspan="6" class="empty-row">No matching case files.</td></tr>`;
+  $("#case-table").innerHTML=list.length ? list.map(item=>`<tr><td class="ref">${escapeHtml(item.reference_code)}</td><td><strong>${escapeHtml(item.client_name)}</strong><br><span class="muted">${escapeHtml(item.district)}, ${escapeHtml(item.locality)}</span></td><td>${escapeHtml(item.service_type)}</td><td><span class="status ${statusClass(item.status)}">${escapeHtml(item.status)}</span></td><td>${formatDate(item.updated_at)}</td><td><button class="table-action" type="button" data-case-id="${escapeHtml(item.id)}">Open / documents</button></td></tr>`).join("") : `<tr><td colspan="6" class="empty-row"><strong>No case files found.</strong><br>Register a test request before trying to upload a document.<br><button class="button button-primary" type="button" data-goto="new-case">Create first test case</button></td></tr>`;
 }
 function renderOfficerDesk() {
   const allowed=connected ? isStaff : demoStaff;
@@ -96,7 +117,77 @@ function renderOfficerDesk() {
 function renderAudit() {
   $("#audit-list").innerHTML=audit.slice().sort((a,b)=>new Date(b.at)-new Date(a.at)).map(item=>`<div class="timeline-item"><strong>${escapeHtml(item.reference_code)} · ${escapeHtml(item.action)}</strong><p>Recorded by ${escapeHtml(item.actor)}</p><small>${formatDate(item.at)}</small></div>`).join("") || `<div class="empty-state">No activity recorded.</div>`;
 }
-function refreshViews() { renderOverview(); renderCaseTable(); renderOfficerDesk(); renderAudit(); }
+function refreshViews() {
+  renderOverview(); renderCaseTable(); renderOfficerDesk(); renderAudit();
+  renderNotifications();
+  loadDocumentCentre();
+}
+
+async function loadDocumentCentre() {
+  const host=$("#document-centre-list");
+  if(!host)return;
+  if(!cases.length) {
+    host.innerHTML=`<div class="empty-state"><strong>No case files are available to this account.</strong><p>Create a fictional test case to activate its document upload area. No upload button can be shown until a case exists.</p><button class="button button-primary" type="button" data-goto="new-case">Create first test case</button></div>`;
+    return;
+  }
+  host.innerHTML='<div class="empty-state">Loading document records…</div>';
+  const counts={};
+  if(connected && supabase) {
+    const ids=cases.map(item=>item.id);
+    const {data,error}=await supabase.from("application_documents").select("application_id,status").in("application_id",ids);
+    if(error) {
+      host.innerHTML='<div class="empty-state">Document records could not be loaded. Your case list remains available; check the workspace access policies.</div>';
+      console.error("Document centre:",error.message);
+      return;
+    }
+    (data||[]).forEach(doc=>{
+      counts[doc.application_id] ||= {total:0,pending:0,verified:0,rejected:0};
+      counts[doc.application_id].total++;
+      counts[doc.application_id][doc.status]=(counts[doc.application_id][doc.status]||0)+1;
+    });
+  }
+  host.innerHTML=cases.slice().sort((a,b)=>new Date(b.updated_at)-new Date(a.updated_at)).map(item=>{
+    const summary=counts[item.id]||{total:0,pending:0,verified:0,rejected:0};
+    return `<article class="document-case-card"><div class="document-case-main"><span class="eyebrow">${escapeHtml(item.reference_code)}</span><strong>${escapeHtml(item.client_name)}</strong><small>${escapeHtml(item.service_type)} · ${escapeHtml(item.district)}, ${escapeHtml(item.locality)}</small><span class="status ${statusClass(item.status)}">${escapeHtml(item.status)}</span></div><div class="document-case-summary"><strong>${summary.total} file${summary.total===1?"":"s"}</strong><small>${summary.pending} pending · ${summary.verified} verified · ${summary.rejected} rejected</small></div><button class="button button-primary" type="button" data-case-id="${escapeHtml(item.id)}">Manage documents</button></article>`;
+  }).join("");
+}
+
+function renderNotifications() {
+  const host=$("#notifications-list");
+  const badge=$("#notifications-count");
+  const unread=notificationRows.filter(row=>!row.read_at).length;
+  if(badge) { badge.textContent=unread>99?"99+":String(unread); badge.hidden=unread===0; badge.setAttribute("aria-label",unread+" unread notifications"); }
+  if(!host)return;
+  if(!connected) {
+    host.innerHTML='<div class="empty-state">Notifications are available after signing in to the connected workspace.</div>';
+    return;
+  }
+  host.innerHTML=notificationRows.length?notificationRows.map(item=>`<article class="notification-item ${item.read_at?"":"unread"}"><div class="notification-copy"><strong>${escapeHtml(item.title)}</strong><p>${escapeHtml(item.message)}</p><small>${formatDate(item.created_at)}</small></div><div class="notification-actions">${item.application_id?`<button class="button button-primary" type="button" data-notification-open="${escapeHtml(item.id)}" data-case-id="${escapeHtml(item.application_id)}">Open case</button>`:""}${!item.read_at?`<button class="button button-outline" type="button" data-notification-read="${escapeHtml(item.id)}">Mark read</button>`:""}</div></article>`).join(""):'<div class="empty-state">You have no notifications.</div>';
+}
+async function loadNotifications() {
+  if(!connected||!currentUser||!supabase) { notificationRows=[];renderNotifications();return; }
+  const {data,error}=await supabase.from("user_notifications").select("id,organization_id,application_id,notification_type,title,message,read_at,created_at").eq("recipient_user_id",currentUser.id).order("created_at",{ascending:false}).limit(50);
+  if(error) { console.error("Notifications:",error.message); notificationRows=[]; }
+  else notificationRows=data||[];
+  renderNotifications();
+}
+async function markNotificationRead(id) {
+  const {error}=await supabase.from("user_notifications").update({read_at:new Date().toISOString()}).eq("id",id).is("read_at",null);
+  if(error)throw error;
+  await loadNotifications();
+}
+async function markAllNotificationsRead() {
+  if(!connected||!currentUser)return;
+  const {error}=await supabase.from("user_notifications").update({read_at:new Date().toISOString()}).eq("recipient_user_id",currentUser.id).is("read_at",null);
+  if(error) { alert("Notifications could not be updated: "+error.message); return; }
+  await loadNotifications();
+}
+
+function renderBackupReadiness() {
+  const host=$("#backup-readiness-content");
+  if(!host)return;
+  host.innerHTML=`<div class="backup-status-grid"><article><span>Database backup</span><strong>Manual export required</strong><small>Supabase Free does not include automatic database backups.</small></article><article><span>Document files</span><strong>Separate backup required</strong><small>Database exports do not include the private Storage object contents.</small></article><article><span>Restore drill</span><strong>Not yet recorded</strong><small>A test restore must be completed in an isolated project.</small></article></div><div class="notice warning">Do not enter real government, identity or land-title records until the institution approves the hosting, retention and recovery arrangements. Do not store backup files in this public GitHub repository.</div><div class="backup-checklist"><h3>Recovery readiness checklist</h3><p>1. Export the database with the Supabase CLI.</p><p>2. Export every object from the private land-service-documents bucket separately.</p><p>3. Encrypt both exports and store them outside this Supabase project in an institution-approved private location.</p><p>4. Record the export date, file counts, checksums and operator.</p><p>5. Restore both database and object files to an isolated test project, then verify case access and signed links.</p><p>6. Record the actual recovery time and data-loss window, and obtain the data owner's sign-off.</p></div><a class="text-button" href="https://github.com/koromaalhajiabu/salone-onestop-landdesk/blob/main/docs/BACKUP-AND-RECOVERY-RUNBOOK.md" target="_blank" rel="noopener noreferrer">Open the full backup and recovery runbook →</a>`;
+}
 
 
 const DOCUMENT_BUCKET="land-service-documents";
@@ -109,20 +200,21 @@ async function loadCaseDocuments(applicationId){
  if(error){host.innerHTML='<div class="empty-state">Documents could not be loaded. Check access permissions.</div>';console.error(error.message);return;}
  if(!docs?.length){host.innerHTML='<div class="empty-state">No supporting documents have been uploaded for this request.</div>';return;}
  const rows=await Promise.all(docs.map(async doc=>{
-  const {data,error}=await supabase.storage.from(DOCUMENT_BUCKET).createSignedUrl(doc.storage_path,90);
+  const {data,error}=await supabase.storage.from(DOCUMENT_BUCKET).createSignedUrl(doc.storage_path,300);
   const url=error?"":data?.signedUrl||"";
-  const controls=canReview?'<div class="document-review-controls"><input id="doc-note-'+escapeHtml(doc.id)+'" maxlength="1000" placeholder="Review note (required for rejection)" aria-label="Review note for '+escapeHtml(doc.original_filename)+'"><button class="button button-outline" type="button" data-doc-verify="'+escapeHtml(doc.id)+'">Verify</button><button class="button button-outline document-reject" type="button" data-doc-reject="'+escapeHtml(doc.id)+'">Reject</button></div>':"";
+  const controls=canReviewDocumentsForCase(selectedCase)?'<div class="document-review-controls"><input id="doc-note-'+escapeHtml(doc.id)+'" maxlength="1000" placeholder="Review note (required for rejection)" aria-label="Review note for '+escapeHtml(doc.original_filename)+'"><button class="button button-outline" type="button" data-doc-verify="'+escapeHtml(doc.id)+'">Verify</button><button class="button button-outline document-reject" type="button" data-doc-reject="'+escapeHtml(doc.id)+'">Reject</button></div>':"";
   return '<article class="document-item"><div class="document-item-main"><strong>'+escapeHtml(doc.original_filename)+'</strong><small>'+escapeHtml(doc.mime_type)+' · '+(Number(doc.file_size)/1024).toFixed(0)+' KB · '+formatDate(doc.created_at)+'</small><span class="status '+(doc.status==="verified"?"completed":doc.status==="rejected"?"declined":"under-review")+'">'+escapeHtml(doc.status)+'</span>'+(doc.review_note?'<p class="document-review-note">'+escapeHtml(doc.review_note)+'</p>':"")+'</div><div class="document-item-actions">'+(url?'<a class="button button-outline" href="'+escapeHtml(url)+'" target="_blank" rel="noopener noreferrer">Open securely</a>':'<span class="muted">Secure link unavailable</span>')+'</div>'+controls+'</article>';
  }));
  host.innerHTML=rows.join("");
 }
 async function handleDocumentUpload(event){
  event.preventDefault();if(!connected||!currentUser||!selectedCase)return;
+ if(!canUploadDocumentsForCase(selectedCase)){setMessage("#document-action-message","Your account is not allowed to upload to this case.",true);return;}
  const input=$("#document-file"),file=input?.files?.[0];
- if(!file){setMessage("#document-upload-message","Choose a PDF, JPEG or PNG file first.",true);return;}
- if(!DOCUMENT_MIME_TYPES.includes(file.type)){setMessage("#document-upload-message","Only PDF, JPEG and PNG files are accepted.",true);return;}
- if(file.size<1||file.size>DOCUMENT_MAX_BYTES){setMessage("#document-upload-message","The file must be no larger than 10 MB.",true);return;}
- const button=$("#document-upload-button");button.disabled=true;setMessage("#document-upload-message","Uploading securely…");
+ if(!file){setMessage("#document-action-message","Choose a PDF, JPEG or PNG file first.",true);return;}
+ if(!DOCUMENT_MIME_TYPES.includes(file.type)){setMessage("#document-action-message","Only PDF, JPEG and PNG files are accepted.",true);return;}
+ if(file.size<1||file.size>DOCUMENT_MAX_BYTES){setMessage("#document-action-message","The file must be no larger than 10 MB.",true);return;}
+ const button=$("#document-upload-button");button.disabled=true;setMessage("#document-action-message","Uploading securely…");
  const ext={"application/pdf":"pdf","image/jpeg":"jpg","image/png":"png"}[file.type];
  const path=[selectedCase.organization_id,selectedCase.id,currentUser.id,crypto.randomUUID()+"."+ext].join("/");
  try{
@@ -130,24 +222,33 @@ async function handleDocumentUpload(event){
   if(uploadError)throw uploadError;
   const {error:metaError}=await supabase.from("application_documents").insert({application_id:selectedCase.id,organization_id:selectedCase.organization_id,uploaded_by:currentUser.id,storage_path:path,original_filename:file.name.slice(0,255),mime_type:file.type,file_size:file.size,status:"pending"});
   if(metaError)throw metaError;
-  input.value="";setMessage("#document-upload-message","Document uploaded and submitted for review.");
+  input.value="";setMessage("#document-action-message","Document uploaded and submitted for review.");
   await loadCaseDocuments(selectedCase.id);await loadConnectedData();
- }catch(error){setMessage("#document-upload-message",error.message||"The document could not be uploaded.",true);console.error("Document upload:",error);}
+ }catch(error){setMessage("#document-action-message",error.message||"The document could not be uploaded.",true);console.error("Document upload:",error);}
  finally{button.disabled=false;}
 }
 async function handleDocumentReview(documentId,status){
- if(!connected||!canReview||!currentUser)return;
+ if(!connected||!currentUser||!canReviewDocumentsForCase(selectedCase))return;
  const noteInput=$("#doc-note-"+CSS.escape(documentId)),note=noteInput?.value.trim()||"";
- if(status==="rejected"&&!note){setMessage("#document-upload-message","Enter a reason before rejecting a document.",true);noteInput?.focus();return;}
+ if(status==="rejected"&&!note){setMessage("#document-action-message","Enter a reason before rejecting a document.",true);noteInput?.focus();return;}
  try{
   const {error}=await supabase.from("application_documents").update({status,review_note:note,reviewed_by:currentUser.id,reviewed_at:new Date().toISOString()}).eq("id",documentId);
   if(error)throw error;
-  setMessage("#document-upload-message","Document review decision recorded.");
+  setMessage("#document-action-message","Document review decision recorded.");
   await loadCaseDocuments(selectedCase.id);await loadConnectedData();
- }catch(error){setMessage("#document-upload-message",error.message||"The review decision could not be saved.",true);}
+ }catch(error){setMessage("#document-action-message",error.message||"The review decision could not be saved.",true);}
 }
+async function loadCaseActivity(applicationId) {
+  const host=$("#case-activity-list");
+  if(!host||!connected||!supabase)return;
+  host.innerHTML='<div class="empty-state">Loading case history…</div>';
+  const {data,error}=await supabase.from("application_events").select("id,action,actor_label,from_status,to_status,note,created_at").eq("application_id",applicationId).order("created_at",{ascending:false}).limit(30);
+  if(error){host.innerHTML='<div class="empty-state">Case history is not available to this account.</div>';console.warn("Case activity:",error.message);return;}
+  host.innerHTML=data?.length?data.map(event=>`<div class="timeline-item"><strong>${escapeHtml(event.action)}</strong><p>${escapeHtml(event.actor_label||"System")}${event.from_status||event.to_status?" · "+escapeHtml(event.from_status||"")+" → "+escapeHtml(event.to_status||""):""}</p>${event.note?`<p>${escapeHtml(event.note)}</p>`:""}<small>${formatDate(event.created_at)}</small></div>`).join(""):'<div class="empty-state">No case activity has been recorded yet.</div>';
+}
+
 async function openCase(id) {
-  const item=cases.find(x=>x.id===id); if(!item) return;
+  const item=cases.find(x=>x.id===id); if(!item) { console.warn("Case not present in the loaded account list:",id); return; }
   selectedCase=item;
   $("#detail-title").textContent=item.reference_code;
   const docs=item.documents||{};
@@ -160,21 +261,26 @@ async function openCase(id) {
   <div class="detail-section">Document readiness checklist</div><div class="detail-grid">
     <div class="detail-box"><small>Identity document sighted</small><strong>${docs.identity?"Yes":"Not recorded"}</strong></div><div class="detail-box"><small>Survey / site plan</small><strong>${docs.plan?"Available":"Not recorded"}</strong></div>
     <div class="detail-box"><small>Deed / agreement</small><strong>${docs.deed?"Available":"Not recorded"}</strong></div><div class="detail-box"><small>Receipt evidence</small><strong>${docs.receipt?"Available":"Not recorded"}</strong></div>
-  </div><div class="detail-section">Secure supporting documents</div><section class="document-manager" aria-label="Secure supporting documents">${connected ? ((currentUser && (selectedCase.applicant_user_id===currentUser.id || canReview)) ? '<form id="document-upload-form" class="document-upload-form"><label for="document-file">Upload a supporting document <small>PDF, JPEG or PNG · Maximum 10 MB</small></label><input id="document-file" type="file" accept="application/pdf,image/jpeg,image/png" required><button class="button button-primary" id="document-upload-button" type="submit">Upload document</button><p class="form-message" id="document-upload-message" role="status" aria-live="polite"></p></form>' : '<p class="muted">Your account has read-only access to this document area.</p>') : '<p class="muted">Secure document uploads are available in the connected workspace. Demo records do not accept real files.</p>'}<div id="document-list" class="document-list">${connected ? '<div class="empty-state">Loading supporting documents…</div>' : '<div class="empty-state">No live document storage in demo mode.</div>'}</div></section><div class="detail-section">Latest review note</div><div class="detail-note">${escapeHtml(item.review_note||"No review note recorded.")}</div>
+  </div><div class="detail-section">Secure supporting documents</div><section class="document-manager" aria-label="Secure supporting documents">${connected ? (canUploadDocumentsForCase(selectedCase) ? '<form id="document-upload-form" class="document-upload-form"><label for="document-file">Upload a supporting document <small>PDF, JPEG or PNG · Maximum 10 MB</small></label><input id="document-file" type="file" accept="application/pdf,image/jpeg,image/png" required><button class="button button-primary" id="document-upload-button" type="submit">Upload document</button></form>' : '<p class="muted">Your account has read-only access to this document area.</p>') : '<p class="muted">Secure document uploads are available in the connected workspace. Demo records do not accept real files.</p>'}<p class="form-message" id="document-action-message" role="status" aria-live="polite"></p><div id="document-list" class="document-list">${connected ? '<div class="empty-state">Loading supporting documents…</div>' : '<div class="empty-state">No live document storage in demo mode.</div>'}</div></section><div class="detail-section">Case activity and progress history</div><div id="case-activity-list" class="timeline"><div class="empty-state">Loading case history…</div></div><div class="detail-section">Latest review note</div><div class="detail-note">${escapeHtml(item.review_note||"No review note recorded.")}</div>
   ${(!connected&&demoStaff)||(connected&&canReview)?`<div class="staff-actions"><select id="detail-status">${["Submitted","Under review","In progress","Waiting for documents","Completed","Declined"].map(s=>`<option ${s===item.status?"selected":""}>${s}</option>`).join("")}</select><input id="detail-note" maxlength="500" placeholder="Record the next action or reason"><button class="button button-primary" id="detail-save">Save update</button></div>`:""}
   <p class="warning-text">This record is workflow evidence only. It is not proof of ownership, registered title, survey approval or government clearance.</p>`;
-  $("#case-dialog").showModal();
-  if(connected) loadCaseDocuments(item.id);
+  const dialog=$("#case-dialog");
+  if(!dialog.open) {
+    if(typeof dialog.showModal==="function") dialog.showModal();
+    else dialog.setAttribute("open","");
+  }
+  if(connected) { loadCaseDocuments(item.id); loadCaseActivity(item.id); }
 }
 
 async function loadConnectedData() {
   const {data:{session}}=await supabase.auth.getSession(); currentUser=session?.user||null;
-  if (!currentUser) { cases=[]; isStaff=false; canReview=false; isPlatformSuperAdmin=false; platformWorkspaces=[]; services=[]; orgId=null; updateChrome(); refreshViews(); syncAuthGate(); return; }
+  if (!currentUser) { cases=[]; isStaff=false; canReview=false; isPlatformSuperAdmin=false; platformWorkspaces=[]; services=[]; orgId=null; workspaceMemberships=[]; notificationRows=[]; updateChrome(); refreshViews(); syncAuthGate(); return; }
   const {data:platformRole,error:platformRoleError}=await supabase.from("platform_admins").select("role").eq("user_id",currentUser.id).eq("is_active",true).maybeSingle();
   if(platformRoleError) console.warn("Platform role lookup:",platformRoleError.message);
   isPlatformSuperAdmin=platformRole?.role==="platform_super_admin";
   const {data:members,error:memberError}=await supabase.from("organization_members").select("organization_id, role").eq("user_id",currentUser.id);
   if(memberError) console.warn("Membership lookup:",memberError.message);
+  workspaceMemberships=members||[];
   isStaff=!!members?.some(m=>["owner","admin","officer","reviewer","auditor"].includes(m.role));
   canReview=!!members?.some(m=>["owner","admin","officer","reviewer"].includes(m.role));
   orgId=members?.[0]?.organization_id||null;
@@ -188,6 +294,7 @@ async function loadConnectedData() {
   const {data:events,error:eventError}=await supabase.from("application_events").select("id, application_id, action, actor_label, created_at, applications(reference_code)").order("created_at",{ascending:false}).limit(100);
   audit=eventError?[]:(events||[]).map(ev=>({id:ev.id,reference_code:ev.applications?.reference_code||"Case",action:ev.action,actor:ev.actor_label||"System",at:ev.created_at}));
   updateChrome();refreshViews();syncAuthGate();
+  await loadNotifications();
   if(isPlatformSuperAdmin) await loadPlatformAdminOverview();
 }
 
@@ -422,13 +529,26 @@ function setAuthMode(mode) {
 function exportCsv(){const rows=[["Reference","Client","Phone","Service","District","Chiefdom","Locality","Status","Priority","Created"],...cases.map(x=>[x.reference_code,x.client_name,x.client_phone,x.service_type,x.district,x.chiefdom,x.locality,x.status,x.priority,x.created_at])];const csv=rows.map(row=>row.map(v=>'"'+String(v??"").replaceAll('"','""')+'"').join(",")).join("\r\n");const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="salone-onestop-service-register.csv";a.click();URL.revokeObjectURL(url);}
 
 function bindEvents(){
-  $$(".nav-btn").forEach(btn=>btn.addEventListener("click",()=>showView(btn.dataset.view)));
-  $$('[data-goto]').forEach(btn=>btn.addEventListener("click",()=>showView(btn.dataset.goto)));
-  document.addEventListener("click",event=>{const target=event.target.closest("[data-case-id]");if(target)openCase(target.dataset.caseId);});
+  $(".nav-btn").forEach(btn=>btn.addEventListener("click",()=>showView(btn.dataset.view)));
+  document.addEventListener("click",event=>{
+    const goto=event.target.closest("[data-goto]");
+    if(goto){showView(goto.dataset.goto);return;}
+    const target=event.target.closest("[data-case-id]");
+    if(target)openCase(target.dataset.caseId);
+  });
   $("#case-dialog").addEventListener("submit",event=>{if(event.target.id==="document-upload-form")handleDocumentUpload(event);});
   $("#case-dialog").addEventListener("click",event=>{const v=event.target.closest("[data-doc-verify]"),r=event.target.closest("[data-doc-reject]");if(v)handleDocumentReview(v.dataset.docVerify,"verified");if(r)handleDocumentReview(r.dataset.docReject,"rejected");});
   $("#case-form").addEventListener("submit",async event=>{event.preventDefault();const button=$("#case-form button[type=submit]");button.disabled=true;setMessage("#form-message","Registering request…");try{const ref=await createCase(event.currentTarget);event.currentTarget.reset();setMessage("#form-message",`Request registered. Reference: ${ref}`);showView("my-cases");}catch(error){setMessage("#form-message",error.message||"Could not register the service request.",true);}finally{button.disabled=false;}});
   $("#case-search").addEventListener("input",renderCaseTable);$("#status-filter").addEventListener("change",renderCaseTable);
+  $("#notifications-mark-all").addEventListener("click",markAllNotificationsRead);
+  $("#notifications-list").addEventListener("click",async event=>{
+    const open=event.target.closest("[data-notification-open]");
+    const read=event.target.closest("[data-notification-read]");
+    try{
+      if(open){const id=open.dataset.notificationOpen,caseId=open.dataset.caseId;await markNotificationRead(id);openCase(caseId);}
+      else if(read) await markNotificationRead(read.dataset.notificationRead);
+    }catch(error){alert(error.message||"Notification action could not be completed.");}
+  });
   $("#platform-role-form").addEventListener("submit",handlePlatformRoleSubmit);
   $("#platform-workspace-select").addEventListener("change",loadPlatformWorkspaceMembers);
   $("#platform-workspaces").addEventListener("click",event=>{
@@ -461,7 +581,8 @@ function bindEvents(){
   $("#demo-role-toggle").addEventListener("click",()=>{demoStaff=!demoStaff;canReview=demoStaff;$("#demo-role-toggle").textContent=demoStaff?"Disable demo officer view":"Enable demo officer view";renderOfficerDesk();});
   $("#officer-content").addEventListener("click",async event=>{const btn=event.target.closest("[data-save-status]");if(!btn)return;const id=btn.dataset.saveStatus;const status=$(`[data-status-id="${CSS.escape(id)}"]`).value;try{await updateCaseStatus(id,status);renderOfficerDesk();}catch(error){alert(error.message);}});
   $("#case-dialog").addEventListener("click",async event=>{if(event.target.id==="detail-save"){try{await updateCaseStatus(selectedCase.id,$("#detail-status").value,$("#detail-note").value.trim());$("#case-dialog").close();}catch(error){alert(error.message);}}});
-  $("#close-case-dialog").addEventListener("click",()=>$("#case-dialog").close());$("#export-csv").addEventListener("click",exportCsv);
+  $("#close-case-dialog").addEventListener("click",()=>{const dialog=$("#case-dialog");if(dialog.close)dialog.close();else dialog.removeAttribute("open");});
+  $("#export-csv").addEventListener("click",exportCsv);
 }
 
 async function init() {
