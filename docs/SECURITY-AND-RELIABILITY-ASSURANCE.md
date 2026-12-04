@@ -53,7 +53,7 @@ Record the test account identifiers, test time, role, expected result, actual re
 ## Open security actions
 
 - **Leaked-password protection:** Supabase Security Advisor reported this control as disabled. Enable it in the project's Auth password-security settings and rerun the advisor. The current integration does not expose an Auth configuration write tool, so this dashboard setting is still a manual action. See the [Supabase password security guide](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection).
-- **MFA:** MFA is not enforced. Add and test enrollment, challenge, recovery and support flows before enforcing AAL2 for privileged roles. Do not enable a database-wide MFA restriction before existing users can enrol and recover their factors. See the [Supabase MFA guide](https://supabase.com/docs/guides/auth/auth-mfa).
+- **MFA rollout:** TOTP enrollment, sign-in challenge and factor management are implemented. A verified TOTP factor activates AAL2 checks for that privileged account in restrictive RLS policies and database write guards, including private Storage object access. Enforcement is per account, not global; accounts that have not enrolled remain usable. Supabase does not issue recovery codes, so each privileged account should verify a second authenticator on another device. Live browser testing and user enrollment remain outstanding. See the [Supabase MFA guide](https://supabase.com/docs/guides/auth/auth-mfa).
 - **Independent review:** Conduct an independent penetration test against the chosen OWASP ASVS baseline before any real public-service data is processed.
 - **Migration-history reconciliation:** The repository contains a supervisor-approval migration, but the connected database migration history did not list that file's version during this review, even though the related database objects are present. The service-department migration version also differs between the repository filename and the database history. Reconcile source migrations and database history before using automated schema push/reset workflows. Do not blindly reapply the missing file.
 - **Role E2E testing:** The SQL invariant query passed, but it does not replace the two-account and role-specific browser tests above.
@@ -85,3 +85,14 @@ A restricted Pilot Acceptance & Testing Centre is now part of the application. I
 The centre defines ten manual scenarios covering applicant isolation, private document access, assignment scope, Officer access, Auditor read-only access, separation of duties, the platform-admin boundary, notification ownership, session lifecycle and workspace isolation. An operator must perform the browser actions using dedicated fictional accounts before recording a result. The interface explicitly says that a result is manually entered and not independently verified.
 
 The database metadata security checks have been expanded to include RLS, table grants and authorization policies for the evidence register. Passing those structural checks does not mean the ten browser scenarios have passed. At initial release, every scenario remains **Not run** until actual test evidence is entered by an authorized tester.
+
+
+## Privileged account MFA rollout
+
+The Security & MFA page supports TOTP authenticator enrollment, QR/manual setup, verification, listing and removal of registered factors. Sign-in checks Supabase Auth assurance levels; when a verified factor is enrolled, the workspace remains hidden until the user completes the authenticator challenge.
+
+Database enforcement is account-specific. Once a privileged account (Platform Super Admin, workspace Owner or Administrator) has a verified TOTP factor, restrictive policies protect all RLS-enabled public application tables and private Storage object metadata. Database write-guard triggers provide additional coverage for writes made through SECURITY DEFINER workflow routines. Accounts without a verified authenticator are not subject to the AAL2 restriction, allowing staged enrollment without locking out administrators.
+
+No authenticator is enrolled automatically by this release. The primary account must enrol and verify a TOTP authenticator, then add and test a second authenticator on another device. Sign-out/sign-in challenge testing and a controlled AAL1 denial test remain outstanding. Supabase-issued recovery codes are not available; see PRIVILEGED-MFA-ROLLOUT.md.
+
+The database policy protects new Storage API access and metadata operations. A signed download URL that was already issued remains usable until that URL expires; keep signed URL lifetimes short and revoke access through the existing case and membership controls.
