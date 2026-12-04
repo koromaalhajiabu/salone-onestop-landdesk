@@ -20,7 +20,9 @@ Salone OneStop is designed as a secure digital coordination platform for land-se
 - Workspace roles: Owner, Administrator, Officer, Reviewer and Auditor.
 - Separate Platform Super Admin for the software maintainer.
 - Platform workspace directory, aggregate membership/case counts, member roster and audited workspace-role assignment.
-- Automated in-app notifications for request submission, case status changes, document uploads and document review decisions.\n- Owner/Administrator-controlled assignment of active cases to verified workspace Officers or Reviewers, with restricted assignment history.\n- Administrative target deadlines, workload reporting, applicant-visible target-date estimates and scheduled in-app reminders for approaching and missed targets (hourly processing).
+- Automated in-app notifications for request submission, case status changes, document uploads and document review decisions.
+- Owner/Administrator-controlled assignment of active cases to verified workspace Officers or Reviewers, with restricted assignment history.
+- Administrative target deadlines, workload reporting, applicant-visible target-date estimates and scheduled in-app reminders for approaching and missed targets (hourly processing).
 - Owner-only backup and recovery readiness page, with the current Free-plan limitations clearly disclosed.
 - Supabase Auth and PostgreSQL with row-level security and least-privilege grants.
 
@@ -75,7 +77,10 @@ Apply the migrations in order in the Supabase SQL Editor:
 3. `supabase/migrations/202612040003_tighten_platform_admin_data_scope.sql`
 4. `supabase/migrations/202612040004_verified_workspace_role_assignment.sql`
 5. `supabase/migrations/202612040005_secure_application_document_management.sql`
-6. `supabase/migrations/20261204153226_user_in_app_notifications.sql`\n7. `supabase/migrations/20261204160104_case_assignment_deadlines_escalations.sql`
+6. `supabase/migrations/20261204153226_user_in_app_notifications.sql`
+7. `supabase/migrations/20261204160104_case_assignment_deadlines_escalations.sql`
+8. `supabase/migrations/20261204160555_assigned_case_access_scope.sql`
+9. `supabase/migrations/20261204160634_server_only_case_assignment_fields.sql`
 
 Configure Supabase Auth Site URL and the exact GitHub Pages URL as an allowed redirect. Use the project's publishable key in `config.js`. Never publish privileged credentials.
 
