@@ -1,4 +1,4 @@
-const CACHE = "salone-onestop-shell-v14-login-submit-guard";
+const CACHE = "salone-onestop-shell-v15-explicit-auth-click";
 const ASSETS = ["./", "./index.html", "./styles.css", "./config.js", "./app.js", "./dashboard.js", "./manifest.webmanifest", "./icon.svg"];
 
 self.addEventListener("install", event => event.waitUntil(
