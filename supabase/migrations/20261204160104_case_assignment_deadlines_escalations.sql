@@ -9,6 +9,16 @@ alter table public.applications
 alter table public.applications drop constraint if exists applications_escalation_level_check;
 alter table public.applications add constraint applications_escalation_level_check check (escalation_level between 0 and 2);
 
+-- Extend the notification type allow-list for assignment and deadline alerts.
+alter table public.user_notifications
+  drop constraint if exists user_notifications_notification_type_check;
+alter table public.user_notifications
+  add constraint user_notifications_notification_type_check
+  check (notification_type = any(array[
+    'case_submitted','case_status_changed','document_uploaded','document_reviewed',
+    'case_assigned','case_timeline_updated','case_deadline_approaching','case_overdue'
+  ]::text[]));
+
 create index if not exists applications_org_due_active_idx on public.applications (organization_id, due_at) where due_at is not null and status not in ('Completed','Declined');
 create index if not exists applications_assignee_active_idx on public.applications (assigned_user_id, due_at) where assigned_user_id is not null and status not in ('Completed','Declined');
 
