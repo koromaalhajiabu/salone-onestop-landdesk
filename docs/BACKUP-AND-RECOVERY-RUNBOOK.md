@@ -1,32 +1,67 @@
 # Salone OneStop — Backup and Recovery Runbook
 
-Status: operating procedure for controlled pilot planning; not evidence of an automated backup service.
+Status: manual operating procedure. It is not an automated backup service or evidence that a restore drill has passed.
+
+## Current service-plan position
+
+The LandDesk project is on the Supabase Free plan. Supabase's current documentation states that Free projects do not receive automatic daily database backups or point-in-time recovery. Free-tier projects should regularly export their data using the Supabase CLI and keep off-site backups. Database backups do not include Storage object contents. See the [Supabase database backup guide](https://supabase.com/docs/guides/platform/backups) and [Free-plan backup FAQ](https://supabase.com/kb/faqs/platform/free-plan-backups).
 
 ## Scope
-The database and private Storage objects are separate backup domains. A database dump does not contain the binary contents of the `land-service-documents` bucket.
+
+The database and the private `land-service-documents` Storage bucket are separate backup domains. A PostgreSQL dump does not contain the binary contents of uploaded documents. A complete recovery plan must protect both, plus the application source and configuration.
 
 ## Before real records are accepted
+
 - Obtain written institutional authorization and name the data controller, records owner and recovery approver.
 - Approve retention, deletion, legal hold, incident response, encryption, backup custody and restoration procedures.
 - Define recovery point objective (RPO) and recovery time objective (RTO) with the institution.
+- Select an institution-approved off-project backup destination. Do not use this public GitHub repository or its Actions artifacts for personal data or land documents.
+- Restrict backup credentials to named custodians and store them in an approved secrets manager.
 
-## Backup procedure
-1. Use the supported Supabase database export/backup method available on the subscribed plan. The current Free plan must not be assumed to include scheduled backups or point-in-time recovery.
-2. Separately export all objects from the private Storage bucket, preserving exact object paths.
-3. Encrypt both exports before transfer to an approved off-project location. Never commit backups, personal data or document files to the public GitHub repository.
-4. Record timestamp, operator, source project, database export size, object count, checksums, destination and verification result.
-5. Restrict restore credentials and backup access to named custodians; keep an access log.
+## Manual database export
+
+Use a trusted computer with the current Supabase CLI, PostgreSQL tools and Docker installed. Obtain the database connection string from the Supabase Dashboard's **Connect** panel. Use a secure environment variable; never paste the database password into chat, source code, a Git commit or a shared screenshot.
+
+Example commands from the current Supabase CLI backup guide:
+
+```bash
+export SUPABASE_DB_URL='postgresql://postgres:<PASSWORD>@db.<PROJECT-REF>.supabase.co:5432/postgres'
+
+supabase db dump --remote="$SUPABASE_DB_URL" -f roles.sql --role-only
+supabase db dump --remote="$SUPABASE_DB_URL" -f schema.sql
+supabase db dump --remote="$SUPABASE_DB_URL" -f data.sql --use-copy --data-only -x "storage.buckets_vectors" -x "storage.vector_indexes"
+```
+
+Replace the placeholder with the private connection string from the Dashboard. Keep the export files in a protected local directory, encrypt them before transfer, and verify that all expected files were created. Do not commit the files.
+
+## Manual Storage object export
+
+- Export all objects in the private `land-service-documents` bucket separately using the Supabase Storage dashboard or an approved S3-compatible client.
+- Preserve each exact object path, including organization, application and uploader folders.
+- Keep a manifest of object path, byte size, MIME type and cryptographic checksum.
+- Encrypt the object archive and transfer it to the approved off-project destination.
+- Confirm that the destination has adequate access controls, retention and recovery guarantees.
+
+A database-only export is incomplete because the actual document binaries are stored separately from their metadata.
 
 ## Recovery rehearsal
-1. Restore the database to an isolated, authorised test project.
-2. Restore Storage objects to a private bucket using the original paths.
-3. Verify document metadata points to existing objects; verify counts and checksums.
-4. Test sign-in, workspace isolation, applicant access, staff review, audit history and signed-link expiry.
-5. Record actual restore duration and data-loss window; compare against approved RTO/RPO.
-6. Obtain sign-off from the institutional data owner before any production recovery.
+
+1. Restore the database to an isolated, authorised test project. Do not overwrite a live project to conduct a rehearsal.
+2. Recreate the private Storage bucket with its MIME and file-size restrictions.
+3. Restore Storage objects using the original object paths.
+4. Verify application-document metadata points to restored objects; compare row counts, object counts and checksums.
+5. Test sign-in, workspace isolation, applicant access, staff review, audit history, notifications and signed-link expiry.
+6. Record actual restore duration and the data-loss window; compare these with the approved RTO/RPO.
+7. Obtain sign-off from the institutional data owner before any production recovery.
+
+## Recovery record
+
+For every export and restore, record: date/time (UTC), operator, project reference, export method, database file names/sizes, object count/total bytes, checksum results, encrypted destination, restore-test result, measured duration and approver.
 
 ## Incident response
+
 Preserve logs and relevant audit records, restrict compromised accounts, rotate exposed credentials, notify the designated institutional authority under the approved incident plan, and document scope, decisions and remediation. Do not silently delete evidence.
 
 ## Limitations
-This runbook is not an automated backup implementation, a disaster-recovery guarantee or a substitute for a Government-approved records-management policy.
+
+This runbook is not an automated backup implementation, a disaster-recovery guarantee or a substitute for a Government-approved records-management policy. The Free-plan limitation is an explicit pre-pilot risk. If automated backups and a defined retention window are required, the institution must approve a paid backup arrangement or an external encrypted backup service and its associated costs.
