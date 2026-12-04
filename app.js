@@ -17,6 +17,7 @@ let cases = [];
 let services = [];
 let orgId = null;
 let authMode = "signin";
+let forceAuthScreen = false;
 let selectedCase = null;
 
 const demoCases = [
@@ -46,6 +47,11 @@ function updateChrome() {
   $("#auth-button").textContent = currentUser ? "Sign out" : "Sign in";
   $("#profile-button").textContent = currentUser ? (currentUser.email || "U").slice(0,2).toUpperCase() : "KL";
   $("#demo-staff-controls").classList.toggle("hidden", connected);
+}
+function syncAuthGate() {
+  const authenticated = Boolean(currentUser) && !forceAuthScreen;
+  $("#auth-gate").hidden = authenticated;
+  $("#app-shell").hidden = !authenticated;
 }
 
 function showView(view) {
@@ -108,7 +114,7 @@ function openCase(id) {
 
 async function loadConnectedData() {
   const {data:{session}}=await supabase.auth.getSession(); currentUser=session?.user||null;
-  if (!currentUser) { cases=[]; isStaff=false; canReview=false; services=[]; orgId=null; updateChrome(); refreshViews(); return; }
+  if (!currentUser) { cases=[]; isStaff=false; canReview=false; services=[]; orgId=null; updateChrome(); refreshViews(); syncAuthGate(); return; }
   const {data:members,error:memberError}=await supabase.from("organization_members").select("organization_id, role").eq("user_id",currentUser.id);
   if(memberError) console.warn("Membership lookup:",memberError.message);
   isStaff=!!members?.some(m=>["owner","admin","officer","reviewer","auditor"].includes(m.role));
@@ -123,7 +129,7 @@ async function loadConnectedData() {
   if(error){console.error(error);cases=[];setMessage("#form-message","Could not load your cases. Check the migration and database policies.",true);} else cases=(data||[]).map(row=>({...row, service_type:row.service_name||row.service_type||"Land service", documents:row.document_checklist||{}}));
   const {data:events,error:eventError}=await supabase.from("application_events").select("id, application_id, action, actor_label, created_at, applications(reference_code)").order("created_at",{ascending:false}).limit(100);
   audit=eventError?[]:(events||[]).map(ev=>({id:ev.id,reference_code:ev.applications?.reference_code||"Case",action:ev.action,actor:ev.actor_label||"System",at:ev.created_at}));
-  updateChrome();refreshViews();
+  updateChrome();refreshViews();syncAuthGate();
 }
 
 async function createCase(form) {
@@ -157,16 +163,104 @@ async function updateCaseStatus(id,status,note="") {
   audit.unshift({id:`audit-${Date.now()}`,reference_code:item.reference_code,action:`Status changed to ${status}${note?`: ${note}`:""}`,actor:"Demo Officer",at:item.updated_at});saveDemo();refreshViews();
 }
 
-async function handleAuthSubmit(event){
-  event.preventDefault();const data=new FormData(event.currentTarget);const email=String(data.get("email")).trim();const password=String(data.get("password"));
-  try{
-    if(authMode==="signup"){
-      const fullName=String(data.get("full_name")||"").trim();const {error}=await supabase.auth.signUp({email,password,options:{data:{full_name:fullName}}});if(error)throw error;setMessage("#auth-message","Account created. Check your email if confirmation is enabled, then sign in.");
-    }else{const {error}=await supabase.auth.signInWithPassword({email,password});if(error)throw error;$("#auth-dialog").close();await loadConnectedData();}
-  }catch(error){setMessage("#auth-message",error.message||"Authentication failed.",true);}
+async function handleAuthSubmit(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const data = new FormData(form);
+  const email = String(data.get("email") || "").trim().toLowerCase();
+  const password = String(data.get("password") || "");
+  const submit = $("#auth-submit");
+  submit.disabled = true;
+  setMessage("#auth-message", "Processing…");
+  try {
+    if (!connected || !supabase) throw new Error("Account access is not configured. Please contact the workspace administrator.");
+    if (authMode === "reset") {
+      if (!email) throw new Error("Enter your account email address first.");
+      const redirectTo = new URL("./", window.location.href).toString();
+      const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
+      if (error) throw error;
+      setMessage("#auth-message", "If an account exists for this address, a password reset link will be sent. Check your inbox and spam folder.");
+      return;
+    }
+    if (authMode === "recovery") {
+      if (password.length < 8) throw new Error("Your new password must contain at least 8 characters.");
+      const { error } = await supabase.auth.updateUser({ password });
+      if (error) throw error;
+      await supabase.auth.signOut();
+      currentUser = null;
+      forceAuthScreen = false;
+      setAuthMode("signin");
+      syncAuthGate();
+      setMessage("#auth-message", "Password updated. Sign in using your new password.");
+      return;
+    }
+    if (!email || !password) throw new Error("Enter both your email address and password.");
+    if (authMode === "signup") {
+      const fullName = String(data.get("full_name") || "").trim();
+      if (!fullName) throw new Error("Enter your full name.");
+      if (password.length < 8) throw new Error("Your password must contain at least 8 characters.");
+      const { data: result, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: { data: { full_name: fullName } }
+      });
+      if (error) throw error;
+      if (result.session) {
+        forceAuthScreen = false;
+        await loadConnectedData();
+      } else {
+        setAuthMode("signin");
+        setMessage("#auth-message", "Account created. Check your email to confirm the address, then sign in.");
+      }
+    } else {
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      forceAuthScreen = false;
+      await loadConnectedData();
+    }
+  } catch (error) {
+    let message = error?.message || "Authentication could not be completed.";
+    if (/invalid login credentials/i.test(message)) {
+      message = "Email or password is incorrect. Check the details, or use Forgot password to reset your password.";
+    }
+    setMessage("#auth-message", message, true);
+  } finally {
+    submit.disabled = false;
+  }
 }
-function setAuthMode(mode){authMode=mode;$("#auth-title").textContent=mode==="signup"?"Create account":"Sign in";$("#auth-submit").textContent=mode==="signup"?"Create account":"Sign in";$("#name-field").classList.toggle("hidden",mode!=="signup");$("#auth-mode-toggle").textContent=mode==="signup"?"I already have an account":"Create a new account";$("#auth-message").textContent="";}
 
+function setAuthMode(mode) {
+  authMode = mode;
+  const isSignup = mode === "signup";
+  const isReset = mode === "reset";
+  const isRecovery = mode === "recovery";
+  $("#auth-title").textContent = isSignup ? "Create your account" : isReset ? "Reset your password" : isRecovery ? "Choose a new password" : "Sign in to your workspace";
+  $("#auth-subtitle").textContent = isSignup
+    ? "Create an account to access your LandDesk workspace."
+    : isReset
+      ? "Enter your account email and we will send a secure reset link."
+      : isRecovery
+        ? "Choose a new password for your LandDesk account."
+        : "Enter your account details to continue to LandDesk.";
+  $("#name-field").classList.toggle("hidden", !isSignup);
+  $("#email-field").classList.toggle("hidden", isRecovery);
+  $("#password-field-label").classList.toggle("hidden", isReset);
+  $("#forgot-password").classList.toggle("hidden", mode !== "signin");
+  $("#auth-switch-prompt").textContent = isSignup ? "Already registered?" : "New to LandDesk?";
+  $("#auth-mode-toggle").textContent = isSignup || isReset || isRecovery ? "Back to sign in" : "Create an account";
+  $("#auth-message").textContent = "";
+  $("#auth-email").required = !isRecovery;
+  $("#auth-password").required = !isReset;
+  $("#auth-password").autocomplete = isSignup || isRecovery ? "new-password" : "current-password";
+  $("#password-label-text").textContent = isRecovery ? "New password" : "Password";
+  $("#auth-password").placeholder = isRecovery ? "Create a new password" : "Enter your password";
+  $("#auth-mode-toggle").classList.toggle("hidden", isRecovery);
+  $("#auth-submit").textContent = isSignup ? "Create account" : isReset ? "Send reset link" : isRecovery ? "Update password" : "Sign in";
+  $("#toggle-password").setAttribute("aria-pressed", "false");
+  $("#toggle-password").setAttribute("aria-label", "Show password");
+  $("#toggle-password").textContent = "Show";
+  $("#auth-password").type = "password";
+}
 function exportCsv(){const rows=[["Reference","Client","Phone","Service","District","Chiefdom","Locality","Status","Priority","Created"],...cases.map(x=>[x.reference_code,x.client_name,x.client_phone,x.service_type,x.district,x.chiefdom,x.locality,x.status,x.priority,x.created_at])];const csv=rows.map(row=>row.map(v=>'"'+String(v??"").replaceAll('"','""')+'"').join(",")).join("\r\n");const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="landdesk-case-register.csv";a.click();URL.revokeObjectURL(url);}
 
 function bindEvents(){
@@ -175,22 +269,55 @@ function bindEvents(){
   document.addEventListener("click",event=>{const target=event.target.closest("[data-case-id]");if(target)openCase(target.dataset.caseId);});
   $("#case-form").addEventListener("submit",async event=>{event.preventDefault();const button=$("#case-form button[type=submit]");button.disabled=true;setMessage("#form-message","Saving case file…");try{const ref=await createCase(event.currentTarget);event.currentTarget.reset();setMessage("#form-message",`Case file created. Reference: ${ref}`);showView("my-cases");}catch(error){setMessage("#form-message",error.message||"Could not create case.",true);}finally{button.disabled=false;}});
   $("#case-search").addEventListener("input",renderCaseTable);$("#status-filter").addEventListener("change",renderCaseTable);
-  $("#auth-button").addEventListener("click",async()=>{if(currentUser){await supabase.auth.signOut();currentUser=null;await loadConnectedData();}else if(connected){setAuthMode("signin");$("#auth-dialog").showModal();}else{alert("This is a local demonstration. To use real accounts, connect your own Supabase project in config.js and run the SQL migration.");}});
-  $("#auth-form").addEventListener("submit",handleAuthSubmit);$("#auth-mode-toggle").addEventListener("click",()=>setAuthMode(authMode==="signin"?"signup":"signin"));
+  $("#auth-button").addEventListener("click", async () => {
+    if (!currentUser || !supabase) return;
+    const { error } = await supabase.auth.signOut();
+    if (error) { alert(error.message); return; }
+    currentUser = null;
+    forceAuthScreen = false;
+    await loadConnectedData();
+    setAuthMode("signin");
+  });
+  $("#auth-form").addEventListener("submit", handleAuthSubmit);
+  $("#auth-mode-toggle").addEventListener("click", () => setAuthMode(authMode === "signin" ? "signup" : "signin"));
+  $("#forgot-password").addEventListener("click", () => setAuthMode("reset"));
+  $("#toggle-password").addEventListener("click", () => {
+    const input = $("#auth-password");
+    const visible = input.type === "password";
+    input.type = visible ? "text" : "password";
+    $("#toggle-password").textContent = visible ? "Hide" : "Show";
+    $("#toggle-password").setAttribute("aria-label", visible ? "Hide password" : "Show password");
+    $("#toggle-password").setAttribute("aria-pressed", String(visible));
+  });
   $("#demo-role-toggle").addEventListener("click",()=>{demoStaff=!demoStaff;canReview=demoStaff;$("#demo-role-toggle").textContent=demoStaff?"Disable demo officer view":"Enable demo officer view";renderOfficerDesk();});
   $("#officer-content").addEventListener("click",async event=>{const btn=event.target.closest("[data-save-status]");if(!btn)return;const id=btn.dataset.saveStatus;const status=$(`[data-status-id="${CSS.escape(id)}"]`).value;try{await updateCaseStatus(id,status);renderOfficerDesk();}catch(error){alert(error.message);}});
   $("#case-dialog").addEventListener("click",async event=>{if(event.target.id==="detail-save"){try{await updateCaseStatus(selectedCase.id,$("#detail-status").value,$("#detail-note").value.trim());$("#case-dialog").close();}catch(error){alert(error.message);}}});
   $("#close-case-dialog").addEventListener("click",()=>$("#case-dialog").close());$("#export-csv").addEventListener("click",exportCsv);
 }
 
-async function init(){
+async function init() {
   bindEvents();
-  if(connected){
+  setAuthMode("signin");
+  if (connected) {
+    supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "PASSWORD_RECOVERY") {
+        currentUser = session?.user || null;
+        forceAuthScreen = true;
+        setAuthMode("recovery");
+        syncAuthGate();
+        return;
+      }
+      if (event === "SIGNED_OUT") forceAuthScreen = false;
+      setTimeout(loadConnectedData, 0);
+    });
     await loadConnectedData();
-    supabase.auth.onAuthStateChange((_event,session)=>{currentUser=session?.user||null;setTimeout(loadConnectedData,0);});
-  }else{
-    cases=readStore(DEMO_KEY,demoCases);if(!localStorage.getItem(DEMO_KEY))saveDemo();updateChrome();refreshViews();
+  } else {
+    updateChrome();
+    syncAuthGate();
+    setMessage("#auth-message", "Account access is not connected. Contact the platform administrator.", true);
   }
-  if("serviceWorker" in navigator && location.protocol.startsWith("http")){navigator.serviceWorker.register("./sw.js").catch(err=>console.warn("Service worker:",err));}
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+    navigator.serviceWorker.register("./sw.js").catch(err => console.warn("Service worker:", err));
+  }
 }
 init().catch(error=>{console.error(error);$("#connection-state").innerHTML="<i style='background:#b93832'></i> Setup issue";});
