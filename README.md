@@ -200,3 +200,14 @@ Staff must first be registered and assigned an Officer or Reviewer workspace rol
 ## Supervisor approval and decisions
 
 Assigned Officers/Reviewers can submit a reasoned recommendation. A different workspace Owner/Administrator must record the supervisor decision; the database prevents self-approval and duplicate decisions. Officers/Reviewers cannot directly set final Completed or Declined statuses. Decision records are retained, applicants receive an in-app notice and can read their own decision record, and authorised staff can print/save a pilot decision letter as PDF from the browser. The letter is explicitly marked as non-official and non-statutory. See [Supervisor Approval and Decisions](docs/SUPERVISOR-APPROVAL-AND-DECISIONS.md).
+
+
+## Government management dashboard
+
+The workspace management dashboard provides service-delivery indicators, district-level reporting, departmental/service-unit reporting, monthly processing trends and executive summaries. It supports reporting-period, district, service and department filters, CSV export and browser print-to-PDF.
+
+Access is limited to workspace Owners, Administrators and Auditors. Dashboard queries are scoped to the selected workspace and follow existing row-level security. Applicant contact details and document contents are not loaded for dashboard reporting.
+
+Departmental reporting depends on institution-approved service-to-department mappings. Owners and Administrators can maintain these mappings from the dashboard; unmapped services remain identified as “Department not assigned”. This is a pilot dashboard, not an official Government-wide reporting source.
+
+Implementation notes: `dashboard.js`, `supabase/migrations/20261204190000_add_service_department_mapping.sql`, and `docs/GOVERNMENT-MANAGEMENT-DASHBOARD.md`.
