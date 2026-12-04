@@ -54,6 +54,31 @@ A database-only export is incomplete because the actual document binaries are st
 6. Record actual restore duration and the data-loss window; compare these with the approved RTO/RPO.
 7. Obtain sign-off from the institutional data owner before any production recovery.
 
+
+## Operating cadence and evidence
+
+While the pilot uses fictional data, take a manual database export at least weekly and before each schema release. Export the private Storage objects separately on the same cadence. Before and after a schema change, record the migration identifiers and verify that the export set is complete. These are operating instructions, not scheduled jobs.
+
+Use an encrypted, institution-approved off-site destination. Keep a separate, access-controlled manifest containing each Storage object's exact path, size, MIME type and SHA-256 checksum. Never place database exports, Storage archives, real applicant information or credentials in this GitHub repository or a public Actions artifact.
+
+At least quarterly, and before the first approved real-data pilot, perform a full restore rehearsal in an isolated local Supabase stack or an institution-approved test project. Restore both the database and Storage objects, then compare row/object counts and checksums and test sign-in, applicant isolation, staff roles, audit history and signed-link expiry. Record the observed RPO/RTO; do not infer them from the export schedule.
+
+### Backup evidence record
+
+| Field | Record |
+|---|---|
+| Export date/time (UTC) | |
+| Operator / approver | |
+| Database export filenames and sizes | |
+| Storage object count / total bytes | |
+| Manifest and checksum result | |
+| Encrypted off-site destination reference | |
+| Restore test date / environment | |
+| Observed restore duration / data-loss window | |
+| Sign-off / unresolved issues | |
+
+Current status for this pilot: manual procedure documented; automated backups are not configured; no end-to-end restore rehearsal has yet been evidenced.
+
 ## Recovery record
 
 For every export and restore, record: date/time (UTC), operator, project reference, export method, database file names/sizes, object count/total bytes, checksum results, encrypted destination, restore-test result, measured duration and approver.
