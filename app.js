@@ -678,7 +678,9 @@ async function handleAuthSubmit(event) {
   const email = String(data.get("email") || "").trim().toLowerCase();
   const password = String(data.get("password") || "");
   const submit = $("#auth-submit");
+  const originalSubmitLabel = submit.textContent;
   submit.disabled = true;
+  submit.textContent = "Signing in…";
   setMessage("#auth-message", "Processing…");
   try {
     if (!connected || !supabase) throw new Error("Account access is not configured. Please contact the workspace administrator.");
@@ -734,6 +736,7 @@ async function handleAuthSubmit(event) {
     setMessage("#auth-message", message, true);
   } finally {
     submit.disabled = false;
+    submit.textContent = originalSubmitLabel;
   }
 }
 
@@ -773,7 +776,14 @@ function setAuthMode(mode) {
 function exportCsv(){const rows=[["Reference","Client","Phone","Service","District","Chiefdom","Locality","Status","Priority","Created"],...cases.map(x=>[x.reference_code,x.client_name,x.client_phone,x.service_type,x.district,x.chiefdom,x.locality,x.status,x.priority,x.created_at])];const csv=rows.map(row=>row.map(v=>'"'+String(v??"").replaceAll('"','""')+'"').join(",")).join("\r\n");const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="salone-onestop-service-register.csv";a.click();URL.revokeObjectURL(url);}
 
 function bindEvents(){
-  managementDashboard.bind();
+  // Bind sign-in first so optional panel setup cannot leave the login form inert.
+  const authForm = $("#auth-form");
+  if (authForm && !authForm.dataset.authHandlerBound) {
+    authForm.addEventListener("submit", handleAuthSubmit);
+    authForm.dataset.authHandlerBound = "true";
+  }
+  try { managementDashboard.bind(); }
+  catch (error) { console.error("Dashboard event setup failed:", error); }
   $$(".nav-btn").forEach(btn=>btn.addEventListener("click",()=>showView(btn.dataset.view)));
   document.addEventListener("click",event=>{
     const goto=event.target.closest("[data-goto]");
@@ -816,7 +826,6 @@ function bindEvents(){
     await loadConnectedData();
     setAuthMode("signin");
   });
-  $("#auth-form").addEventListener("submit", handleAuthSubmit);
   $("#auth-mode-toggle").addEventListener("click", () => setAuthMode(authMode === "signin" ? "signup" : "signin"));
   $("#forgot-password").addEventListener("click", () => setAuthMode("reset"));
   $("#toggle-password").addEventListener("click", () => {
