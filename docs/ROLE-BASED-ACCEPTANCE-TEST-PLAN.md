@@ -6,7 +6,7 @@ Execution status: **Not run** until an authorized tester performs and records ea
 
 ## Safety and preparation
 
-Use dedicated test accounts for each role. Do not use real applicant records, National Identification Numbers, deeds, title records, actual parcel details, passwords, recovery codes or real customer documents. Use non-sensitive dummy PDFs and fictional case details. Keep a separate browser profile or private session for each account so that one user's session is not accidentally reused.
+Use dedicated fictional test accounts for each role. Do not use real applicant records, National Identification Numbers, deeds, title records, actual parcel details, passwords, recovery codes or real customer documents. Use non-sensitive dummy PDFs and fictional case details. Keep a separate browser profile or private session for each account so that one user's session is not accidentally reused.
 
 Before testing, confirm that all accounts are test identities, record which workspace is under test, and ensure the workspace contains no real service records. Do not weaken RLS, grant extra access, or change a user's role just to make a test pass. When testing revocation, refresh the session after membership is removed.
 
