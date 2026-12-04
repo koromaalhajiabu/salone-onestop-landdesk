@@ -61,3 +61,39 @@
 @media(max-width:900px){.auth-gate{grid-template-columns:minmax(0,.9fr) minmax(390px,1.1fr)}.auth-brand-panel{padding:28px}.auth-brand-copy h1{font-size:clamp(38px,5vw,54px)}.auth-benefits{margin-top:30px}}
 @media(max-width:700px){.auth-gate{display:flex;min-height:100vh;min-height:100svh;align-items:stretch;background:#f5f8f6}.auth-brand-panel{display:none}.auth-panel{min-height:100vh;min-height:100svh;justify-content:center;padding:25px 18px 18px}.auth-panel-top{margin-bottom:19px}.auth-mobile-brand{display:flex}.auth-environment{font-size:8px}.auth-card{border-radius:16px;padding:25px 21px;box-shadow:0 14px 38px rgba(20,54,43,.07)}.auth-card-heading{margin-bottom:22px}.auth-panel-footer{font-size:8px}.auth-form input{min-height:46px}}
 @media(max-width:380px){.auth-panel{padding:18px 12px 14px}.auth-card{padding:21px 16px}.auth-panel-footer{flex-direction:column;gap:3px}.auth-panel-footer span:last-child{text-align:left}.auth-environment{font-size:7px}}
+
+
+/* Developer platform administration */
+.platform-owner-strip{display:flex;align-items:center;gap:13px;background:#153f35;color:#fff;border-radius:14px;padding:15px 18px;margin-bottom:15px;box-shadow:0 8px 24px rgba(18,59,53,.09)}
+.platform-owner-icon{height:42px;width:42px;border-radius:12px;background:#e4b84f;color:#153f35;display:grid;place-items:center;font-weight:950;flex-shrink:0}
+.platform-owner-strip>div:nth-child(2){min-width:0;display:grid;gap:2px}
+.platform-owner-label{font-size:8px;letter-spacing:.16em;font-weight:900;color:#edd18b}
+.platform-owner-strip strong{font-size:13px;overflow-wrap:anywhere}
+.platform-owner-strip small{font-size:10px;color:#cbdcd3}
+.platform-secure-status{margin-left:auto;display:inline-flex;align-items:center;gap:6px;border:1px solid #ffffff35;border-radius:99px;padding:6px 9px;font-size:9px;font-weight:800;color:#d9eee1;white-space:nowrap}
+.platform-secure-status i{height:7px;width:7px;background:#71d79b;border-radius:50%}
+.platform-stats .stat-card strong{font-size:25px}
+.platform-live-state{color:#1d7650!important;font-size:18px!important}
+.platform-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(300px,.8fr);gap:15px;margin-top:15px}
+.platform-wide{grid-column:1/-1}
+.platform-table{min-width:620px}
+.platform-table td{font-size:10px;vertical-align:middle}
+.platform-table td strong{font-size:11px}
+.platform-table td small{font-size:9px}
+.platform-role-form label{display:block;font-size:10px;font-weight:800;color:#42564d;margin:0 0 12px}
+.platform-role-form input,.platform-role-form select{display:block;width:100%;min-height:41px;margin-top:6px;border:1px solid #d1ddd5;border-radius:8px;background:#fff;padding:9px 11px;color:#1c3229;font-size:11px}
+.platform-role-form input:focus,.platform-role-form select:focus{outline:3px solid #e4b84f44;border-color:#a98a3d}
+.platform-role-form button{width:100%;min-height:41px}
+.platform-role-form .form-message{min-height:28px;margin:10px 0 0;overflow-wrap:anywhere}
+.platform-permission-note{border-top:1px solid var(--line);padding-top:12px;color:#76857d;font-size:9px;line-height:1.6}
+.platform-audit-list{display:grid;gap:0}
+.platform-audit-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;padding:11px 0;border-bottom:1px solid #edf1ee}
+.platform-audit-item:last-child{border-bottom:0}
+.platform-audit-item strong,.platform-audit-item small{display:block}
+.platform-audit-item strong{font-size:10px;color:#24483a;text-transform:capitalize}
+.platform-audit-item small{font-size:9px;color:#7c8982;margin-top:3px;overflow-wrap:anywhere}
+.platform-audit-item time{grid-column:1/-1;font-size:8px;color:#89958f}
+.platform-audit-change{align-self:center;font-size:9px;font-weight:850;color:#356650;white-space:nowrap}
+.platform-notice{margin:15px 0 10px}
+@media(max-width:900px){.platform-grid{grid-template-columns:1fr}.platform-wide{grid-column:auto}}
+@media(max-width:700px){.platform-owner-strip{align-items:flex-start;padding:13px}.platform-owner-strip small{font-size:9px}.platform-secure-status{font-size:0;padding:7px}.platform-secure-status i{height:8px;width:8px}.platform-stats .stat-card strong{font-size:22px}.platform-audit-item{grid-template-columns:minmax(0,1fr) auto}}
