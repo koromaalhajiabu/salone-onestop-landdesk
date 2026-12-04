@@ -1200,6 +1200,13 @@ function bindEvents(){
   $("#pilot-test-workspace").addEventListener("change",event=>{pilotAcceptanceOrganizationId=event.currentTarget.value;loadPilotAcceptanceResults();});
   $("#pilot-test-scenarios").addEventListener("click",event=>{const button=event.target.closest("[data-pilot-test-key]");if(button)openPilotAcceptanceDialog(button.dataset.pilotTestKey);});
   $("#pilot-test-form").addEventListener("submit",submitPilotAcceptanceResult);
+  $("#mfa-login-form").addEventListener("submit",submitLoginMfa);
+  $("#mfa-login-resend").addEventListener("click",async()=>{try{await startLoginMfaChallenge();}catch(error){setMessage("#mfa-login-message",error.message,true);}});
+  $("#mfa-login-factor").addEventListener("change",async event=>{loginMfaFactorId=event.currentTarget.value;try{await startLoginMfaChallenge();}catch(error){setMessage("#mfa-login-message",error.message,true);}});
+  $("#mfa-start-enroll").addEventListener("click",startMfaEnrollment);
+  $("#mfa-enroll-form").addEventListener("submit",submitMfaEnrollment);
+  $("#mfa-cancel-enroll").addEventListener("click",()=>{$("#mfa-enrollment-panel").classList.add("hidden");mfaEnrollment=null;$("#mfa-qr-code").removeAttribute("src");$("#mfa-manual-secret").textContent="";});
+  $("#mfa-factors-list").addEventListener("click",event=>{const button=event.target.closest("[data-mfa-remove]");if(button)removeMfaFactor(button.dataset.mfaRemove);});
   $("#close-pilot-test-dialog").addEventListener("click",closePilotAcceptanceDialog);
   $("#cancel-pilot-test").addEventListener("click",closePilotAcceptanceDialog);
   $("#notifications-mark-all").addEventListener("click",markAllNotificationsRead);
