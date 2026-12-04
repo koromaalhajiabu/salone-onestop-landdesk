@@ -10,6 +10,7 @@
     message.style.color = error ? "#a93832" : "#1d5b4f";
   };
   async function signIn(event) {
+    if (button && button.textContent.trim() !== "Sign in") return;
     if (event) {
       event.preventDefault();
       event.stopImmediatePropagation();
