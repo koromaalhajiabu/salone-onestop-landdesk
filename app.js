@@ -162,7 +162,7 @@ function renderNotifications() {
     host.innerHTML='<div class="empty-state">Notifications are available after signing in to the connected workspace.</div>';
     return;
   }
-  host.innerHTML=notificationRows.length?notificationRows.map(item=>`<article class="notification-item ${item.read_at?"":"unread"}"><div class="notification-copy"><strong>${escapeHtml(item.title)}</strong><p>${escapeHtml(item.message)}</p><small>${formatDate(item.created_at)}</small></div><div class="notification-actions">${item.application_id?`<button class="button button-primary" type="button" data-notification-open="${escapeHtml(item.id)}" data-case-id="${escapeHtml(item.application_id)}">Open case</button>`:""}${!item.read_at?`<button class="button button-outline" type="button" data-notification-read="${escapeHtml(item.id)}">Mark read</button>`:""}</div></article>`).join(""):'<div class="empty-state">You have no notifications.</div>';
+  host.innerHTML=notificationRows.length?notificationRows.map(item=>`<article class="notification-item ${item.read_at?"":"unread"}"><div class="notification-copy"><strong>${escapeHtml(item.title)}</strong><p>${escapeHtml(item.message)}</p><small>${formatDate(item.created_at)}</small></div><div class="notification-actions">${item.application_id?`<button class="button button-primary" type="button" data-notification-open="${escapeHtml(item.id)}" data-notification-case="${escapeHtml(item.application_id)}">Open case</button>`:""}${!item.read_at?`<button class="button button-outline" type="button" data-notification-read="${escapeHtml(item.id)}">Mark read</button>`:""}</div></article>`).join(""):'<div class="empty-state">You have no notifications.</div>';
 }
 async function loadNotifications() {
   if(!connected||!currentUser||!supabase) { notificationRows=[];renderNotifications();return; }
@@ -545,7 +545,7 @@ function bindEvents(){
     const open=event.target.closest("[data-notification-open]");
     const read=event.target.closest("[data-notification-read]");
     try{
-      if(open){const id=open.dataset.notificationOpen,caseId=open.dataset.caseId;await markNotificationRead(id);openCase(caseId);}
+      if(open){const id=open.dataset.notificationOpen,caseId=open.dataset.notificationCase;await markNotificationRead(id);openCase(caseId);}
       else if(read) await markNotificationRead(read.dataset.notificationRead);
     }catch(error){alert(error.message||"Notification action could not be completed.");}
   });
