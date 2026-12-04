@@ -644,7 +644,26 @@ async function updateCaseStatus(id,status,note="") {
 async function handleAuthSubmit(event) {
   event.preventDefault();
   const form = event.currentTarget;
-  if (!form.reportValidity()) return;
+  if (!form.reportValidity()) {
+    const emailInput = $("#auth-email");
+    const passwordInput = $("#auth-password");
+    if (emailInput && !emailInput.value.trim()) {
+      setMessage("#auth-message", "Enter the email address registered to your account.", true);
+      emailInput.focus();
+    } else if (emailInput && !emailInput.validity.valid) {
+      setMessage("#auth-message", "Use your full registered email address, for example name@example.com. Account names are not accepted here.", true);
+      emailInput.focus();
+    } else if (passwordInput && !passwordInput.value) {
+      setMessage("#auth-message", "Enter your account password.", true);
+      passwordInput.focus();
+    } else if (passwordInput && !passwordInput.validity.valid) {
+      setMessage("#auth-message", "Check the password length and try again.", true);
+      passwordInput.focus();
+    } else {
+      setMessage("#auth-message", "Check the highlighted account details and try again.", true);
+    }
+    return;
+  }
   const data = new FormData(form);
   const email = String(data.get("email") || "").trim().toLowerCase();
   const password = String(data.get("password") || "");
