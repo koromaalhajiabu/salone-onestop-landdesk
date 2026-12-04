@@ -1,3 +1,4 @@
+import { createManagementDashboard } from "./dashboard.js";
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const cfg = window.SALONE_CONFIG || {};
@@ -25,6 +26,7 @@ let assignmentHistory = [];
 let authMode = "signin";
 let forceAuthScreen = false;
 let selectedCase = null;
+const managementDashboard = createManagementDashboard({getSupabase:()=>supabase,getUser:()=>currentUser,getOrgId:()=>orgId,getServices:()=>services,canManage:()=>canManageWorkspaceOperations(),hasRole:(roles)=>hasWorkspaceRole(orgId,roles),isPlatformAdmin:()=>isPlatformSuperAdmin});
 
 const demoCases = [
   {id:"demo-1",reference_code:"LD-2026-00421",client_name:"Mariama Conteh",client_phone:"+232 76 000 101",service_type:"Survey and boundary coordination",priority:"Normal",district:"Western Area Urban",chiefdom:"Western Area",locality:"Wilberforce",parcel_reference:"DEMO-PARCEL-018",details:"Client requests coordination of an existing survey file and confirmation of the next administrative steps. Fictional training record.",documents:{identity:false,plan:true,deed:false,receipt:true},status:"Under review",created_at:"2026-12-02T09:30:00Z",updated_at:"2026-12-03T11:15:00Z",review_note:"Check whether the survey plan reference is legible before routing."},
@@ -70,6 +72,7 @@ function updateChrome() {
   $("#platform-admin-nav").classList.toggle("hidden", !isPlatformSuperAdmin);
   $("#backup-recovery-nav").classList.toggle("hidden", !canManageWorkspaceOperations());
   $("#case-assignments-nav").classList.toggle("hidden", !canManageWorkspaceOperations());
+  $("#management-dashboard-nav").classList.toggle("hidden", !managementDashboard.canAccess());
 }
 function syncAuthGate() {
   const authenticated = Boolean(currentUser) && !forceAuthScreen;
@@ -84,9 +87,10 @@ function showView(view) {
   if (view === "platform-admin" && !isPlatformSuperAdmin) { showView("overview"); return; }
   if (view === "backup-recovery" && !canManageWorkspaceOperations()) { showView("overview"); return; }
   if (view === "case-assignments" && !canManageWorkspaceOperations()) { showView("overview"); return; }
-  const label = ({overview:"Overview","new-case":"Register request","my-cases":"Service requests","documents":"Document centre","notifications":"Notifications","backup-recovery":"Backup & recovery","case-assignments":"Case assignments","officer-desk":"Officer review",audit:"Audit trail","platform-admin":"Platform administration"})[view] || "Overview";
+  if (view === "management-dashboard" && !managementDashboard.canAccess()) { showView("overview"); return; }
+  const label = ({"management-dashboard":"Government management dashboard",overview:"Overview","new-case":"Register request","my-cases":"Service requests","documents":"Document centre","notifications":"Notifications","backup-recovery":"Backup & recovery","case-assignments":"Case assignments","officer-desk":"Officer review",audit:"Audit trail","platform-admin":"Platform administration"})[view] || "Overview";
   $("#crumb-label").textContent=label;
-  $("#page-title").textContent=({overview:"Land services operations","new-case":"Register a service request","my-cases":"Service request register","documents":"Secure supporting documents","notifications":"Your notifications","backup-recovery":"Backup & recovery readiness","case-assignments":"Assignment and deadline control","approval-queue":"Approval & decisions","officer-desk":"Officer review desk",audit:"Accountability and audit trail"})[view] || label;
+  $("#page-title").textContent=({overview:"Land services operations","new-case":"Register a service request","my-cases":"Service request register","documents":"Secure supporting documents","notifications":"Your notifications","backup-recovery":"Backup & recovery readiness","case-assignments":"Assignment and deadline control","management-dashboard":"Government management dashboard","approval-queue":"Approval & decisions","officer-desk":"Officer review desk",audit:"Accountability and audit trail"})[view] || label;
   if (view === "my-cases") renderCaseTable();
   if (view === "documents") loadDocumentCentre();
   if (view === "notifications") loadNotifications();
@@ -94,6 +98,7 @@ function showView(view) {
   if (view === "audit") renderAudit();
   if (view === "backup-recovery") renderBackupReadiness();
   if (view === "case-assignments") loadCaseAssignments();
+  if (view === "management-dashboard") managementDashboard.load();
   if (view === "approval-queue") loadApprovalQueue();
   if (view === "platform-admin") loadPlatformWorkspaceMembers();
   window.scrollTo({top:0,behavior:"smooth"});
@@ -739,6 +744,7 @@ function setAuthMode(mode) {
 function exportCsv(){const rows=[["Reference","Client","Phone","Service","District","Chiefdom","Locality","Status","Priority","Created"],...cases.map(x=>[x.reference_code,x.client_name,x.client_phone,x.service_type,x.district,x.chiefdom,x.locality,x.status,x.priority,x.created_at])];const csv=rows.map(row=>row.map(v=>'"'+String(v??"").replaceAll('"','""')+'"').join(",")).join("\r\n");const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="salone-onestop-service-register.csv";a.click();URL.revokeObjectURL(url);}
 
 function bindEvents(){
+  managementDashboard.bind();
   $$(".nav-btn").forEach(btn=>btn.addEventListener("click",()=>showView(btn.dataset.view)));
   document.addEventListener("click",event=>{
     const goto=event.target.closest("[data-goto]");
