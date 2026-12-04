@@ -53,7 +53,15 @@
   if (form) form.addEventListener("submit", signIn, true);
   window.addEventListener("error", event => {
     if (event.filename && /app\.js|dashboard\.js/.test(event.filename)) {
-      show("The workspace interface encountered a loading error. The independent sign-in control is still available; reload after signing in.", true);
+      const file = event.filename.split("/").pop() || "workspace script";
+      const location = event.lineno ? " (line " + event.lineno + (event.colno ? ", column " + event.colno : "") + ")" : "";
+      const detail = event.message || "Unknown JavaScript error";
+      show("Workspace error: " + detail + " — " + file + location + ". The sign-in service remains separate.", true);
     }
+  });
+  window.addEventListener("unhandledrejection", event => {
+    const reason = event.reason;
+    const detail = reason && reason.message ? reason.message : String(reason || "Unknown asynchronous error");
+    show("Workspace loading error: " + detail + ". The sign-in service remains separate.", true);
   });
 })();
