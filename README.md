@@ -33,7 +33,7 @@ The demo is not a multi-user database. Browser data may be cleared with browser 
 Use a separate Supabase project for LandDesk. Do not reuse the SLFA databases or another product's database. The SQL migration creates the pilot organization and starter service catalogue.
 
 1. Create a Supabase project for LandDesk.
-2. In **SQL Editor**, run `supabase/migrations/202612040001_landdesk_core.sql`, then run `supabase/migrations/202612040002_platform_super_admin.sql` and `supabase/migrations/202612040003_tighten_platform_admin_data_scope.sql`.
+2. In **SQL Editor**, run `supabase/migrations/202612040001_landdesk_core.sql`, then run `supabase/migrations/202612040002_platform_super_admin.sql`, `supabase/migrations/202612040003_tighten_platform_admin_data_scope.sql` and `supabase/migrations/202612040004_verified_workspace_role_assignment.sql`.
 3. In **Project Settings → API**, copy the project URL and the **publishable key**. Do not copy a service-role/secret key into the browser.
 4. Edit `config.js` and replace `YOUR_SUPABASE_PROJECT_URL` and `YOUR_SUPABASE_PUBLISHABLE_KEY`.
 5. Check **Project Settings → API → Data API**. If the `public` schema is not exposed to the Data API, enable it deliberately. The RLS policies and SQL grants in the migration still apply; exposure and row access are separate controls.
