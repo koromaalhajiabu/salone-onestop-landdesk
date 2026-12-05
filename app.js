@@ -858,11 +858,12 @@ async function handlePlatformInviteSubmit(event) {
   const button=$("#platform-invite-submit");button.disabled=true;setMessage("#platform-invite-message","Creating secure invitation…");
   $("#platform-invite-link-wrap").classList.add("hidden");
   try{
-    const {data,error}=await supabase.rpc("platform_create_workspace_invitation",{p_organization_id:orgId,p_email:email,p_role:role});
+    const {data,error}=await supabase.functions.invoke("send-workspace-invitation",{body:{organization_id:orgId,email,role}});
     if(error)throw error;
-    const link=new URL("./",window.location.href);link.searchParams.set("invite",data.token);
-    $("#platform-invite-link").value=link.toString();$("#platform-invite-link-wrap").classList.remove("hidden");
-    setMessage("#platform-invite-message","Invitation created for "+data.email+". It expires in 7 days. Share the link privately with that recipient.");
+    $("#platform-invite-link").value=data.invitation_url;$("#platform-invite-link-wrap").classList.remove("hidden");
+    setMessage("#platform-invite-message",data.email_sent
+      ? "Invitation email submitted to "+data.email+". It expires in 7 days. The recipient must use the invited email address."
+      : "Invitation created for "+data.email+", but email delivery was not confirmed. "+data.email_delivery_note);
     $("#platform-invite-email").value="";
     await loadPlatformWorkspaceInvitations(orgId);
     await loadPlatformAdminOverview();
