@@ -381,11 +381,23 @@ export function createProjectOperations(context) {
       status:"planning"
     };
     if (!payload.project_code || !payload.name || !payload.proponent) throw new Error("Project code, project name and proponent are required.");
-    const {data:created,error} = await supabase().from("projects").insert(payload).select("id").single();
+    const {data:createdId,error} = await supabase().rpc("create_project",{
+      p_organization_id:payload.organization_id,
+      p_project_code:payload.project_code,
+      p_name:payload.name,
+      p_sector:payload.sector,
+      p_proponent:payload.proponent,
+      p_implementation_unit:payload.implementation_unit,
+      p_description:payload.description,
+      p_districts:payload.districts,
+      p_communities:payload.communities,
+      p_start_date:payload.start_date,
+      p_end_date:payload.end_date
+    });
     if (error) throw error;
     form.reset();
     $("#project-create-form").hidden = true;
-    await load(created.id);
+    await load(createdId);
     message("Project registered. Your account has been added as its Project Manager.");
   }
 
