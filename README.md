@@ -26,6 +26,8 @@ Sierra Leone's National Development-Induced Resettlement Act, 2023 provides a re
 The first project-specific release has been added to the repository and the dedicated Supabase database.
 
 - Project register: project code, name, sector, proponent, implementation unit, districts, communities, dates and lifecycle status.
+- Project-site register: site code/type, district, chiefdom, community, general location description and approved external site/map references. It stores no cadastral geometry or precise coordinates.
+- Affected-asset reference register: project-generated asset reference, asset/impact category, administrative locality, external survey/valuation/land-record references and evidence follow-up status. It does not store owner identity, asset value or compensation amount.
 - Project-scoped team membership with Project Manager, Resettlement Lead, Social Safeguards Officer, Community Liaison, Document Controller and read-only Auditor roles.
 - Project work-item register with workstream, priority, assignee, internal due date, external reference and status.
 - Consultation/disclosure event register with date, community, language, topic, summary, aggregate participant count and follow-up indicator.
@@ -43,14 +45,14 @@ The project operations area is now the primary workspace. The old generic land-s
 
 These are explicitly **not** delivered in this release:
 - A detailed affected-person or household census/identity register.
-- A structured affected-asset inventory, valuation workflow or cadastral/parcel geometry.
+- A comprehensive affected-asset/impact census, official survey/valuation workflow or cadastral/parcel geometry.
 - Automated legal compensation entitlement calculations or payment initiation/reconciliation.
 - An authoritative grievance case-management mechanism; LandDesk only intends to store approved referral references in a later phase.
 - Official land-title, registration, survey, planning or building-permit decisions.
-- Project-site GIS mapping and offline field capture with conflict-safe synchronisation.
+- Project-site GIS mapping, boundary geometry and offline field capture with conflict-safe synchronisation.
 - Approved integrations with MoPED, the Ministry of Lands, NLC, OARG, SLLAP, NCRA or payment providers.
 
-The affected-asset, land-access and compensation items currently exist as **workstream categories for tracking project actions only**. They are not a legal asset registry, valuation, entitlement decision or proof of payment.
+The affected-asset module stores **project-generated reference records and links to external survey/valuation documents only**. It is not a legal asset registry, cadastral record, official valuation, entitlement decision or proof of payment. No person or household identity data or financial amount fields are included.
 
 Use fictional/synthetic project information during the prototype stage. Do not upload real names, NINs, household details, bank details, asset valuations, compensation records, complaint narratives or confidential land documents until the organisation approves the lawful purpose, data controller, access model, hosting, retention, security and safeguarding arrangements.
 
