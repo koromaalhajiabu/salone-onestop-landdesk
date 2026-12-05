@@ -1,0 +1,91 @@
+# LandDesk security hardening and pilot acceptance record
+
+**Updated:** 5 December 2026  
+**Environment:** Supabase project `pytfjomehpdmryetxtlo`; GitHub Pages demonstration environment  
+**Status:** Initial database hardening applied; production acceptance remains incomplete.
+
+## 1. Changes applied
+
+### MFA-status RPC hardening
+
+The exposed `public.landdesk_mfa_status()` function was changed from `SECURITY DEFINER` to `SECURITY INVOKER`. It retains an explicit authenticated-user check, an empty search path, and calls the existing narrowly scoped private helper functions to calculate the signed-in user's privilege and verified-TOTP status.
+
+Execution is revoked from `PUBLIC` and `anon`, and granted to `authenticated` only.
+
+The function was tested in a transaction while assuming the `authenticated` database role and setting the test Owner user's JWT subject. It returned the expected shape:
+- `is_privileged: true`
+- `has_verified_totp: false`
+- `database_enforcement: false`
+
+The transaction was rolled back. No project or user data was changed by this verification.
+
+The database catalog confirms:
+- `SECURITY DEFINER = false`
+- `anon` cannot execute the RPC
+- `authenticated` can execute the RPC
+
+The Supabase security scan no longer reports the exposed SECURITY DEFINER function.
+
+## 2. Remaining security warning
+
+### Leaked-password protection
+
+Supabase's current documentation states that leaked-password protection is available on the Pro plan and above. This LandDesk project is currently operated on the Free plan, so this setting cannot be enabled through the current project tier. Do not claim it is enabled.
+
+Before production, the project owner must either:
+1. Upgrade the Supabase project to a plan that supports leaked-password protection and enable it in Authentication settings; or
+2. Obtain formal security approval for an alternative password screening control, documenting the residual risk.
+
+Official guidance: https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection
+
+## 3. MFA account action required
+
+The tested privileged Owner account is recognised as privileged but has no verified TOTP factor at the time of the database test. Consequently, the RPC correctly reported `database_enforcement: false`.
+
+Before production:
+- The Owner must enrol and verify an authenticator-app TOTP factor.
+- Every privileged Owner/Admin and platform administrator must complete MFA enrolment.
+- Test both permitted and denied privileged operations after enrolment.
+- Retain recovery procedures that do not weaken MFA enforcement.
+
+Do not treat the MFA test as passed until a verified factor is present and access tests confirm the intended enforcement.
+
+## 4. Role acceptance testing
+
+The application currently includes 18 manual acceptance scenarios. The connected organisation currently has one membership (Owner); no separate project-role accounts were available during this work.
+
+Therefore the following remain **NOT TESTED** with distinct authenticated accounts:
+- Project Manager
+- Resettlement Lead
+- Social Safeguards Officer
+- Community Liaison
+- Document Controller
+- Project Auditor
+- Cross-project isolation between separate project memberships
+
+Use separate accounts and synthetic projects only. Record observed evidence in the in-app Pilot Acceptance & Testing Centre. Never mark a scenario passed based solely on UI visibility or automated static checks.
+
+## 5. Backup and recovery acceptance
+
+The demonstration environment is not yet production-approved. Before production, the organisation must select a supported backup and retention arrangement, document recovery-point and recovery-time objectives, and conduct a restore test into a separate non-production environment.
+
+A backup that has not been restored and verified is not an accepted recovery control. Do not use live confidential records in recovery drills unless specifically authorised.
+
+## 6. Production gate checklist
+
+- [x] Exposed MFA-status RPC no longer runs as SECURITY DEFINER.
+- [x] Anonymous execution of MFA-status RPC denied.
+- [x] Authenticated execution of MFA-status RPC verified.
+- [x] Supabase security scan no longer reports the exposed SECURITY DEFINER RPC.
+- [ ] Leaked-password protection enabled (requires eligible plan).
+- [ ] Privileged Owner/Admin TOTP enrolment verified.
+- [ ] Distinct project-role account tests completed.
+- [ ] Cross-project and private Storage access tests completed.
+- [ ] Backup restore test completed.
+- [ ] Independent security assessment completed.
+- [ ] Government data classification, retention, hosting and incident-response approvals obtained.
+- [ ] Institutional sponsor and controlled pilot approval obtained.
+
+## 7. Scope boundary
+
+This record documents technical work on the LandDesk demonstration project. It is not a penetration-test certificate, statutory approval, government acceptance, or production-readiness certification.
