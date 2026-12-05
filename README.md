@@ -38,7 +38,7 @@ The current application includes:
 - Work items with workstream, priority, assignee, due date, external reference and status.
 - Consultation/disclosure event records with date, community, language, topic, group-level summary, aggregate participant count and follow-up.
 - RAP/LRP commitments with milestones, responsible party, due dates, status and external approval/evidence references.
-- Private project evidence for PDF/JPEG/PNG files up to 10 MB, with expiring signed access links.
+- Private project evidence for PDF/JPEG/PNG files up to 10 MB, with expiring signed access links. Client roles cannot delete evidence metadata or Storage objects; corrections should be recorded as a superseding upload.
 - Trigger-generated project activity history.
 - Project Assurance Dashboard: open and overdue work, outstanding commitments, overdue commitments, consultation follow-ups, asset evidence follow-ups, external referrals and evidence counts.
 - Internal Project Readiness Review: deterministic checks for project profile, team coverage, action accountability, site references, asset follow-up, consultation follow-up, RAP/LRP accountability, completed-commitment evidence and activity history.
@@ -90,6 +90,7 @@ The LandDesk Supabase project is separate from the SLFA applications. Do not con
    - 20261205081028_fix_project_member_activity_record_reference.sql
    - 20261205081801_project_sites_and_affected_asset_references.sql
    - 20261205085136_restrict_project_team_membership_to_workspace_admins.sql
+   - 20261205085358_make_project_evidence_immutable_to_client_roles.sql
 5. Test only with fictional/synthetic records until all pilot and production gates are approved.
 6. Test with separate role accounts before any controlled pilot.
 
