@@ -1,3 +1,19 @@
+export const PROJECT_ROLE_PERMISSIONS = Object.freeze([
+  { role: "project_manager", label: "Project Manager", capabilities: ["work", "sites", "assets", "consultations", "commitments", "evidence"], limits: "No project team administration in the current interface." },
+  { role: "resettlement_lead", label: "Resettlement Lead", capabilities: ["work", "sites", "assets", "consultations", "commitments", "evidence"], limits: "Cannot manage project membership." },
+  { role: "social_safeguards", label: "Social Safeguards Officer", capabilities: ["work", "sites", "assets", "consultations", "commitments", "evidence"], limits: "Cannot manage project membership." },
+  { role: "community_liaison", label: "Community Liaison", capabilities: ["work", "assets", "consultations", "evidence"], limits: "Cannot update sites or RAP/LRP commitments; cannot manage membership." },
+  { role: "document_controller", label: "Document Controller", capabilities: ["evidence"], limits: "Evidence access only; no operational record writes." },
+  { role: "auditor", label: "Auditor — read-only", capabilities: [], limits: "Can read permitted records and activity history; cannot write or upload." },
+  { role: "workspace_admin", label: "Organisation Owner / Administrator", capabilities: ["all"], limits: "Workspace operations only; no statutory land decision authority." }
+]);
+
+export function projectRoleHasCapability(role, capability, workspaceAdmin = false) {
+  if (workspaceAdmin || role === "workspace_admin") return true;
+  const entry = PROJECT_ROLE_PERMISSIONS.find(item => item.role === role);
+  return Boolean(entry && (entry.capabilities.includes("all") || entry.capabilities.includes(capability)));
+}
+
 const CLOSED_STATUSES = new Set(["Completed", "Cancelled"]);
 const PENDING_ASSET_STATUSES = new Set(["identified", "evidence_requested", "follow_up_required"]);
 
