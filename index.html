@@ -132,7 +132,7 @@
         </div>
       </header>
 
-      <div class="institutional-ribbon"><span class="institutional-ribbon-mark">SL</span><div><strong>PROJECT LAND ACCESS OPERATIONS PROTOTYPE</strong><small>For project implementation workflows · No statutory land registry, valuation or grievance system replacement</small></div><span class="institutional-ribbon-status">PROTOTYPE</span></div>
+      <div class="institutional-ribbon"><span class="institutional-ribbon-mark">SL</span><div><strong>PROJECT LAND ACCESS OPERATIONS PROTOTYPE</strong><small>Use synthetic data only · Project-specific records and privacy controls are still being built</small></div><span class="institutional-ribbon-status">PROTOTYPE</span></div>
       <div class="notice warning" id="demo-notice"><b>DEMONSTRATION:</b> Sample records are fictional. The project-specific data model is not complete. Do not enter real affected-person names or contacts, household or asset details, compensation records, identity data or grievance content. Use synthetic references only.</div>
 
       <section class="view active" id="view-overview">
@@ -216,25 +216,25 @@
       </section>
 
       <section class="view" id="view-my-cases">
-        <div class="page-heading row-between"><div><span class="eyebrow">CASE REGISTER</span><h2>Project work register</h2><p>Search and review the project work items available to your authorised workspace.</p></div><button class="button button-primary" data-goto="new-case">＋ New work item</button></div>
-        <div class="panel"><div class="filters"><input id="case-search" placeholder="Search reference, client, location…"><select id="status-filter"><option value="">All statuses</option><option>Submitted</option><option>Under review</option><option>In progress</option><option>Waiting for documents</option><option>Completed</option><option>Declined</option></select></div><div class="table-wrap"><table><thead><tr><th>Reference</th><th>Client / location</th><th>Service</th><th>Status</th><th>Updated</th><th></th></tr></thead><tbody id="case-table"></tbody></table></div></div>
+        <div class="page-heading row-between"><div><span class="eyebrow">PROJECT WORK REGISTER</span><h2>Project work register</h2><p>Search and review the project work items available to your authorised workspace.</p></div><button class="button button-primary" data-goto="new-case">＋ New work item</button></div>
+        <div class="panel"><div class="filters"><input id="case-search" placeholder="Search reference, client, location…"><select id="status-filter"><option value="">All statuses</option><option>Submitted</option><option>Under review</option><option>In progress</option><option>Waiting for documents</option><option>Completed</option><option>Declined</option></select></div><div class="table-wrap"><table><thead><tr><th>Reference</th><th>Project contact / location</th><th>Workstream</th><th>Status</th><th>Updated</th><th></th></tr></thead><tbody id="case-table"></tbody></table></div></div>
       </section>
 
       <section class="view" id="view-officer-desk">
-        <div class="page-heading"><div><span class="eyebrow">STAFF WORKSPACE</span><h2>Project review desk</h2><p>Assess incoming requests, record administrative actions and maintain a complete review history.</p></div></div>
+        <div class="page-heading"><div><span class="eyebrow">STAFF WORKSPACE</span><h2>Project review desk</h2><p>Review assigned project actions, record internal recommendations and maintain an evidence-backed work history.</p></div></div>
         <div class="notice warning">Access to connected records is controlled by authenticated workspace roles and database policies. Demonstration controls are not valid for official decision-making.</div>
         <div class="demo-controls panel" id="demo-staff-controls"><div><b>Demo staff preview</b><small>Switch only changes the local demo interface.</small></div><button class="button button-outline" id="demo-role-toggle">Enable demo officer view</button></div>
-        <div id="officer-content" class="panel"><div class="empty-state">Sign in with an authorized staff account to view assigned cases. In demo mode, enable the demo officer view above.</div></div>
+        <div id="officer-content" class="panel"><div class="empty-state">Sign in with an authorised project-team account to view assigned work items. In demo mode, enable the demo officer view above.</div></div>
       </section>
 
       <section class="view" id="view-approval-queue">
         <div class="page-heading"><div><span class="eyebrow">REVIEW & ACCOUNTABILITY</span><h2>Approval and decision management</h2><p>Review staff recommendations, record separate supervisor decisions and retrieve decision letters.</p></div></div>
-        <div class="notice warning">This is a pilot workflow. Decisions and letters are administrative demonstrations only; they are not statutory land decisions, title instruments or official Government correspondence.</div>
+        <div class="notice warning">This is a pilot workflow. Recorded decisions are internal project-management records only; they are not statutory land decisions, valuation approvals or Government determinations.</div>
         <div id="approval-queue-content"><div class="empty-state">Loading recommendations and decisions…</div></div>
       </section>
 
       <section class="view" id="view-case-assignments">
-        <div class="page-heading"><div><span class="eyebrow">WORK ALLOCATION & SERVICE TARGETS</span><h2>Case assignment and deadline control</h2><p>Assign active cases to verified Officers or Reviewers, set administrative target dates, review workload and monitor overdue work.</p></div></div>
+        <div class="page-heading"><div><span class="eyebrow">WORK ALLOCATION & SERVICE TARGETS</span><h2>Work assignment and deadline control</h2><p>Assign active project work items to verified Officers or Reviewers, set internal target dates, review workload and monitor overdue actions.</p></div></div>
         <div class="notice warning">Target dates are internal planning estimates, not statutory deadlines or guarantees of title, ownership or a final decision. Escalations generate in-app notifications only; outbound email and SMS are not configured.</div>
         <div id="assignments-list"><div class="empty-state">Loading assignment controls…</div></div>
       </section>
@@ -245,13 +245,13 @@
       </section>
 
       <section class="view" id="view-documents">
-        <div class="page-heading"><div><span class="eyebrow">PRIVATE CASE FILES</span><h2>Secure document centre</h2><p>Open a service request to upload, view or review its supporting documents. Files remain private to the applicant and authorised workspace staff.</p></div><button class="button button-primary" type="button" data-goto="new-case">＋ New work item</button></div>
+        <div class="page-heading"><div><span class="eyebrow">PROJECT EVIDENCE FILES</span><h2>Secure document centre</h2><p>Open a project work item to upload, view or review supporting evidence. Files remain private to the submitting account and authorised workspace staff.</p></div><button class="button button-primary" type="button" data-goto="new-case">＋ New work item</button></div>
         <div class="notice info">Accepted files: PDF, JPEG and PNG. Maximum size: 10 MB per file. Use fictional test documents only until institutional approval and data-handling rules are in place.</div>
-        <div id="document-centre-list" class="document-centre-list"><div class="empty-state">Loading cases…</div></div>
+        <div id="document-centre-list" class="document-centre-list"><div class="empty-state">Loading project work items…</div></div>
       </section>
 
       <section class="view" id="view-notifications">
-        <div class="page-heading row-between"><div><span class="eyebrow">CASE UPDATES</span><h2>Your notifications</h2><p>Automatic in-app alerts for new requests, status changes and supporting-document reviews.</p></div><button class="button button-outline" id="notifications-mark-all" type="button">Mark all read</button></div>
+        <div class="page-heading row-between"><div><span class="eyebrow">WORK ITEM UPDATES</span><h2>Your notifications</h2><p>Automatic in-app alerts for new project work items, assignments, status changes and evidence reviews.</p></div><button class="button button-outline" id="notifications-mark-all" type="button">Mark all read</button></div>
         <div class="notice warning">In-app notifications are enabled. Email alerts are not active yet; they require a verified sending domain and a configured email-provider secret.</div>
         <div id="notifications-list" class="notification-list"><div class="empty-state">Sign in to view notifications.</div></div>
       </section>
