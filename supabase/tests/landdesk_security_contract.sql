@@ -126,6 +126,28 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'Project evidence Storage read/upload policies are missing';
   END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+    WHERE n.nspname='public' AND c.relname='workspace_invitations' AND c.relrowsecurity
+  ) THEN
+    RAISE EXCEPTION 'Workspace invitation table is missing or RLS is disabled';
+  END IF;
+  IF has_table_privilege('anon','public.workspace_invitations','SELECT')
+     OR has_table_privilege('authenticated','public.workspace_invitations','SELECT') THEN
+    RAISE EXCEPTION 'Workspace invitation table is directly readable';
+  END IF;
+  IF has_function_privilege('anon','public.accept_workspace_invitation(text)','EXECUTE')
+     OR has_function_privilege('anon','public.platform_create_workspace_invitation(uuid,text,text)','EXECUTE')
+     OR has_function_privilege('anon','public.platform_revoke_workspace_invitation(uuid)','EXECUTE') THEN
+    RAISE EXCEPTION 'Anonymous role can execute an invitation management RPC';
+  END IF;
+  IF NOT has_function_privilege('authenticated','public.accept_workspace_invitation(text)','EXECUTE')
+     OR NOT has_function_privilege('authenticated','public.platform_create_workspace_invitation(uuid,text,text)','EXECUTE')
+     OR NOT has_function_privilege('authenticated','public.platform_list_workspace_invitations(uuid)','EXECUTE')
+     OR NOT has_function_privilege('authenticated','public.platform_revoke_workspace_invitation(uuid)','EXECUTE') THEN
+    RAISE EXCEPTION 'Authenticated invitation RPC grants are incomplete';
+  END IF;
 END;
 $$;
 
