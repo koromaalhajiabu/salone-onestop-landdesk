@@ -535,6 +535,31 @@ export function createProjectOperations(context) {
       escapeHtml(item.status) + '</td><td>' + escapeHtml(item.responsibleParty || "Not recorded") + '</td><td>' +
       escapeHtml(dateLabel(item.dueDate)) + '</td></tr>'
     ).join("");
+    const siteRows = report.records.sites.map(item =>
+      '<tr><td>' + escapeHtml(item.siteCode) + '</td><td>' + escapeHtml(item.name) + '</td><td>' +
+      escapeHtml(item.siteType) + '</td><td>' + escapeHtml([item.district, item.chiefdom, item.community].filter(Boolean).join(" · ")) +
+      '</td><td>' + escapeHtml(item.status) + '</td><td>' + escapeHtml(item.externalSiteReference || item.externalMapReference) + '</td></tr>'
+    ).join("");
+    const assetRows = report.records.assetReferences.map(item =>
+      '<tr><td>' + escapeHtml(item.assetReference) + '</td><td>' + escapeHtml(item.assetCategory) + '</td><td>' +
+      escapeHtml(item.impactType) + '</td><td>' + escapeHtml(item.evidenceStatus) + '</td><td>' +
+      escapeHtml([item.district, item.community].filter(Boolean).join(" · ")) + '</td><td>' +
+      escapeHtml([item.externalSurveyReference, item.externalValuationReference, item.externalLandRecordReference].filter(Boolean).join(" | ")) + '</td></tr>'
+    ).join("");
+    const consultationRows = report.records.consultations.map(item =>
+      '<tr><td>' + escapeHtml(dateLabel(item.eventDate)) + '</td><td>' + escapeHtml(item.eventType) + '</td><td>' +
+      escapeHtml(item.topic) + '</td><td>' + escapeHtml(item.community) + '</td><td>' + item.participantsTotal +
+      '</td><td>' + escapeHtml(item.followUpRequired ? "Follow-up required" : "Recorded") + '</td></tr>'
+    ).join("");
+    const evidenceRows = report.records.evidence.map(item =>
+      '<tr><td>' + escapeHtml(item.fileName) + '</td><td>' + escapeHtml(item.category) + '</td><td>' +
+      escapeHtml(item.parentType) + '</td><td>' + escapeHtml((Number(item.fileSize) / 1024).toFixed(0) + " KB") + '</td><td>' +
+      escapeHtml(dateLabel(item.createdAt)) + '</td></tr>'
+    ).join("");
+    const activityRows = report.records.activity.slice(0, 25).map(item =>
+      '<tr><td>' + escapeHtml(dateLabel(item.createdAt)) + '</td><td>' + escapeHtml(item.recordType) + '</td><td>' +
+      escapeHtml(item.action) + '</td><td>' + escapeHtml(item.summary) + '</td></tr>'
+    ).join("");
     const title = escapeHtml(report.project.projectCode + " · " + report.project.name);
     const content = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LandDesk assurance report</title>' +
       '<style>body{font:13px Arial,sans-serif;color:#1c3129;margin:28px}h1,h2{color:#174b3d}h1{font-size:22px}h2{font-size:15px;margin:24px 0 8px}.muted{color:#617269}table{width:100%;border-collapse:collapse;margin:8px 0 18px}th,td{text-align:left;vertical-align:top;padding:8px;border:1px solid #d8e1dc;font-size:11px}th{background:#eef3ef}.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.kpis div{border:1px solid #d8e1dc;padding:10px}.kpis b{display:block;font-size:18px;color:#174b3d}.notice{border:1px solid #cfaa5b;padding:10px;margin:16px 0;line-height:1.5}.small{font-size:10px}@media print{body{margin:12mm}button{display:none}.kpis{grid-template-columns:repeat(4,1fr)}}@media(max-width:700px){.kpis{grid-template-columns:repeat(2,1fr)}}@page{size:A4;margin:12mm}</style></head><body>' +
@@ -543,7 +568,11 @@ export function createProjectOperations(context) {
       '<h2>Internal readiness outcome: ' + escapeHtml(report.readiness.outcome) + '</h2>' +
       '<table><thead><tr><th>Control area</th><th>Check</th><th>Status</th><th>Finding</th></tr></thead><tbody>' + readinessRows + '</tbody></table>' +
       '<h2>Work items</h2><table><thead><tr><th>Reference</th><th>Action</th><th>Status</th><th>Assigned account</th><th>Due</th></tr></thead><tbody>' + (workRows || '<tr><td colspan="5">No work items recorded.</td></tr>') + '</tbody></table>' +
-      '<h2>RAP / LRP commitments</h2><table><thead><tr><th>Reference</th><th>Commitment</th><th>Status</th><th>Responsible party</th><th>Due</th></tr></thead><tbody>' + (commitmentRows || '<tr><td colspan="5">No commitments recorded.</td></tr>') + '</tbody></table>' +
+      '<h2>Project sites</h2><table><thead><tr><th>Site code</th><th>Name</th><th>Type</th><th>Administrative locality</th><th>Status</th><th>External map/site ref</th></tr></thead><tbody>' + (siteRows || '<tr><td colspan="6">No site references recorded.</td></tr>') + '</tbody></table>' +
+      '<h2>Affected-asset references</h2><table><thead><tr><th>Reference</th><th>Category</th><th>Impact</th><th>Evidence status</th><th>Locality</th><th>External references</th></tr></thead><tbody>' + (assetRows || '<tr><td colspan="6">No asset references recorded.</td></tr>') + '</tbody></table>' +
+      '<h2>Consultation and disclosure events</h2><table><thead><tr><th>Date</th><th>Event</th><th>Topic</th><th>Community</th><th>Aggregate participants</th><th>Follow-up</th></tr></thead><tbody>' + (consultationRows || '<tr><td colspan="6">No consultation events recorded.</td></tr>') + '</tbody></table>' +
+      '<h2>Evidence register</h2><table><thead><tr><th>File</th><th>Category</th><th>Parent</th><th>Size</th><th>Recorded</th></tr></thead><tbody>' + (evidenceRows || '<tr><td colspan="5">No evidence files recorded.</td></tr>') + '</tbody></table>' +
+      '<h2>Recent activity (up to 25 entries)</h2><table><thead><tr><th>Date</th><th>Record</th><th>Action</th><th>Summary</th></tr></thead><tbody>' + (activityRows || '<tr><td colspan="4">No activity entries recorded.</td></tr>') + '</tbody></table>' +
       '<div class="notice"><b>Scope:</b> ' + escapeHtml(report.disclaimer) + '</div><p class="small muted">Generated from project records visible to the signed-in user. This report is a snapshot and may exclude records beyond the current activity-history retrieval limit. Confirm underlying records in the authorised project workspace before relying on this report.</p>' +
       '<script>window.addEventListener("load",function(){window.focus();window.print();});<\/script></body></html>';
     printWindow.document.open();
