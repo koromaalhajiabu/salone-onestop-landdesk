@@ -1,118 +1,105 @@
-# LandDesk — Project Land Access and Resettlement Operations
+# LandDesk — Land Access, Resettlement and Project Delivery Assurance
 
 **Developer:** Koroma Leone Tech  
 **Product:** LandDesk (within the Salone OneStop product initiative)  
-**Product direction:** Project land-access and development-induced resettlement operations  
-**Current status:** Repositioned prototype for discovery and institutional evaluation. Not approved, commissioned, endorsed or operated by the Government of Sierra Leone.
+**Selected product lane:** Project-level land-access and development-induced resettlement assurance  
+**Current status:** Working project-operations prototype; institutional discovery, role testing and production assurance remain outstanding. Not approved, commissioned, endorsed or operated by the Government of Sierra Leone.
 
 ## What LandDesk is
 
-LandDesk is being developed as a project-operations workspace for organisations implementing development projects that require land access, impact management or resettlement activities. It is intended to help project teams organise assigned actions, affected-person references, supporting evidence, consultation follow-ups, Resettlement Action Plan (RAP) and Livelihood Restoration Plan (LRP) commitments, compensation progress references and project reporting.
+LandDesk is a project-level workspace for coordinating land-access and development-induced resettlement activities. It connects project sites and impact references with assigned actions, consultation follow-ups, RAP/LRP commitments, evidence and external-authority references.
 
-The product is deliberately **not** a national land registry, cadastral mapping platform, legal title system or replacement for the Ministry of Lands' online services, the National Land Commission (NLC), OARG, SLLAP or statutory grievance mechanisms.
+Its intended value is to make project commitments traceable: who is responsible, what is due, what evidence exists, what is overdue and which external institution holds the next statutory action.
 
-See [Product Direction and Non-Duplication Decision](docs/PRODUCT-DIRECTION-AND-NON-DUPLICATION.md) for the research and product boundary. The [Project Operations Data Model](docs/PROJECT-OPERATIONS-DATA-MODEL.md) distinguishes implemented project records from later privacy-sensitive modules.
+LandDesk is **not** a national land registry, title service, cadastral/GIS authority, Ministry-wide ERP, public land-service portal, payment gateway or statutory grievance mechanism.
 
-For the broader Ministry target, see the [Ministry-Grade Reference Architecture](docs/MINISTRY-GRADE-REFERENCE-ARCHITECTURE.md). It maps workflows across Surveys and Lands, Country Planning, Housing, GIS and Remote Sensing, Policy/Planning/Project Development, Administration and cross-cutting functions. This is a proposed roadmap, not a claim that those modules are already implemented. The recommended approach is to integrate with official Ministry/NLC systems rather than duplicate statutory registries or decisions.
+## Why this is the selected product lane
 
-## Why the product direction changed
+Sierra Leone already has Ministry land-service application links, an NLC Digital Land Portal/LMIS initiative, the SLLAP Land Information System and land-tenure registration programme, OARG land-registration processes and project-specific grievance channels. Public pages do not establish that every advertised or planned workflow is fully live, so institutional discovery must confirm the actual systems of record and operational state.
 
-The Ministry of Lands publicly advertises online land-service applications, document submission, payments and status tracking. The NLC has a Digital Land Portal/LMIS under development. The Sierra Leone Land Administration Project includes an integrated land information system and land-rights recording/registration. The Government's FY2027 Budget Speech states an intention to operationalise the national digital land registry and LMIS in 2027.
+Building another public application portal, title register, cadastral map or grievance system would risk duplication. LandDesk therefore focuses on a different operational layer: coordinating the delivery and evidence of project-level land-access and resettlement commitments.
 
-Building another general-purpose national land portal or title register would overlap with those initiatives. LandDesk is therefore being narrowed to project-level land access and resettlement execution: organising work and evidence after a development project is planned, while leaving statutory records and decisions with the responsible authorities.
-
-Sierra Leone's National Development-Induced Resettlement Act, 2023 provides a relevant legal framework. MoPED launched work on implementing regulations in September 2026; final rules and institution-approved processes must be reviewed before LandDesk encodes them or claims compliance.
+See:
+- [Product Direction and Non-Duplication Decision](docs/PRODUCT-DIRECTION-AND-NON-DUPLICATION.md)
+- [Institutional Acceptance and Pilot Plan](docs/INSTITUTIONAL-ACCEPTANCE-AND-PILOT-PLAN.md)
+- [Systems Landscape and Non-Duplication Map](docs/MINISTRY-GRADE-REFERENCE-ARCHITECTURE.md)
+- [Project Operations Data Model](docs/PROJECT-OPERATIONS-DATA-MODEL.md)
 
 ## Implemented project-operations foundation
 
-The first project-specific release has been added to the repository and the dedicated Supabase database.
+The current application includes:
+- Project register: project code, name, sector, proponent, implementation unit, districts, communities, dates and status.
+- Project-site references: site code/type, administrative locality, general location and external site/map references; no cadastral geometry or precise coordinate layer.
+- Affected-asset references: project-generated reference, category, impact type, locality, external survey/valuation/land-record references and evidence status; no owner identity, asset value or compensation amount.
+- Project-scoped team membership: Project Manager, Resettlement Lead, Social Safeguards Officer, Community Liaison, Document Controller and read-only Auditor.
+- Work items with workstream, priority, assignee, due date, external reference and status.
+- Consultation/disclosure event records with date, community, language, topic, group-level summary, aggregate participant count and follow-up.
+- RAP/LRP commitments with milestones, responsible party, due dates, status and external approval/evidence references.
+- Private project evidence for PDF/JPEG/PNG files up to 10 MB, with expiring signed access links.
+- Trigger-generated project activity history.
+- Row-level security and project-scoped role checks on the project-operations tables and private evidence bucket.
+- Responsive project workspace on GitHub Pages PWA.
 
-- Project register: project code, name, sector, proponent, implementation unit, districts, communities, dates and lifecycle status.
-- Project-site register: site code/type, district, chiefdom, community, general location description and approved external site/map references. It stores no cadastral geometry or precise coordinates.
-- Affected-asset reference register: project-generated asset reference, asset/impact category, administrative locality, external survey/valuation/land-record references and evidence follow-up status. It does not store owner identity, asset value or compensation amount.
-- Project-scoped team membership with Project Manager, Resettlement Lead, Social Safeguards Officer, Community Liaison, Document Controller and read-only Auditor roles.
-- Project work-item register with workstream, priority, assignee, internal due date, external reference and status.
-- Consultation/disclosure event register with date, community, language, topic, summary, aggregate participant count and follow-up indicator.
-- Resettlement Action Plan (RAP) and Livelihood Restoration Plan (LRP) commitment register with milestones, responsible party, internal due date, status and external approval/evidence references.
-- Private project evidence upload for PDF, JPEG and PNG files up to 10 MB, with short-lived signed access links.
-- Project activity history written by database triggers.
-- Row-level security and project-scoped role checks on the new tables and private Storage bucket.
-- Responsive project workspace on the GitHub Pages PWA.
+## Not implemented / not approved
 
-Project creation is available to organisation Owners/Administrators through an owner-guarded database function. The creator is automatically added to the project as Project Manager. Other project team members must already be members of the organisation.
+The current release does not provide:
+- a detailed affected-person or household identity/census register;
+- official asset inventory, survey, valuation or cadastral mapping;
+- legal compensation-entitlement calculation or payment initiation/reconciliation;
+- a statutory or project grievance case-management system;
+- official land-title, survey, planning, building-permit or state-land decisions;
+- approved integration with the Ministry, NLC, OARG, SLLAP, MoPED, NCRA or payment providers;
+- offline data-entry and conflict-safe synchronisation;
+- Ministry-wide records, HR, finance, procurement or directorate ERP modules;
+- project-readiness gates and validated inter-agency hand-off workflows.
 
-The project operations area is now the primary workspace. The old generic land-service case screens are retained in the codebase for historical compatibility but are no longer part of the main navigation.
+Do not upload real affected-person identity, household, NIN, bank, valuation, compensation, complaint narrative or confidential land information until the responsible organisation approves the lawful purpose, data controller, access model, hosting, retention, security and safeguarding arrangements.
 
-## Important: what is not implemented yet
+## Current product decision
 
-These are explicitly **not** delivered in this release:
-- A detailed affected-person or household census/identity register.
-- A comprehensive affected-asset/impact census, official survey/valuation workflow or cadastral/parcel geometry.
-- Automated legal compensation entitlement calculations or payment initiation/reconciliation.
-- An authoritative grievance case-management mechanism; LandDesk only intends to store approved referral references in a later phase.
-- Official land-title, registration, survey, planning or building-permit decisions.
-- Project-site GIS mapping, boundary geometry and offline field capture with conflict-safe synchronisation.
-- Approved integrations with MoPED, the Ministry of Lands, NLC, OARG, SLLAP, NCRA or payment providers.
-
-The affected-asset module stores **project-generated reference records and links to external survey/valuation documents only**. It is not a legal asset registry, cadastral record, official valuation, entitlement decision or proof of payment. No person or household identity data or financial amount fields are included.
-
-Use fictional/synthetic project information during the prototype stage. Do not upload real names, NINs, household details, bank details, asset valuations, compensation records, complaint narratives or confidential land documents until the organisation approves the lawful purpose, data controller, access model, hosting, retention, security and safeguarding arrangements.
-
-## What LandDesk will not do
-
-LandDesk will not issue or validate land titles, determine ownership or boundaries, register legal rights, conduct official valuations, calculate statutory entitlements, approve resettlement plans, make statutory decisions, take government fees or replace existing official grievance channels. Those responsibilities remain with competent institutions and authorised professionals.
-
-The product must not claim Government endorsement, legal compliance, interoperability or certification without written evidence.
-
-## Intended customers
-
-Potential customers to validate include mining and industrial project proponents, infrastructure and energy projects, agricultural investment projects, public project implementation units, development partners and contractors responsible for land access and resettlement commitments.
-
-Potential institutional partners include MoPED and its responsible resettlement directorate, the Ministry of Lands, the NLC, local councils and project-specific authorities. No partnership or procurement is implied.
-
-Potential commercial model: project- or organisation-based subscription, plus paid configuration, onboarding, approved data migration and support. This must be validated with actual buyers. LandDesk will not charge citizens for statutory land rights or process official fees through an unapproved channel.
+Build only the project-level assurance workflow validated by a real project sponsor. Do not expand into existing Ministry, NLC, OARG or SLLAP functions. The first proposed pilot is Project Land-Access and Resettlement Commitment Assurance on one willing development project, with synthetic data first and a signed pilot scope before real data use.
 
 ## Architecture
 
 - **Frontend:** static HTML, CSS and JavaScript PWA.
-- **Hosting:** GitHub Pages.
+- **Prototype hosting:** GitHub Pages.
 - **Identity and data:** dedicated Supabase project for LandDesk.
 - **Database:** PostgreSQL with row-level security.
 - **Client credentials:** publishable key only. Never expose service-role keys, secret API keys or database passwords in browser code.
-- **Offline behavior:** application shell caching only. Database workflows still require a network connection; offline field capture and conflict-safe synchronisation are not implemented.
+- **Offline behaviour:** application-shell caching only. Database-backed authentication and project workflows require a network connection.
+- **Production:** requires a government/project-approved hosting, data-governance, security, support and disaster-recovery decision. The current GitHub Pages/Supabase free-plan prototype is not approved for confidential production records.
 
 The LandDesk Supabase project is separate from the SLFA applications. Do not connect SLFA databases to this product.
 
 ## Setup
 
-1. Enable GitHub Pages from branch main and the repository root.
+1. Enable GitHub Pages from branch main and repository root.
 2. Configure Supabase Auth with the exact GitHub Pages site URL and redirect URL.
 3. Keep only the Supabase publishable key in config.js.
-4. Apply the migrations under supabase/migrations in filename order. The project-operations schema is added by:
-   - `20261205080400_project_operations_foundation.sql`
-   - `20261205080923_enforce_project_creator_identity.sql`
-   - `20261205080933_align_project_insert_policy_with_creator_trigger.sql`
-   - `20261205081010_add_owner_guarded_project_creation_rpc.sql`
-   - `20261205081028_fix_project_member_activity_record_reference.sql`
-   - `20261205081801_project_sites_and_affected_asset_references.sql`
-5. Test with fictional records and separate test accounts.
-6. Do not use real project-affected-person records until the release gates in the product-direction document have been met.
+4. Apply migrations under supabase/migrations in filename order. The project-operations schema is added by:
+   - 20261205080400_project_operations_foundation.sql
+   - 20261205080923_enforce_project_creator_identity.sql
+   - 20261205080933_align_project_insert_policy_with_creator_trigger.sql
+   - 20261205081010_add_owner_guarded_project_creation_rpc.sql
+   - 20261205081028_fix_project_member_activity_record_reference.sql
+   - 20261205081801_project_sites_and_affected_asset_references.sql
+5. Test only with fictional/synthetic records until all pilot and production gates are approved.
+6. Test with separate role accounts before any controlled pilot.
 
-## Government/project deployment readiness
+## Government and project deployment readiness
 
-Before any production pilot, the project organisation must approve its service owner, data controller, lawful processing purpose, data fields, access model, retention schedule, hosting, incident response, backups, official referrals, staff training and support.
+A production pilot requires written approval of the service owner, data controller, lawful purpose, data fields, access model, records retention, hosting, incident response, backups, official referrals, training, support and procurement route.
 
-See:
-- [Product Direction and Non-Duplication Decision](docs/PRODUCT-DIRECTION-AND-NON-DUPLICATION.md)
-- [Government Deployment Readiness](docs/GOVERNMENT-DEPLOYMENT-READINESS.md)
-- [Security and Pilot Checklist](docs/SECURITY-AND-PILOT-CHECKLIST.md)
-- [Backup and Recovery Runbook](docs/BACKUP-AND-RECOVERY-RUNBOOK.md)
+See [Institutional Acceptance and Pilot Plan](docs/INSTITUTIONAL-ACCEPTANCE-AND-PILOT-PLAN.md) for the discovery workshop, pilot boundaries, acceptance tests and benefit measurements.
 
-## Research anchors
+## Official research anchors
 
-- [Ministry of Lands online services](https://app.molhcp.gov.sl/)
+- [Ministry of Lands online services](https://molhcp.gov.sl/apply-for-services-online/)
 - [National Land Commission Digital Land Portal](https://www.nlc.gov.sl/digital-portal)
-- [National Land Commission services](https://www.nlc.gov.sl/services)
+- [Sierra Leone Land Administration Project](https://sllap.molhcp.gov.sl/)
 - [National Development-Induced Resettlement Act, 2023](https://sierralii.gov.sl/akn/sl/act/2023/20/eng@2023-06-08)
-- [Sierra Leone News Agency: MoPED begins work on resettlement regulations](https://www.slena.gov.sl/post/moped-kicks-off-development-of-regulations-for-national-development-induced-resettlement)
-- [Government FY2027 Budget Speech, November 2026](https://mof.gov.sl/wp-content/uploads/2026/11/Budget-Speech-November-2026.pdf)
+- [MoPED resettlement regulations initiative](https://www.slena.gov.sl/post/moped-kicks-off-development-of-regulations-for-national-development-induced-resettlement)
+- [National Public Procurement Authority — legislation](https://nppa.gov.sl/acts-and-regulations/)
+- [Data Protection and Right to Access Information Bill — second reading report](https://moice.gov.sl/data-protection-and-right-to-access-information-bill-passes-second-reading-in-parliament/)
+
+LandDesk is a Koroma Leone Tech prototype and proposal. It must not be presented as an official Government of Sierra Leone service or as legally certified.
