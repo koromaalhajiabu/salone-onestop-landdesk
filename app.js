@@ -126,9 +126,9 @@ function showView(view) {
   if (view === "backup-recovery" && !canManageWorkspaceOperations()) { showView("overview"); return; }
   if (view === "case-assignments" && !canManageWorkspaceOperations()) { showView("overview"); return; }
   if (view === "project-operations" && !isStaff) { showView("overview"); return; }
-  const label = ({"security-mfa":"Security & MFA","project-operations":"Projects & resettlement",overview:"Overview","new-case":"Register work item","my-cases":"Project work items","documents":"Document centre","notifications":"Notifications","backup-recovery":"Backup & recovery","pilot-acceptance":"Pilot acceptance & testing","case-assignments":"Work assignments","officer-desk":"Project review",audit:"Audit trail","platform-admin":"Platform administration"})[view] || "Overview";
+  const label = ({"security-mfa":"Security & MFA","project-operations":"Project assurance",overview:"Overview","new-case":"Register work item","my-cases":"Project work items","documents":"Document centre","notifications":"Notifications","backup-recovery":"Backup & recovery","pilot-acceptance":"Pilot acceptance & testing","case-assignments":"Work assignments","officer-desk":"Project review",audit:"Audit trail","platform-admin":"Platform administration"})[view] || "Overview";
   $("#crumb-label").textContent=label;
-  $("#page-title").textContent=({overview:"Project land-access operations","new-case":"Register a project work item","my-cases":"Project work register","documents":"Secure supporting documents","notifications":"Your notifications","backup-recovery":"Backup & recovery readiness","case-assignments":"Assignment and deadline control","management-dashboard":"Project operations dashboard","project-operations":"Projects and resettlement operations","approval-queue":"Approval & decisions","officer-desk":"Project review desk","pilot-acceptance":"Pilot acceptance and testing centre","security-mfa":"Account security and MFA",audit:"Accountability and audit trail"})[view] || label;
+  $("#page-title").textContent=({overview:"Project delivery assurance","new-case":"Register a project work item","my-cases":"Project work register","documents":"Secure supporting documents","notifications":"Your notifications","backup-recovery":"Backup & recovery readiness","case-assignments":"Assignment and deadline control","management-dashboard":"Project operations dashboard","project-operations":"Project assurance workspace","approval-queue":"Approval & decisions","officer-desk":"Project review desk","pilot-acceptance":"Pilot acceptance and testing centre","security-mfa":"Account security and MFA",audit:"Accountability and audit trail"})[view] || label;
   if (view === "my-cases") renderCaseTable();
   if (view === "documents") loadDocumentCentre();
   if (view === "notifications") loadNotifications();
@@ -986,7 +986,7 @@ function setAuthMode(mode) {
   const isRecovery = mode === "recovery";
   $("#auth-title").textContent = isSignup ? "Create your account" : isReset ? "Reset your password" : isRecovery ? "Choose a new password" : "Sign in to LandDesk";
   $("#auth-subtitle").textContent = isSignup
-    ? "Create an account to access the LandDesk project operations workspace."
+    ? "Create an account to access the LandDesk project assurance workspace."
     : isReset
       ? "Enter your account email and we will send a secure reset link."
       : isRecovery
