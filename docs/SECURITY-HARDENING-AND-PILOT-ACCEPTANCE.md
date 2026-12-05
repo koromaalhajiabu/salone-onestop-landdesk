@@ -112,7 +112,7 @@ A further database hardening migration was applied:
 
 Reason: the application has no authenticated evidence-deletion workflow, and the table has no authenticated DELETE policy. The explicit revoke provides an additional least-privilege boundary instead of relying only on RLS denial.
 
-Migration: 20261205174500_landdesk_evidence_metadata_append_only.sql
+Migration: 20261205190341_landdesk_evidence_metadata_append_only.sql
 
 A read-only database contract test was added at supabase/tests/landdesk_security_contract.sql and executed against the connected project. It returned PASS for:
 - RLS enabled on all nine project-operation tables.
