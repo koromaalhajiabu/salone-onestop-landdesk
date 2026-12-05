@@ -104,8 +104,8 @@ function updateChrome() {
   $("#security-mfa-nav").classList.toggle("hidden", !isPrivilegedAccount);
   $("#pilot-acceptance-nav").classList.toggle("hidden", !canAccessPilotAcceptanceCentre());
   $("#backup-recovery-nav").classList.toggle("hidden", !canManageWorkspaceOperations());
-  $("#case-assignments-nav").classList.toggle("hidden", !canManageWorkspaceOperations());
-  $("#management-dashboard-nav").classList.toggle("hidden", !managementDashboard.canAccess());
+  $("#case-assignments-nav").classList.add("hidden");
+  $("#management-dashboard-nav").classList.add("hidden");
   $("#project-operations-nav").classList.toggle("hidden", !isStaff);
 }
 function syncAuthGate() {
@@ -116,6 +116,11 @@ function syncAuthGate() {
 }
 
 function showView(view) {
+  const retiredGenericViews = ["new-case","my-cases","documents","notifications","case-assignments","approval-queue","officer-desk","audit","management-dashboard"];
+  if (retiredGenericViews.includes(view)) {
+    showView(isStaff ? "project-operations" : "overview");
+    return;
+  }
   $$(".view").forEach(section => section.classList.toggle("active", section.id === `view-${view}`));
   $$(".nav-btn").forEach(button => button.classList.toggle("active", button.dataset.view === view));
   if (view === "platform-admin" && !isPlatformSuperAdmin) { showView("overview"); return; }
@@ -148,11 +153,9 @@ function caseCard(item) {
   return `<article class="case-row"><div class="case-primary"><strong>${escapeHtml(item.reference_code)} · ${escapeHtml(item.client_name)}</strong><small>${escapeHtml(item.service_type)} · ${escapeHtml(item.district)}, ${escapeHtml(item.locality)}</small>${item.due_at?`<small class="target-estimate">Target review: ${escapeHtml(formatDate(item.due_at))} (estimate)</small>`:""}</div><div class="case-meta"><span class="status ${statusClass(item.status)}">${escapeHtml(item.status)}</span><small class="muted">${formatDate(item.updated_at)}</small></div><button class="case-open-button" type="button" data-case-id="${escapeHtml(item.id)}">Open work item</button></article>`;
 }
 function renderOverview() {
-  $("#stat-total").textContent=cases.length;
-  $("#stat-review").textContent=cases.filter(x=>["Submitted","Under review"].includes(x.status)).length;
-  $("#stat-progress").textContent=cases.filter(x=>["In progress","Waiting for documents"].includes(x.status)).length;
-  $("#stat-complete").textContent=cases.filter(x=>["Completed"].includes(x.status)).length;
-  $("#recent-cases").innerHTML=cases.slice().sort((a,b)=>new Date(b.updated_at)-new Date(a.updated_at)).slice(0,5).map(caseCard).join("") || `<div class="empty-state"><strong>No project work items yet.</strong><p>Register one fictional project work item first. The secure evidence area appears when you open it.</p><button class="button button-primary" type="button" data-goto="new-case">Create first test case</button></div>`;
+  // The overview is now a static project-operations landing page.
+  // Project-specific metrics are rendered in the selected project's workspace.
+  return;
 }
 function renderCaseTable() {
   const query=$("#case-search").value.trim().toLowerCase(); const filter=$("#status-filter").value;
