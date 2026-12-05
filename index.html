@@ -342,6 +342,19 @@
             </form>
             <div class="platform-permission-note">Only existing registered accounts can be assigned. This control cannot grant or remove Platform Super Admin privileges.</div>
           </article>
+
+          <article class="panel platform-wide">
+            <div class="panel-heading"><div><h3>Personnel invitation centre</h3><p>Create a single-use invitation for an approved staff member, bound to their verified email address.</p></div></div>
+            <form id="platform-invite-form" class="platform-role-form">
+              <label>Official work email<input id="platform-invite-email" type="email" required maxlength="254" autocomplete="off" placeholder="staff@ministry.gov.sl"></label>
+              <label>Workspace role<select id="platform-invite-role" required><option value="officer">Officer</option><option value="reviewer">Reviewer</option><option value="auditor">Auditor</option><option value="admin">Administrator</option><option value="owner">Owner</option></select></label>
+              <button class="button button-primary" type="submit" id="platform-invite-submit">Create invitation link</button>
+              <p class="form-message" id="platform-invite-message" role="status" aria-live="polite"></p>
+              <div id="platform-invite-link-wrap" class="hidden"><label>One-time invitation link — share privately<input id="platform-invite-link" type="text" readonly></label><button class="button button-outline" id="platform-invite-copy" type="button">Copy invitation link</button></div>
+            </form>
+            <div class="platform-permission-note">Links expire after 7 days, can be accepted once, and only work for the verified email address they name. This centre creates secure links; it does not send email automatically. Select the workspace in Workspace access management above.</div>
+            <div class="table-wrap"><table class="platform-table"><thead><tr><th>Invited email</th><th>Role</th><th>Expiry</th><th>Status</th><th></th></tr></thead><tbody id="platform-invitations"><tr><td colspan="5" class="empty-row">Select a workspace.</td></tr></tbody></table></div>
+          </article>
           <article class="panel">
             <div class="panel-heading"><div><h3>Selected workspace members</h3><p>Access roster for the selected workspace.</p></div></div>
             <div class="table-wrap"><table class="platform-table"><thead><tr><th>Account</th><th>Role</th><th>Joined</th></tr></thead><tbody id="platform-members"><tr><td colspan="3" class="empty-row">Select a workspace.</td></tr></tbody></table></div>
@@ -439,7 +452,7 @@
   <script>document.getElementById("auth-year").textContent = new Date().getFullYear();</script>
   <script src="config.js"></script>
   <script src="auth-bootstrap.js"></script>
-  <script type="module" src="app.js?v=20261205-10"></script>
+  <script type="module" src="app.js?v=20261205-11"></script>
   <script nomodule>document.body.innerHTML='<p>This app needs a modern browser with JavaScript modules enabled.</p>';</script>
 </body>
 </html>
