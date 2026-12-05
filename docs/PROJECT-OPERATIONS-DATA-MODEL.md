@@ -1,6 +1,6 @@
 # Proposed project-operations data model
 
-**Status:** Design proposal only. These are target entities, not claims that the tables exist in the current Supabase database.
+**Status:** Mixed implementation/design record. The seven entities listed below under the implemented foundation exist in the dedicated Supabase database as of 5 December 2026. Later privacy-sensitive entities remain design proposals only.
 
 ## Design objective
 
@@ -8,11 +8,25 @@ Make each record belong to an identified project and an authorised project team.
 
 The first pilot should use synthetic data and avoid storing directly identifiable affected-person or household details.
 
-## Proposed entities
+## Implemented in the first release
+
+| Table | Implemented purpose | Current constraints |
+|---|---|---|
+| projects | Project identity, code, sector, proponent, implementation unit, district/community names, dates and status | Organisation-scoped; creation through an Owner/Admin-guarded function |
+| project_members | Project membership and roles | Only existing organisation members can be added through the app |
+| project_work_items | Project action, workstream, title, description, priority, assignee, due date, external reference and status | Assignee must be a member of that project |
+| consultation_events | Event type, date, community, languages, topic, group-level summary, aggregate attendance and follow-up | No attendee names, identities or individual grievance narratives |
+| resettlement_commitments | RAP/LRP commitment, responsible party, milestone, date, status and external approval/evidence references | Tracking only; no legal entitlement calculation or plan approval |
+| project_evidence | Private project/work-item/consultation/commitment file metadata and Storage references | PDF/JPEG/PNG, 10 MB maximum, private bucket and expiring signed access |
+| project_activity | Trigger-generated project, team, work item, consultation, commitment and evidence activity | Read-only to ordinary authenticated users |
+
+Project roles: Project Manager, Resettlement Lead, Social Safeguards Officer, Community Liaison, Document Controller and Auditor. Organisation Owners/Admins can create projects and administer project membership. The project creator is automatically added as Project Manager.
+
+## Proposed entities still to design/build
 
 | Entity | Purpose | Key controls |
 |---|---|---|
-| projects | Project code, proponent, sector, implementation unit, site, districts/communities, dates and status | Workspace-scoped; only project managers can create or close |
+| project_sites (not implemented) | Project site/area description and location references | Administrative place names and approved external map references only; not an authoritative cadastral layer |
 | project_members | Project-level users and roles | Least privilege; organisation membership alone does not automatically grant every project |
 | project_work_items | Assigned project action, workstream, owner, due date, dependency, status and outcome | Every item must reference one project; assignment and status changes audited |
 | project_sites | Project site/area description and location references | Administrative place names and approved external map references only; not an authoritative cadastral layer |
@@ -25,17 +39,15 @@ The first pilot should use synthetic data and avoid storing directly identifiabl
 | project_evidence | Private files or links attached to a project/work item/commitment | Private storage, file validation, short-lived access, retention policy and audit |
 | project_audit_events | Actor, action, record, timestamp, before/after status and reason | Append-only to ordinary users; retained under approved schedule |
 
-## Recommended first release
+## Recommended next release
 
-Start with five capabilities that create practical value without needing to collect the most sensitive records:
+1. Add project-site records and approved non-authoritative location references.
+2. Add a privacy-minimised affected-party reference register only after lawful purpose and data access are approved.
+3. Add affected-asset/impact reference records linked to external survey and valuation references.
+4. Add approved project grievance referral references without copying complaint narratives.
+5. Add structured monitoring and project report exports based on pilot-validated templates.
 
-1. Project register and project teams.
-2. Work-item assignment, due dates, dependencies and escalation.
-3. Consultation/disclosure event log with aggregate participation and follow-up actions.
-4. RAP/LRP commitment and milestone tracker.
-5. Private evidence register, approval references and project audit trail.
-
-Do not initially launch the affected-party identity register, detailed household census, compensation amounts, payment execution or grievance narrative store. Add them only after the relevant authority confirms the legal basis, data owner, access model, retention and referral process.
+Do not add a detailed affected-party identity register, household census, compensation amounts, payment execution or grievance narrative store until the relevant authority confirms the legal basis, data owner, access model, retention and referral process.
 
 ## Access model
 
@@ -78,7 +90,7 @@ Integrations must use written data-sharing authority, documented APIs and least-
 
 ## Migration principle
 
-Do not convert the current generic applications table into a resettlement database by merely renaming its columns. Design the new project entities additively, test RLS and data separation with synthetic records, then migrate only the approved test data. Existing records should remain auditable and should not be silently reclassified as real resettlement cases.
+Do not convert the current generic applications table into a resettlement database by merely renaming its columns. The seven first-phase project tables were added as a separate schema and verified with a synthetic transaction that was rolled back. Continue to build additional project entities additively, test RLS and cross-project separation, and migrate only approved test data. Existing generic records remain separate and must not be silently reclassified as real resettlement cases.
 
 ## Acceptance tests before pilot
 
