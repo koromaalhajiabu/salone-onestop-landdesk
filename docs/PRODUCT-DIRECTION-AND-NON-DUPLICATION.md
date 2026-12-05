@@ -40,7 +40,9 @@ The NLC's published mandate and services include land-rights registration, custo
 
 SLLAP's published components include development of an integrated Land Information System and recording/registration of land-tenure rights. The project describes an information system intended to support land-tenure and land-use information, storage, retrieval, analysis and decision-making. Recent SLLAP updates describe preparatory work for land-rights recording and registration in pilot chiefdoms.
 
-Project information: https://sllap.gov.sl/
+Project overview: https://sllap.molhcp.gov.sl/  
+Land Information System component: https://sllap.molhcp.gov.sl/project-components/  
+Land-tenure recording and registration component: https://sllap.molhcp.gov.sl/3-recording-and-registration-of-land-tenure-rights/
 
 ### Government's FY2027 budget direction
 
@@ -94,7 +96,7 @@ This creates a distinct operational area worth validating with project implement
 
 **Potential paying customers to validate:** mining and industrial project proponents; road, energy, water and other infrastructure project teams; agricultural investment projects; public project implementation units; development partners and contractors responsible for resettlement plans and safeguards.
 
-**Potential institutional partners:** MoPED and its responsible resettlement directorate, the Ministry of Lands, the NLC, local councils and project-specific authorities. No partnership or procurement is implied before agreement.
+**Institutional starting point for resettlement-workflow validation:** MoPED and its National Development-Induced Resettlement Directorate, which the Sierra Leone News Agency identified in the September 2026 regulations initiative. The Ministry of Lands and the NLC remain essential statutory counterparts for land rights, land records and related decisions; local councils and project-specific authorities also have roles. No partnership or procurement is implied before agreement.
 
 **Operational users:** project manager, resettlement lead, environmental/social safeguards specialist, community liaison officer, land-access officer, document controller, compensation tracker, supervisor and auditor.
 
