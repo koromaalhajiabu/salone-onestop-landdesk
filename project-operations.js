@@ -24,6 +24,8 @@ const MEMBER_ROLES = [
 ];
 const TABS = [
   ["work-items","Work items"],
+  ["sites","Project sites"],
+  ["assets","Asset references"],
   ["consultations","Consultations"],
   ["commitments","RAP / LRP commitments"],
   ["evidence","Evidence"],
@@ -33,7 +35,7 @@ const TABS = [
 
 export function createProjectOperations(context) {
   const state = {
-    projects: [], activeProject: null, workItems: [], consultations: [],
+    projects: [], activeProject: null, workItems: [], sites: [], assets: [], consultations: [],
     commitments: [], members: [], evidence: [], activity: [],
     workspacePeople: [], tab: "work-items", loading: false
   };
@@ -46,6 +48,8 @@ export function createProjectOperations(context) {
   const projectCan = roles => workspaceAdmin() || roles.includes(memberRole());
   const canManageTeam = () => workspaceAdmin();
   const canWriteWork = () => projectCan(["project_manager","resettlement_lead","social_safeguards","community_liaison"]);
+  const canWriteSites = () => projectCan(["project_manager","resettlement_lead","social_safeguards"]);
+  const canWriteAssets = () => projectCan(["project_manager","resettlement_lead","social_safeguards","community_liaison"]);
   const canWriteCommitments = () => projectCan(["project_manager","resettlement_lead","social_safeguards"]);
   const canWriteEvidence = () => projectCan(["project_manager","resettlement_lead","social_safeguards","community_liaison","document_controller"]);
   const host = () => root();
@@ -109,7 +113,7 @@ export function createProjectOperations(context) {
         <span class="project-state-chip">${escapeHtml(project.status.replaceAll("_"," "))}</span>
       </div>
       <p class="project-description">${escapeHtml(project.description || "No project description has been added.")}</p>
-      <div class="project-meta-row"><span><b>Location</b> ${escapeHtml(projectLocation(project))}</span><span><b>Start</b> ${dateLabel(project.start_date)}</span><span><b>Target end</b> ${dateLabel(project.end_date)}</span></div>
+      <div class="project-meta-row"><span><b>Location</b> ${escapeHtml(projectLocation(project))}</span><span><b>Sites</b> ${state.sites.length}</span><span><b>Asset references</b> ${state.assets.length}</span><span><b>Start</b> ${dateLabel(project.start_date)}</span><span><b>Target end</b> ${dateLabel(project.end_date)}</span></div>
       <div class="project-kpi-row">
         <div><strong>${state.workItems.length}</strong><small>Total work items</small><b>${openItems} open</b></div>
         <div><strong>${state.consultations.length}</strong><small>Consultation records</small><b>${followups} follow-ups flagged</b></div>
@@ -210,12 +214,79 @@ export function createProjectOperations(context) {
     return form + `<div class="project-record-list">${cards}</div>`;
   }
 
+
+  function renderSites() {
+    const form = canWriteSites() ? `
+      <form id="project-site-form" class="project-form">
+        <div class="project-form-heading"><h3>Register a project site or work area</h3><p>Use district, chiefdom, community and approved external map references only. This is not a cadastral parcel or boundary register.</p></div>
+        <div class="project-form-grid">
+          <label>Site code<input name="site_code" required maxlength="60" placeholder="e.g. SITE-001"></label>
+          <label>Site name<input name="name" required maxlength="180" placeholder="Project site or work area name"></label>
+          <label>Site type<select name="site_type"><option value="construction_footprint">Construction footprint</option><option value="access_corridor">Access corridor</option><option value="easement_reference">Easement reference</option><option value="resettlement_site_reference">Resettlement site reference</option><option value="borrow_pit_quarry">Borrow pit / quarry</option><option value="other">Other</option></select></label>
+          <label>District<input name="district" maxlength="120" placeholder="District"></label>
+          <label>Chiefdom<input name="chiefdom" maxlength="120" placeholder="Chiefdom"></label>
+          <label>Community / locality<input name="community" maxlength="180" placeholder="Community or locality"></label>
+          <label>General location description<input name="location_description" maxlength="500" placeholder="Non-sensitive administrative location"></label>
+          <label>External site reference<input name="external_site_reference" maxlength="180" placeholder="Approved project / authority reference"></label>
+          <label>External map reference<input name="external_map_reference" maxlength="300" placeholder="Approved map sheet or map reference"></label>
+          <label>Status<select name="status"><option value="planning">Planning</option><option value="active">Active</option><option value="inactive">Inactive</option><option value="closed">Closed</option></select></label>
+          <label class="project-grid-wide">Description<textarea name="description" rows="2" maxlength="2000" placeholder="Describe the project work area without recording legal boundary claims."></textarea></label>
+        </div>
+        <button class="button button-primary" type="submit">Save project site</button>
+      </form>` : '<div class="notice info project-inline-notice">Your project role is read-only for project-site records.</div>';
+    const cards = state.sites.length ? state.sites.map(site => `
+      <article class="project-record-card">
+        <div class="project-record-top"><span class="eyebrow">${escapeHtml(site.site_code)} · ${escapeHtml(site.site_type.replaceAll("_"," "))}</span><span class="project-state-chip">${escapeHtml(site.status)}</span></div>
+        <h4>${escapeHtml(site.name)}</h4>
+        <p>${escapeHtml(site.description || site.location_description || "No site description recorded.")}</p>
+        <div class="project-record-meta"><span>${escapeHtml([site.district,site.chiefdom,site.community].filter(Boolean).join(" · ") || "Administrative location not recorded")}</span><span>External site ref: ${escapeHtml(site.external_site_reference || "—")}</span><span>Map ref: ${escapeHtml(site.external_map_reference || "—")}</span></div>
+        ${canWriteSites() ? `<form class="project-status-form" data-site-status-form data-record-id="${escapeHtml(site.id)}"><label>Update site status<select name="status">${["planning","active","inactive","closed"].map(status=>`<option value="${status}" ${status===site.status?"selected":""}>${status}</option>`).join("")}</select></label><button class="button button-outline" type="submit">Save status</button></form>` : ""}
+      </article>`).join("") : '<div class="project-empty-list"><strong>No project sites recorded.</strong><p>Register approved project work areas and administrative location references here. Do not enter title boundaries or private landowner details.</p></div>';
+    return form + `<div class="project-record-list">${cards}</div>`;
+  }
+
+  function renderAssets() {
+    const siteOptions = state.sites.map(site=>`<option value="${escapeHtml(site.id)}">${escapeHtml(site.site_code)} · ${escapeHtml(site.name)}</option>`).join("");
+    const form = canWriteAssets() ? `
+      <form id="project-asset-form" class="project-form">
+        <div class="project-form-heading"><h3>Add an affected-asset reference</h3><p>Use a project-generated reference only. Do not enter a person's name, NIN, household details, asset value or compensation amount.</p></div>
+        <div class="project-form-grid">
+          <label>Asset reference<input name="asset_reference" required maxlength="80" placeholder="e.g. AST-001"></label>
+          <label>Project site<select name="site_id"><option value="">Not linked to a registered site</option>${siteOptions}</select></label>
+          <label>Asset category<select name="asset_category"><option value="structure">Structure</option><option value="crop">Crop</option><option value="tree">Tree</option><option value="business_activity">Business activity</option><option value="land_use">Land use reference</option><option value="community_infrastructure">Community infrastructure</option><option value="other">Other</option></select></label>
+          <label>Impact type<select name="impact_type"><option value="temporary_access">Temporary access</option><option value="permanent_acquisition_reference">Permanent acquisition reference</option><option value="physical_displacement_reference">Physical displacement reference</option><option value="economic_displacement_reference">Economic displacement reference</option><option value="access_restriction">Access restriction</option><option value="other">Other</option></select></label>
+          <label>District<input name="district" maxlength="120" placeholder="District"></label>
+          <label>Community / locality<input name="community" maxlength="180" placeholder="Community or locality"></label>
+          <label>External survey reference<input name="external_survey_reference" maxlength="180" placeholder="Approved survey / field record ID"></label>
+          <label>External valuation reference<input name="external_valuation_reference" maxlength="180" placeholder="Approved valuation reference only"></label>
+          <label>External land-record reference<input name="external_land_record_reference" maxlength="180" placeholder="Official record number, if authorised"></label>
+          <label>Evidence status<select name="evidence_status"><option value="identified">Identified</option><option value="evidence_requested">Evidence requested</option><option value="external_reference_recorded">External reference recorded</option><option value="referred_to_authority">Referred to authority</option><option value="follow_up_required">Follow-up required</option></select></label>
+          <label class="project-grid-wide">Non-sensitive asset description<textarea name="description" rows="2" maxlength="2000" placeholder="Describe the category and project impact reference. Avoid names, personal details and valuation amounts."></textarea></label>
+          <label class="project-grid-wide">Follow-up note<input name="follow_up_note" maxlength="1000" placeholder="Next evidence action or external reference needed"></label>
+        </div>
+        <button class="button button-primary" type="submit">Save asset reference</button>
+      </form>` : '<div class="notice info project-inline-notice">Your project role is read-only for affected-asset references.</div>';
+    const cards = state.assets.length ? state.assets.map(asset=>`
+      <article class="project-record-card">
+        <div class="project-record-top"><span class="eyebrow">${escapeHtml(asset.asset_reference)} · ${escapeHtml(asset.asset_category.replaceAll("_"," "))}</span><span class="project-state-chip">${escapeHtml(asset.evidence_status.replaceAll("_"," "))}</span></div>
+        <h4>${escapeHtml(asset.impact_type.replaceAll("_"," "))}</h4>
+        <p>${escapeHtml(asset.description || "No non-sensitive description recorded.")}</p>
+        <div class="project-record-meta"><span>Site: ${escapeHtml(state.sites.find(site=>site.id===asset.site_id)?.name || "Not linked")}</span><span>Location: ${escapeHtml([asset.district,asset.community].filter(Boolean).join(" · ") || "Not recorded")}</span></div>
+        <div class="project-record-meta"><span>Survey ref: ${escapeHtml(asset.external_survey_reference || "—")}</span><span>Valuation ref: ${escapeHtml(asset.external_valuation_reference || "—")}</span><span>Land record ref: ${escapeHtml(asset.external_land_record_reference || "—")}</span></div>
+        ${asset.follow_up_note ? `<small class="project-followup-note">Follow-up: ${escapeHtml(asset.follow_up_note)}</small>` : ""}
+        ${canWriteAssets() ? `<form class="project-status-form" data-asset-status-form data-record-id="${escapeHtml(asset.id)}"><label>Update evidence status<select name="evidence_status">${["identified","evidence_requested","external_reference_recorded","referred_to_authority","follow_up_required","archived"].map(status=>`<option value="${status}" ${status===asset.evidence_status?"selected":""}>${status.replaceAll("_"," ")}</option>`).join("")}</select></label><button class="button button-outline" type="submit">Save status</button></form>` : ""}
+      </article>`).join("") : '<div class="project-empty-list"><strong>No asset references recorded.</strong><p>Use a project-generated reference and link authorised external survey or valuation records. LandDesk does not verify legal title or calculate compensation.</p></div>';
+    return form + `<div class="project-record-list">${cards}</div>`;
+  }
+
   function renderEvidence() {
     const parentOptions = [
       ["project",state.activeProject.id,"Project record"],
       ...state.workItems.map(item=>["work_item",item.id,`Work item · ${item.reference_code}`]),
       ...state.consultations.map(item=>["consultation",item.id,`Consultation · ${item.topic}`]),
-      ...state.commitments.map(item=>["commitment",item.id,`Commitment · ${item.commitment_code}`])
+      ...state.commitments.map(item=>["commitment",item.id,`Commitment · ${item.commitment_code}`]),
+      ...state.sites.map(item=>["project_site",item.id,`Site · ${item.site_code}`]),
+      ...state.assets.map(item=>["affected_asset",item.id,`Asset · ${item.asset_reference}`])
     ];
     const form = canWriteEvidence() ? `
       <form id="project-evidence-form" class="project-form">
@@ -264,6 +335,8 @@ export function createProjectOperations(context) {
     if (!panel) return;
     const renderers = {
       "work-items": renderWorkItems,
+      sites: renderSites,
+      assets: renderAssets,
       consultations: renderConsultations,
       commitments: renderCommitments,
       evidence: renderEvidence,
@@ -305,16 +378,18 @@ export function createProjectOperations(context) {
     const requests = await Promise.all([
       db.from("project_members").select("project_id,user_id,role,created_at").eq("project_id",project.id),
       db.from("project_work_items").select("*").eq("project_id",project.id).order("created_at",{ascending:false}),
+      db.from("project_sites").select("*").eq("project_id",project.id).order("name",{ascending:true}),
+      db.from("affected_asset_refs").select("*").eq("project_id",project.id).order("created_at",{ascending:false}),
       db.from("consultation_events").select("*").eq("project_id",project.id).order("event_date",{ascending:false}),
       db.from("resettlement_commitments").select("*").eq("project_id",project.id).order("due_date",{ascending:true}),
       db.from("project_evidence").select("*").eq("project_id",project.id).order("created_at",{ascending:false}),
       db.from("project_activity").select("id,record_type,record_id,action,summary,created_at").eq("project_id",project.id).order("created_at",{ascending:false}).limit(100)
     ]);
-    const labels = ["project team","work items","consultation records","RAP/LRP commitments","project evidence","activity history"];
+    const labels = ["project team","work items","project sites","affected-asset references","consultation records","RAP/LRP commitments","project evidence","activity history"];
     for (let i=0;i<requests.length;i++) {
       if (requests[i].error) throw new Error("Could not load " + labels[i] + ": " + requests[i].error.message);
     }
-    const [members,workItems,consultations,commitments,evidence,activity] = requests.map(row=>row.data || []);
+    const [members,workItems,sites,assets,consultations,commitments,evidence,activity] = requests.map(row=>row.data || []);
     let profiles = [];
     const ids = members.map(row=>row.user_id);
     if (ids.length) {
@@ -324,6 +399,8 @@ export function createProjectOperations(context) {
     const profileNames = new Map(profiles.map(row=>[row.id,row.full_name]));
     state.members = members.map(row=>({...row,full_name:profileNames.get(row.user_id) || ""}));
     state.workItems = workItems;
+    state.sites = sites;
+    state.assets = assets;
     state.consultations = consultations;
     state.commitments = commitments;
     state.evidence = evidence;
@@ -354,7 +431,7 @@ export function createProjectOperations(context) {
       const requested = preferredProjectId || state.activeProject?.id;
       state.activeProject = state.projects.find(item=>item.id===requested) || state.projects[0] || null;
       if (state.activeProject) await loadSelectedProject();
-      else { state.members=[];state.workItems=[];state.consultations=[];state.commitments=[];state.evidence=[];state.activity=[];state.workspacePeople=[]; }
+      else { state.members=[];state.workItems=[];state.sites=[];state.assets=[];state.consultations=[];state.commitments=[];state.evidence=[];state.activity=[];state.workspacePeople=[]; }
       renderWorkspace();
       message(state.projects.length ? "" : "No project registered yet. Create the first project to start using this workspace.");
     } catch (error) {
@@ -399,6 +476,82 @@ export function createProjectOperations(context) {
     $("#project-create-form").hidden = true;
     await load(createdId);
     message("Project registered. Your account has been added as its Project Manager.");
+  }
+
+
+  async function createSite(form) {
+    if (!canWriteSites()) throw new Error("Your project role cannot register project sites.");
+    const data = new FormData(form);
+    const payload = {
+      project_id:state.activeProject.id,
+      site_code:String(data.get("site_code")||"").trim().toUpperCase(),
+      name:String(data.get("name")||"").trim(),
+      site_type:String(data.get("site_type")||"other"),
+      district:String(data.get("district")||"").trim(),
+      chiefdom:String(data.get("chiefdom")||"").trim(),
+      community:String(data.get("community")||"").trim(),
+      location_description:String(data.get("location_description")||"").trim(),
+      external_site_reference:String(data.get("external_site_reference")||"").trim(),
+      external_map_reference:String(data.get("external_map_reference")||"").trim(),
+      description:String(data.get("description")||"").trim(),
+      status:String(data.get("status")||"planning")
+    };
+    if (!payload.site_code || !payload.name) throw new Error("Site code and site name are required.");
+    const {error} = await supabase().from("project_sites").insert(payload);
+    if (error) throw error;
+    form.reset();
+    await load(state.activeProject.id);
+    state.tab="sites";renderTabs();renderTab();
+    message("Project site registered.");
+  }
+
+  async function saveSiteStatus(form) {
+    if (!canWriteSites()) throw new Error("Your project role cannot update project-site status.");
+    const id=form.dataset.recordId;
+    const status=new FormData(form).get("status");
+    const {error}=await supabase().from("project_sites").update({status}).eq("id",id).eq("project_id",state.activeProject.id);
+    if(error) throw error;
+    await load(state.activeProject.id);
+    state.tab="sites";renderTabs();renderTab();
+    message("Project-site status updated.");
+  }
+
+  async function createAssetReference(form) {
+    if (!canWriteAssets()) throw new Error("Your project role cannot add affected-asset references.");
+    const data=new FormData(form);
+    const payload={
+      project_id:state.activeProject.id,
+      site_id:String(data.get("site_id")||"") || null,
+      asset_reference:String(data.get("asset_reference")||"").trim().toUpperCase(),
+      asset_category:String(data.get("asset_category")||"other"),
+      impact_type:String(data.get("impact_type")||"other"),
+      description:String(data.get("description")||"").trim(),
+      district:String(data.get("district")||"").trim(),
+      community:String(data.get("community")||"").trim(),
+      external_survey_reference:String(data.get("external_survey_reference")||"").trim(),
+      external_valuation_reference:String(data.get("external_valuation_reference")||"").trim(),
+      external_land_record_reference:String(data.get("external_land_record_reference")||"").trim(),
+      evidence_status:String(data.get("evidence_status")||"identified"),
+      follow_up_note:String(data.get("follow_up_note")||"").trim()
+    };
+    if(!payload.asset_reference) throw new Error("Enter a project-generated asset reference.");
+    const {error}=await supabase().from("affected_asset_refs").insert(payload);
+    if(error) throw error;
+    form.reset();
+    await load(state.activeProject.id);
+    state.tab="assets";renderTabs();renderTab();
+    message("Affected-asset reference saved.");
+  }
+
+  async function saveAssetEvidenceStatus(form) {
+    if (!canWriteAssets()) throw new Error("Your project role cannot update asset-reference status.");
+    const id=form.dataset.recordId;
+    const evidence_status=new FormData(form).get("evidence_status");
+    const {error}=await supabase().from("affected_asset_refs").update({evidence_status}).eq("id",id).eq("project_id",state.activeProject.id);
+    if(error) throw error;
+    await load(state.activeProject.id);
+    state.tab="assets";renderTabs();renderTab();
+    message("Asset evidence status updated.");
   }
 
   async function createWorkItem(form) {
@@ -549,6 +702,8 @@ export function createProjectOperations(context) {
     const actions = {
       "project-create-form":createProject,
       "project-work-item-form":createWorkItem,
+      "project-site-form":createSite,
+      "project-asset-form":createAssetReference,
       "project-consultation-form":createConsultation,
       "project-commitment-form":createCommitment,
       "project-member-form":addProjectMember,
@@ -556,6 +711,8 @@ export function createProjectOperations(context) {
     };
     let action = actions[form.id];
     if (!action && form.matches("[data-workitem-status-form]")) action=saveWorkItemStatus;
+    if (!action && form.matches("[data-site-status-form]")) action=saveSiteStatus;
+    if (!action && form.matches("[data-asset-status-form]")) action=saveAssetEvidenceStatus;
     if (!action && form.matches("[data-commitment-status-form]")) action=saveCommitmentStatus;
     if (!action) return;
     event.preventDefault();
