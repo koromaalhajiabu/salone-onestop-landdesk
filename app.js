@@ -717,16 +717,22 @@ function setAuthProgress(message) {
   if ($("#auth-message") && !$("#app-shell").hidden) return;
   setMessage("#auth-message", message);
 }
-function loadConnectedData() {
+function loadConnectedData(sessionOverride = null) {
   if (connectedDataLoadPromise) return connectedDataLoadPromise;
-  connectedDataLoadPromise = loadConnectedDataOnce().finally(() => {
+  connectedDataLoadPromise = loadConnectedDataOnce(sessionOverride).finally(() => {
     connectedDataLoadPromise = null;
   });
   return connectedDataLoadPromise;
 }
-async function loadConnectedDataOnce() {
+async function loadConnectedDataOnce(sessionOverride = null) {
   setAuthProgress("Session found. Checking account security…");
-  const {data:{session}}=await supabase.auth.getSession(); currentUser=session?.user||null;
+  let session = sessionOverride;
+  if (!session) {
+    const {data:{session:storedSession},error:sessionError}=await supabase.auth.getSession();
+    if (sessionError) throw sessionError;
+    session = storedSession;
+  }
+  currentUser=session?.user||null;
   if (currentUser) {
     setAuthProgress("Checking your account security settings…");
     const {data:securityStatus,error:securityStatusError}=await supabase.rpc("landdesk_mfa_status");
@@ -1222,14 +1228,14 @@ async function handleAuthSubmit(event) {
         setMessage("#auth-message", "Account created. Check your email to confirm the address, then sign in.");
       }
     } else {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      const { data: signInResult, error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) throw error;
       forceAuthScreen = false;
       setMessage("#auth-message", "Credentials accepted. Checking account security and loading your workspace…");
       const workspaceLoadTimeout = new Promise((_, reject) =>
         setTimeout(() => reject(new Error("Your credentials were accepted, but workspace loading is taking too long. Your account has not been locked. Refresh the page once and try again; if it repeats, report this message to the administrator.")), 20000)
       );
-      await Promise.race([loadConnectedData(), workspaceLoadTimeout]);
+      await Promise.race([loadConnectedData(signInResult?.session || null), workspaceLoadTimeout]);
     }
   } catch (error) {
     let message = error?.message || "Authentication could not be completed.";
