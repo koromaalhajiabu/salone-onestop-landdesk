@@ -75,6 +75,57 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'landdesk_mfa_status must remain SECURITY INVOKER';
   END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'private'
+      AND p.proname = 'log_project_operation_activity'
+      AND p.prosecdef
+      AND p.proconfig @> ARRAY['search_path=""']
+  ) THEN
+    RAISE EXCEPTION 'Project activity trigger function must be SECURITY DEFINER with an empty search_path';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'private'
+      AND p.proname = 'can_access_project_storage'
+      AND p.prosecdef
+      AND p.proconfig @> ARRAY['search_path=""']
+  ) THEN
+    RAISE EXCEPTION 'Project Storage access helper must be SECURITY DEFINER with an empty search_path';
+  END IF;
+
+  FOREACH v_table IN ARRAY ARRAY[
+    'projects', 'project_members', 'project_work_items', 'consultation_events',
+    'resettlement_commitments', 'project_evidence', 'project_sites', 'affected_asset_refs'
+  ] LOOP
+    IF NOT EXISTS (
+      SELECT 1 FROM pg_trigger t
+      JOIN pg_class c ON c.oid = t.tgrelid
+      JOIN pg_namespace n ON n.oid = c.relnamespace
+      WHERE n.nspname = 'public'
+        AND c.relname = v_table
+        AND t.tgname = v_table || '_activity_log'
+        AND NOT t.tgisinternal
+    ) THEN
+      RAISE EXCEPTION 'Activity history trigger is missing on public.%', v_table;
+    END IF;
+  END LOOP;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'storage' AND tablename = 'objects'
+      AND policyname = 'landdesk_project_evidence_select' AND cmd = 'SELECT'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'storage' AND tablename = 'objects'
+      AND policyname = 'landdesk_project_evidence_insert' AND cmd = 'INSERT'
+  ) THEN
+    RAISE EXCEPTION 'Project evidence Storage read/upload policies are missing';
+  END IF;
 END;
 $$;
 
