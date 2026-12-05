@@ -988,13 +988,13 @@ function setAuthMode(mode) {
       ? "Enter your account email and we will send a secure reset link."
       : isRecovery
         ? "Choose a new password for your LandDesk account."
-        : "Enter your registered account details to continue to the Salone OneStop workspace.";
+        : "Enter your registered account details to continue to the LandDesk project workspace.";
   $("#name-field").classList.toggle("hidden", !isSignup);
   $("#auth-full-name").required = isSignup;
   $("#email-field").classList.toggle("hidden", isRecovery);
   $("#password-field-label").classList.toggle("hidden", isReset);
   $("#forgot-password").classList.toggle("hidden", mode !== "signin");
-  $("#auth-switch-prompt").textContent = isSignup ? "Already registered?" : isReset ? "Remember your password?" : "New to Salone OneStop?";
+  $("#auth-switch-prompt").textContent = isSignup ? "Already registered?" : isReset ? "Remember your password?" : "New to LandDesk?";
   $("#auth-mode-toggle").textContent = isSignup || isReset || isRecovery ? "Back to sign in" : "Create an account";
   $("#auth-message").textContent = "";
   $("#auth-email").required = !isRecovery;
