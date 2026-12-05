@@ -122,5 +122,8 @@ A read-only database contract test was added at supabase/tests/landdesk_security
 - Authenticated direct INSERT/UPDATE/DELETE denied on project activity.
 - Both LandDesk document buckets present and private.
 - Public MFA-status RPC remains SECURITY INVOKER.
+- Activity-history trigger and project Storage authorization helper remain SECURITY DEFINER with an empty search_path.
+- Activity-history triggers are present on all eight project-operation source tables.
+- Project evidence Storage SELECT and INSERT policies are present.
 
 This is a database configuration contract check. It does not replace tests using separate signed-in accounts, cross-project direct-ID attempts, Storage object access, signed-link expiry or a penetration test.
