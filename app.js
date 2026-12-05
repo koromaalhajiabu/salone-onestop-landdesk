@@ -901,7 +901,11 @@ async function fetchReadinessDeployment() {
   let status = "in_progress";
   if ((pages && pages.conclusion === "failure") || (validation && validation.conclusion === "failure")) status = "failed";
   else if (pages?.status === "completed" && pages?.conclusion === "success" &&
-           validation?.status === "completed" && validation?.conclusion === "success") status = "passed";
+           validation?.status === "completed" && validation?.conclusion === "success" &&
+           pages.head_sha && validation.head_sha && pages.head_sha !== validation.head_sha) status = "blocked";
+  else if (pages?.status === "completed" && pages?.conclusion === "success" &&
+           validation?.status === "completed" && validation?.conclusion === "success" &&
+           pages.head_sha && pages.head_sha === validation.head_sha) status = "passed";
   else if (pages?.status === "completed" && pages?.conclusion !== "success") status = "blocked";
   const detail = "Pages: " + formatRun(pages) + "; frontend validation: " + formatRun(validation) +
     (pages?.head_sha && validation?.head_sha && pages.head_sha !== validation.head_sha
