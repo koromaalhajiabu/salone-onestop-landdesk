@@ -27,17 +27,11 @@ Project roles: Project Manager, Resettlement Lead, Social Safeguards Officer, Co
 | Entity | Purpose | Key controls |
 |---|---|---|
 | project_sites (not implemented) | Project site/area description and location references | Administrative place names and approved external map references only; not an authoritative cadastral layer |
-| project_members | Project-level users and roles | Least privilege; organisation membership alone does not automatically grant every project |
-| project_work_items | Assigned project action, workstream, owner, due date, dependency, status and outcome | Every item must reference one project; assignment and status changes audited |
 | project_sites | Project site/area description and location references | Administrative place names and approved external map references only; not an authoritative cadastral layer |
-| consultation_events | Meeting/disclosure event, date, location, languages, disclosed materials, aggregate participation and follow-up actions | Do not publish attendee lists; restrict any attendance evidence; retain only approved records |
-| resettlement_commitments | RAP/LRP commitment, milestone, responsible party, target date, status and evidence reference | Configurable to approved project plan; no unapproved statutory checklist hardcoding |
 | affected_party_refs | Pseudonymous project-specific person/household references | Do not store NIN, biometrics, bank details or unnecessary sensitive traits; identifiable lookup, if ever approved, is separately protected |
 | affected_asset_refs | Asset/impact reference, category, location reference, evidence and verification status | Use approved external survey/valuation references; do not create legal parcel or valuation determinations |
 | entitlement_status_refs | External valuation/entitlement/approval references and progress status | Status-only tracking; no automated legal entitlement calculation or payment initiation |
 | grievance_referrals | External grievance reference, receiving mechanism, date referred and follow-up status | Complaint narrative and statutory case file remain in the approved grievance mechanism |
-| project_evidence | Private files or links attached to a project/work item/commitment | Private storage, file validation, short-lived access, retention policy and audit |
-| project_audit_events | Actor, action, record, timestamp, before/after status and reason | Append-only to ordinary users; retained under approved schedule |
 
 ## Recommended next release
 
@@ -52,8 +46,8 @@ Do not add a detailed affected-party identity register, household census, compen
 ## Access model
 
 - **Platform maintainer:** platform configuration and technical support; no default access to project evidence or affected-person data.
-- **Organisation owner:** administers the organisation workspace and invites project managers.
-- **Project manager:** creates projects and manages project membership, work packages and reporting.
+- **Organisation owner/administrator:** creates projects, adds or removes existing organisation members from project teams, and manages the organisation workspace.
+- **Project manager:** is assigned automatically to the project creator and manages project work items, consultations, commitments and reporting within that project.
 - **Resettlement lead:** manages approved RAP/LRP tasks, impact-reference workflow and completion evidence.
 - **Social safeguards officer:** manages consultation records, disclosure evidence, safeguards actions and follow-ups.
 - **Community liaison:** records approved consultation activities and action follow-ups, with limited access to personal records.
@@ -90,7 +84,7 @@ Integrations must use written data-sharing authority, documented APIs and least-
 
 ## Migration principle
 
-Do not convert the current generic applications table into a resettlement database by merely renaming its columns. The seven first-phase project tables were added as a separate schema and verified with a synthetic transaction that was rolled back. Continue to build additional project entities additively, test RLS and cross-project separation, and migrate only approved test data. Existing generic records remain separate and must not be silently reclassified as real resettlement cases.
+Do not convert the current generic applications table into a resettlement database by merely renaming its columns. The seven first-phase project tables were added as a separate schema and verified with synthetic transactions that were rolled back. Continue to build additional project entities additively, test RLS and cross-project separation, and migrate only approved test data. Existing generic records remain separate and must not be silently reclassified as real resettlement cases.
 
 ## Acceptance tests before pilot
 
