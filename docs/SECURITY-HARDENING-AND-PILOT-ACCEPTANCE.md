@@ -146,3 +146,8 @@ The Platform Control page now includes an invitation centre, pending/accepted/re
 Database configuration checks confirmed the invitation table, RLS, RPCs and grants exist; anonymous direct table access and anonymous invitation acceptance are denied. GitHub frontend validation completed successfully for the invitation UI and application commits.
 
 This is a controlled onboarding improvement, not institutional approval. Ministry user lists, approved role mappings, official email delivery, project-specific assignments, two-account access tests and security review are still required.
+
+
+### First-access password setup
+
+New Auth invitees are redirected back to LandDesk with a one-time invitation reference and a first-access password setup step. The invitation is accepted only for the signed-in account whose email is confirmed and matches the invitation. The user sets a password before the workspace data is loaded. If the Auth email cannot be submitted or the email already belongs to an account, the administrator receives a fallback invitation URL; existing users sign in, while new users can register and confirm the invited address before accepting. This flow still requires a real recipient test and verification that the project's Auth redirect allow-list and email delivery configuration are correct.
