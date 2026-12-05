@@ -14,7 +14,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <title>LandDesk | Project Delivery Assurance</title>
-  <link rel="stylesheet" href="styles.css?v=20261205-5">
+  <link rel="stylesheet" href="styles.css?v=20261205-6">
 </head>
 <body>
   <a class="skip-link" id="skip-link" href="#auth-title">Skip to main content</a>
@@ -114,6 +114,7 @@
         <button class="nav-btn hidden" id="backup-recovery-nav" data-view="backup-recovery"><span>⛨</span> Backup & recovery</button>
         
         <button class="nav-btn hidden" id="platform-admin-nav" data-view="platform-admin"><span>⚙</span> Platform control</button>
+        <button class="nav-btn hidden" id="readiness-centre-nav" data-view="readiness-centre"><span>✓</span> Readiness Centre</button>
       </nav>
       <div class="sidebar-bottom">
         <span class="mode-pill" id="mode-pill">DEMO MODE</span>
@@ -353,6 +354,39 @@
       </section>
 
 
+      <section class="view" id="view-readiness-centre">
+        <div class="page-heading readiness-page-heading">
+          <div><span class="eyebrow">DEVELOPER CONTROL PLANE · SECURITY ASSURANCE</span><h2>Security &amp; Pilot Readiness Centre</h2><p>Live database and account checks, recorded role and isolation tests, recovery evidence and deployment verification. This is an internal management tool, not a security certification or statutory approval.</p></div>
+        </div>
+        <div class="readiness-toolbar panel">
+          <label for="readiness-workspace-select">Pilot evidence workspace<select id="readiness-workspace-select"><option value="">Loading workspaces…</option></select></label>
+          <button class="button button-primary" id="readiness-refresh" type="button">↻ Recheck all controls</button>
+          <span id="readiness-last-checked" class="readiness-last-checked" role="status">Not checked yet.</span>
+        </div>
+        <div id="readiness-summary" class="readiness-summary" aria-live="polite"><div class="readiness-gate readiness-gate-hold"><strong>Readiness not yet assessed</strong><span>Run the checks to view the current control status.</span></div></div>
+        <div id="readiness-check-grid" class="readiness-check-grid">
+          <div class="empty-state">Readiness checks will appear here after sign-in.</div>
+        </div>
+        <div class="readiness-lower-grid">
+          <article class="panel readiness-database-panel">
+            <div class="panel-heading"><div><h3>Live project-table security metadata</h3><p>RLS activation and policy counts returned by the restricted database snapshot function.</p></div><span class="readiness-source-tag">Live database check</span></div>
+            <div class="table-wrap"><table class="readiness-table"><thead><tr><th>Table</th><th>Exists</th><th>RLS</th><th>Policy metadata</th></tr></thead><tbody id="readiness-database-table"><tr><td colspan="4" class="empty-row">Awaiting check.</td></tr></tbody></table></div>
+            <p class="readiness-footnote">RLS being enabled and policies existing does not prove that every policy is correct. The separate multi-account role, project-isolation and document-access scenarios must be executed and recorded.</p>
+          </article>
+          <article class="panel readiness-watchlist-panel">
+            <div class="panel-heading"><div><h3>Configuration watchlist</h3><p>Items requiring administrator review before an institutional pilot.</p></div></div>
+            <div class="readiness-watch-item"><span class="readiness-watch-icon warning">!</span><div><strong>Leaked-password protection</strong><p>Supabase Security Advisor last reported this control disabled. Confirm whether it can be enabled on the current plan.</p></div></div>
+            <div class="readiness-watch-item"><span class="readiness-watch-icon review">↻</span><div><strong>Private Storage buckets</strong><p>Latest administrator-level check confirmed two private buckets, 10 MB limits and PDF/JPEG/PNG restrictions. Re-check in Supabase after any bucket-policy change.</p></div></div>
+            <div class="readiness-watch-item"><span class="readiness-watch-icon review">✓</span><div><strong>Backup and restoration</strong><p>Database exports and private Storage objects require separate handling. A successful isolated restore has not yet been recorded.</p></div></div>
+          </article>
+        </div>
+        <div class="readiness-resource-row">
+          <a class="readiness-resource-link" href="https://github.com/koromaalhajiabu/salone-onestop-landdesk/blob/main/docs/SECURITY-HARDENING-AND-PILOT-ACCEPTANCE.md" target="_blank" rel="noopener noreferrer">Security hardening and pilot acceptance guide</a>
+          <a class="readiness-resource-link" href="https://github.com/koromaalhajiabu/salone-onestop-landdesk/blob/main/docs/BACKUP-AND-RECOVERY-RUNBOOK.md" target="_blank" rel="noopener noreferrer">Backup and recovery runbook</a>
+          <a class="readiness-resource-link" href="https://github.com/koromaalhabu/salone-onestop-landdesk/actions" target="_blank" rel="noopener noreferrer">GitHub Actions history</a>
+        </div>
+      </section>
+
       <section class="view" id="view-security-mfa">
         <div class="page-heading"><div><span class="eyebrow">ACCOUNT SECURITY · AUTHENTICATOR</span><h2>Security and multi-factor authentication</h2><p>Protect privileged access with a time-based authenticator code and a verified AAL2 session.</p></div></div>
         <div class="notice warning mfa-disclosure"><b>ACCOUNT-LEVEL ENFORCEMENT:</b> Once a TOTP authenticator is verified, Supabase challenges this account at sign-in and the database requires AAL2 for privileged access. Other privileged accounts are unaffected until they enrol their own authenticator.</div>
@@ -404,7 +438,7 @@
   <script>document.getElementById("auth-year").textContent = new Date().getFullYear();</script>
   <script src="config.js"></script>
   <script src="auth-bootstrap.js"></script>
-  <script type="module" src="app.js"></script>
+  <script type="module" src="app.js?v=20261205-6"></script>
   <script nomodule>document.body.innerHTML='<p>This app needs a modern browser with JavaScript modules enabled.</p>';</script>
 </body>
 </html>
