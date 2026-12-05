@@ -938,33 +938,104 @@ input,select,textarea{accent-color:var(--green2)}
 }
 @media(prefers-reduced-motion:reduce){.view.active{animation:none}html{scroll-behavior:auto}}
 
-
-/* Core LandDesk modules: consistent, intentional 2-by-2 layout */
-.landdesk-core-modules{
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:18px;
-  align-items:stretch;
-  margin-top:20px;
-}
-.landdesk-core-modules>.panel{
-  grid-column:auto!important;
-  min-width:0;
-  min-height:190px;
-  display:flex;
-  flex-direction:column;
-  justify-content:flex-start;
-  padding:22px 23px;
-  border:1px solid #dfe8e2;
+/* Developer Panel: clearly grouped four-module architecture overview */
+.platform-core-section{
+  margin:0 0 18px;
+  padding:21px;
+  border:1px solid var(--ld-border,#e3eae5);
   border-radius:13px;
   background:#fff;
-  box-shadow:0 7px 22px rgba(20,49,39,.045);
+  box-shadow:var(--ld-shadow,0 8px 26px rgba(20,49,39,.045));
 }
-.landdesk-core-modules .panel-heading{margin:0 0 12px}
-.landdesk-core-modules .panel-heading h3{font-size:15px;line-height:1.35;margin:0;color:#173d33}
-.landdesk-core-modules .panel-heading p{font-size:10px;line-height:1.5;margin:5px 0 0;color:#78877f}
-.landdesk-core-modules .project-overview-copy{font-size:12px;line-height:1.75;color:#53665d;margin:0;max-width:62ch}
+.platform-core-heading{
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-between;
+  gap:16px;
+  margin:0 0 16px;
+}
+.platform-core-heading .eyebrow{
+  display:block;
+  margin:0 0 6px;
+}
+.platform-core-heading h3{
+  margin:0;
+  color:#173d33;
+  font-size:17px;
+  letter-spacing:-.025em;
+}
+.platform-core-heading p{
+  margin:6px 0 0;
+  color:#68796f;
+  font-size:11px;
+  line-height:1.55;
+}
+.platform-core-count{
+  flex:0 0 auto;
+  padding:7px 10px;
+  border:1px solid #e1e9e3;
+  border-radius:7px;
+  background:#f6f9f6;
+  color:#536b5c;
+  font-size:9px;
+  font-weight:850;
+  letter-spacing:.08em;
+}
+.platform-core-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
+  align-items:stretch;
+}
+.platform-core-card{
+  position:relative;
+  display:grid;
+  grid-template-columns:32px minmax(0,1fr);
+  align-content:start;
+  gap:0 12px;
+  min-width:0;
+  min-height:155px;
+  padding:17px 18px;
+  border:1px solid #e2eae4;
+  border-radius:11px;
+  background:linear-gradient(145deg,#fff 0%,#fbfdfb 100%);
+}
+.platform-core-number{
+  grid-row:1 / span 2;
+  display:grid;
+  place-items:center;
+  width:30px;
+  height:30px;
+  border-radius:8px;
+  background:#edf3ee;
+  color:#315c45;
+  font-size:10px;
+  font-weight:900;
+}
+.platform-core-card h4{
+  margin:1px 0 4px;
+  color:#173d33;
+  font-size:13px;
+  line-height:1.4;
+}
+.platform-core-subtitle{
+  margin:0;
+  color:#78877f;
+  font-size:10px;
+  line-height:1.5;
+  font-weight:650;
+}
+.platform-core-card>p:last-child{
+  grid-column:2;
+  margin:12px 0 0;
+  color:#53665d;
+  font-size:11px;
+  line-height:1.7;
+  overflow-wrap:anywhere;
+}
 @media(max-width:760px){
-  .landdesk-core-modules{grid-template-columns:1fr;gap:11px}
-  .landdesk-core-modules>.panel{min-height:0;padding:17px}
+  .platform-core-section{padding:15px}
+  .platform-core-heading{align-items:flex-start;flex-direction:column;gap:9px}
+  .platform-core-grid{grid-template-columns:1fr;gap:9px}
+  .platform-core-card{min-height:0;padding:15px}
 }
