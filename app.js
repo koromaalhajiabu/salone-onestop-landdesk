@@ -776,6 +776,15 @@ async function loadConnectedDataOnce(sessionOverride = null) {
     $("#auth-form").classList.remove("hidden");
   }
   if (!currentUser) { cases=[]; isStaff=false; canReview=false; isPlatformSuperAdmin=false; isPrivilegedAccount=false; platformWorkspaces=[]; services=[]; orgId=null; workspaceMemberships=[]; notificationRows=[]; mfaFactors=[]; loginMfaFactorId=null; loginMfaChallengeId=null; mfaEnrollment=null; forceAuthScreen=false; $("#mfa-login-panel").classList.add("hidden"); $("#auth-form").classList.remove("hidden"); updateChrome(); refreshViews(); syncAuthGate(); return; }
+  const invitationToken = new URLSearchParams(window.location.search).get("invite");
+  if (invitationToken) {
+    setAuthProgress("Checking your workspace invitation…");
+    const {data:invitationResult,error:invitationError}=await supabase.rpc("accept_workspace_invitation",{p_token:invitationToken});
+    if (invitationError) setMessage("#auth-message","Invitation was not accepted: "+(invitationError.message||"Check the invitation and verified email address."),true);
+    else setMessage("#auth-message","Workspace invitation accepted. You now have "+invitationResult.role+" access to "+invitationResult.workspace+".");
+    const cleanUrl=new URL(window.location.href); cleanUrl.searchParams.delete("invite");
+    window.history.replaceState({},document.title,cleanUrl.pathname+cleanUrl.search+cleanUrl.hash);
+  }
   setAuthProgress("Security checks passed. Loading your account permissions…");
   const {data:platformRole,error:platformRoleError}=await supabase.from("platform_admins").select("role").eq("user_id",currentUser.id).eq("is_active",true).maybeSingle();
   if(platformRoleError) console.warn("Platform role lookup:",platformRoleError.message);
@@ -828,8 +837,45 @@ async function loadPlatformWorkspaceMembers() {
   $("#platform-members").innerHTML=(data||[]).length ? data.map(member=>(
     '<tr><td><strong>'+escapeHtml(member.full_name||member.email)+'</strong><br><small class="muted">'+escapeHtml(member.email)+'</small></td><td><span class="status '+(member.role==="owner"?"completed":"under-review")+'">'+escapeHtml(member.role)+'</span></td><td>'+platformDate(member.joined_at)+'</td></tr>'
   )).join("") : '<tr><td colspan="3" class="empty-row">No members assigned yet.</td></tr>';
+  await loadPlatformWorkspaceInvitations(orgId);
 }
 
+async function loadPlatformWorkspaceInvitations(orgId) {
+  const host=$("#platform-invitations"); if(!host||!isPlatformSuperAdmin||!orgId)return;
+  host.innerHTML='<tr><td colspan="5" class="empty-row">Loading invitations…</td></tr>';
+  const {data,error}=await supabase.rpc("platform_list_workspace_invitations",{p_organization_id:orgId});
+  if(error){host.innerHTML='<tr><td colspan="5" class="empty-row">Invitation list unavailable.</td></tr>';console.error("Invitation list:",error.message);return;}
+  host.innerHTML=(data||[]).length?(data||[]).map(item=>{
+    const state=item.accepted_at?"Accepted":item.revoked_at?"Revoked":new Date(item.expires_at)<=new Date()?"Expired":"Pending";
+    const action=state==="Pending"?' <button class="table-action" type="button" data-invite-revoke="'+escapeHtml(item.id)+'">Revoke</button>':"";
+    return '<tr><td>'+escapeHtml(item.email)+'</td><td>'+escapeHtml(item.role)+'</td><td>'+platformDate(item.expires_at)+'</td><td>'+escapeHtml(state)+'</td><td>'+action+'</td></tr>';
+  }).join(""):'<tr><td colspan="5" class="empty-row">No invitations for this workspace.</td></tr>';
+}
+async function handlePlatformInviteSubmit(event) {
+  event.preventDefault(); if(!isPlatformSuperAdmin)return;
+  const orgId=$("#platform-workspace-select").value,email=$("#platform-invite-email").value.trim(),role=$("#platform-invite-role").value;
+  if(!orgId||!email||!role){setMessage("#platform-invite-message","Choose a workspace, email and role.",true);return;}
+  const button=$("#platform-invite-submit");button.disabled=true;setMessage("#platform-invite-message","Creating secure invitation…");
+  $("#platform-invite-link-wrap").classList.add("hidden");
+  try{
+    const {data,error}=await supabase.rpc("platform_create_workspace_invitation",{p_organization_id:orgId,p_email:email,p_role:role});
+    if(error)throw error;
+    const link=new URL("./",window.location.href);link.searchParams.set("invite",data.token);
+    $("#platform-invite-link").value=link.toString();$("#platform-invite-link-wrap").classList.remove("hidden");
+    setMessage("#platform-invite-message","Invitation created for "+data.email+". It expires in 7 days. Share the link privately with that recipient.");
+    $("#platform-invite-email").value="";
+    await loadPlatformWorkspaceInvitations(orgId);
+    await loadPlatformAdminOverview();
+  }catch(error){setMessage("#platform-invite-message",error.message||"Invitation could not be created.",true);}
+  finally{button.disabled=false;}
+}
+async function revokeWorkspaceInvitation(id) {
+  if(!isPlatformSuperAdmin||!id)return;
+  if(!window.confirm("Revoke this unused invitation? The recipient will no longer be able to accept it."))return;
+  const {error}=await supabase.rpc("platform_revoke_workspace_invitation",{p_invitation_id:id});
+  if(error){setMessage("#platform-invite-message",error.message||"Invitation could not be revoked.",true);return;}
+  await loadPlatformWorkspaceInvitations($("#platform-workspace-select").value);
+}
 async function loadPlatformAdminOverview() {
   if (!isPlatformSuperAdmin || !supabase) return;
   $("#platform-admin-identity").textContent=currentUser?.email||"Platform owner";
@@ -1214,10 +1260,14 @@ async function handleAuthSubmit(event) {
       const fullName = String(data.get("full_name") || "").trim();
       if (!fullName) throw new Error("Enter your full name.");
       if (password.length < 8) throw new Error("Your password must contain at least 8 characters.");
+      const signupRedirect = new URL(window.location.href);
+      signupRedirect.hash = "";
+      const invitationToken = new URLSearchParams(window.location.search).get("invite");
+      if (invitationToken) signupRedirect.searchParams.set("invite", invitationToken);
       const { data: result, error } = await supabase.auth.signUp({
         email,
         password,
-        options: { data: { full_name: fullName } }
+        options: { data: { full_name: fullName }, emailRedirectTo: signupRedirect.toString() }
       });
       if (error) throw error;
       if (result.session) {
@@ -1508,6 +1558,17 @@ function bindEvents(){
     showView(button.dataset.readinessView);
   });
   $("#platform-role-form").addEventListener("submit",handlePlatformRoleSubmit);
+  $("#platform-invite-form").addEventListener("submit",handlePlatformInviteSubmit);
+  $("#platform-invite-copy").addEventListener("click",async()=>{
+    const input=$("#platform-invite-link");
+    try{await navigator.clipboard.writeText(input.value);setMessage("#platform-invite-message","Invitation link copied.");}
+    catch(error){input.focus();input.select();setMessage("#platform-invite-message","Select and copy the invitation link manually.");}
+  });
+  $("#platform-invitations").addEventListener("click",event=>{
+    const button=event.target.closest("[data-invite-revoke]");
+    if(button)revokeWorkspaceInvitation(button.dataset.inviteRevoke);
+  });
+  $("#platform-workspace-select").addEventListener("change",event=>loadPlatformWorkspaceInvitations(event.currentTarget.value));
   $("#platform-workspace-select").addEventListener("change",loadPlatformWorkspaceMembers);
   $("#platform-workspaces").addEventListener("click",event=>{
     const button=event.target.closest("[data-platform-open]");
