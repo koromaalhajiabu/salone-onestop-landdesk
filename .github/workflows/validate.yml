@@ -41,12 +41,16 @@ jobs:
           node --check auth-bootstrap.js
           node --check dashboard.js
           node --check project-operations.js
+          node --check project-assurance.mjs
           node --check config.js
           node --check sw.js
           node --check scripts/security-release-checks.mjs
 
       - name: Run security and release checks
         run: node scripts/security-release-checks.mjs
+
+      - name: Run project assurance unit tests
+        run: node scripts/test-project-assurance.mjs
 
       - name: Check HTML IDs and navigation targets
         run: |
@@ -73,7 +77,7 @@ jobs:
           const closes = (stripped.match(/\}/g) || []).length;
           if (opens !== closes) throw new Error(`CSS brace mismatch: ${opens} opening, ${closes} closing.`);
           const sw = readFileSync('sw.js', 'utf8');
-          for (const asset of ['./', './index.html', './styles.css', './config.js', './app.js', './auth-bootstrap.js', './dashboard.js', './project-operations.js', './manifest.webmanifest', './icon.svg']) {
+          for (const asset of ['./', './index.html', './styles.css', './config.js', './app.js', './auth-bootstrap.js', './dashboard.js', './project-operations.js', './project-assurance.mjs', './manifest.webmanifest', './icon.svg']) {
             if (!sw.includes(asset)) throw new Error('Service worker does not precache ' + asset);
           }
           console.log(`CSS check passed: ${opens} balanced rules; PWA asset list passed.`);
