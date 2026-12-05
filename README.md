@@ -26,6 +26,7 @@ See:
 - [Project Operations Data Model](docs/PROJECT-OPERATIONS-DATA-MODEL.md)
 - [Project Role Permission and Acceptance Tests](docs/PROJECT-ROLE-ACCEPTANCE-TESTS.md)
 - [Security Hardening and Pilot Acceptance Record](docs/SECURITY-HARDENING-AND-PILOT-ACCEPTANCE.md)
+- [Production Readiness and Controlled Pilot Release Plan](docs/PRODUCTION-READINESS-AND-CONTROLLED-PILOT.md)
 
 ## Implemented project-operations foundation
 
