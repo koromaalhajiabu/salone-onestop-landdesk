@@ -11,7 +11,7 @@ LandDesk is being developed as a project-operations workspace for organisations 
 
 The product is deliberately **not** a national land registry, cadastral mapping platform, legal title system or replacement for the Ministry of Lands' online services, the National Land Commission (NLC), OARG, SLLAP or statutory grievance mechanisms.
 
-See [Product Direction and Non-Duplication Decision](docs/PRODUCT-DIRECTION-AND-NON-DUPLICATION.md) for the research, product boundary, evidence and roadmap.
+See [Product Direction and Non-Duplication Decision](docs/PRODUCT-DIRECTION-AND-NON-DUPLICATION.md) for the research, product boundary, evidence and roadmap. See also the [Proposed Project Operations Data Model](docs/PROJECT-OPERATIONS-DATA-MODEL.md) for the planned tables, permissions, privacy controls and pilot scope.
 
 ## Why the product direction changed
 
