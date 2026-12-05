@@ -59,11 +59,15 @@ const pilotAcceptanceScenarios = Object.freeze([
   {key:"document-controller-scope",title:"Document Controller evidence-only permissions",roles:"Document Controller",group:"LandDesk project roles",expected:"A Document Controller can upload permitted project evidence but cannot create or update work items, sites, asset references, consultation records or RAP/LRP commitments.",steps:"Sign in as a Document Controller. Upload a harmless synthetic evidence file and attempt each prohibited operational write."},
   {key:"project-auditor-read-only",title:"LandDesk Project Auditor is read-only",roles:"Project Auditor",group:"LandDesk project roles",expected:"A Project Auditor can view project records and activity history but cannot create, update or delete project records, upload evidence or change team membership.",steps:"Sign in as a project Auditor. Verify the project is readable, then attempt work, site, asset, consultation, commitment, evidence and membership writes."},
   {key:"project-cross-project-isolation",title:"LandDesk project-to-project isolation",roles:"Member of Project A; no membership in Project B",group:"LandDesk project roles",expected:"A user authorised for Project A cannot list, read, update or download Project B records or evidence by using a known ID or storage path.",steps:"Create two synthetic projects. Sign in as a member of Project A only. Attempt direct queries and file access for Project B using known synthetic IDs."},
-  {key:"project-owner-admin-controls",title:"Workspace Owner/Admin project controls",roles:"Workspace Owner or Administrator",group:"LandDesk project roles",expected:"An authorised workspace Owner/Admin can register projects and manage project membership, while project decisions remain subject to statutory authority boundaries.",steps:"Sign in as a separate Owner/Admin account. Create a synthetic project, add and remove an existing workspace member, then verify all changes appear in the activity history."}
+  {key:"project-owner-admin-controls",title:"Workspace Owner/Admin project controls",roles:"Workspace Owner or Administrator",group:"LandDesk project roles",expected:"An authorised workspace Owner/Admin can register projects and manage project membership, while project decisions remain subject to statutory authority boundaries.",steps:"Sign in as a separate Owner/Admin account. Create a synthetic project, add and remove an existing workspace member, then verify all changes appear in the activity history."},
+  {key:"project-evidence-isolation",title:"Project evidence object and metadata isolation",roles:"Project A member; no membership in Project B",group:"Project evidence security",expected:"A user who is a member of Project A cannot list, read metadata for or download Project B evidence by using a known evidence ID or Storage object path.",steps:"Create harmless PDF evidence in two synthetic projects. Sign in as the Project A-only member. Attempt metadata lookup and object download for Project B using its known IDs and path. Confirm no object content or signed URL is returned."},
+  {key:"backup-restore-drill",title:"Database and private-file backup restore drill",roles:"Platform administrator and recovery operator",group:"Recovery readiness",expected:"A database export and separate private Storage export are restored into an isolated environment; record counts, object checksums, access controls, recovery time and the data owner's sign-off are verified.",steps:"Follow the backup and recovery runbook. Restore the database and both private evidence buckets into an isolated project. Verify representative records, object checksums, access policies and signed-link behavior. Record actual recovery time, data-loss window and an evidence reference. Never use production personal or land-title records."},
+  {key:"deployment-smoke-test",title:"Release validation and deployed-site smoke test",roles:"Platform administrator / release operator",group:"Deployment assurance",expected:"The frontend validation workflow and GitHub Pages deployment both complete successfully for the same release, and the deployed app loads, authenticates and opens the protected Developer Panel without console errors.",steps:"Check the latest frontend validation and Pages deployment workflows. Confirm they reference the same commit. Open the deployed URL in a clean browser session, sign in, inspect the Developer Panel and readiness centre, and record the deployed commit and test evidence reference."}
 
 ]);
 let pilotAcceptanceRows = [];
 let pilotAcceptanceOrganizationId = null;
+let readinessOrganizationId = null;
 const projectOperations = createProjectOperations({getSupabase:()=>supabase,getUser:()=>currentUser,getOrgId:()=>orgId,canManage:()=>canManageWorkspaceOperations()});
 
 const demoCases = [
@@ -108,6 +112,7 @@ function updateChrome() {
   $("#profile-button").textContent = currentUser ? (currentUser.email || "U").slice(0,2).toUpperCase() : "KL";
   $("#demo-staff-controls").classList.toggle("hidden", connected);
   $("#platform-admin-nav").classList.toggle("hidden", !isPlatformSuperAdmin);
+  $("#readiness-centre-nav").classList.toggle("hidden", !isPlatformSuperAdmin);
   $("#security-mfa-nav").classList.toggle("hidden", !isPrivilegedAccount);
   $("#pilot-acceptance-nav").classList.toggle("hidden", !canAccessPilotAcceptanceCentre());
   $("#backup-recovery-nav").classList.toggle("hidden", !canManageWorkspaceOperations());
@@ -130,14 +135,15 @@ function showView(view) {
   $$(".view").forEach(section => section.classList.toggle("active", section.id === `view-${view}`));
   $$(".nav-btn").forEach(button => button.classList.toggle("active", button.dataset.view === view));
   if (view === "platform-admin" && !isPlatformSuperAdmin) { showView("overview"); return; }
+  if (view === "readiness-centre" && !isPlatformSuperAdmin) { showView("overview"); return; }
   if (view === "security-mfa" && !isPrivilegedAccount) { showView("overview"); return; }
   if (view === "pilot-acceptance" && !canAccessPilotAcceptanceCentre()) { showView("overview"); return; }
   if (view === "backup-recovery" && !canManageWorkspaceOperations()) { showView("overview"); return; }
   if (view === "case-assignments" && !canManageWorkspaceOperations()) { showView("overview"); return; }
   if (view === "project-operations" && !isStaff) { showView("overview"); return; }
-  const label = ({"security-mfa":"Security & MFA","project-operations":"Project assurance",overview:"Overview","new-case":"Register work item","my-cases":"Project work items","documents":"Document centre","notifications":"Notifications","backup-recovery":"Backup & recovery","pilot-acceptance":"Pilot acceptance & testing","case-assignments":"Work assignments","officer-desk":"Project review",audit:"Audit trail","platform-admin":"Platform administration"})[view] || "Overview";
+  const label = ({"security-mfa":"Security & MFA","project-operations":"Project assurance",overview:"Overview","new-case":"Register work item","my-cases":"Project work items","documents":"Document centre","notifications":"Notifications","backup-recovery":"Backup & recovery","pilot-acceptance":"Pilot acceptance & testing","case-assignments":"Work assignments","officer-desk":"Project review",audit:"Audit trail","platform-admin":"Platform administration","readiness-centre":"Security & pilot readiness"})[view] || "Overview";
   $("#crumb-label").textContent=label;
-  $("#page-title").textContent=({overview:"Project delivery assurance","new-case":"Register a project work item","my-cases":"Project work register","documents":"Secure supporting documents","notifications":"Your notifications","backup-recovery":"Backup & recovery readiness","case-assignments":"Assignment and deadline control","management-dashboard":"Project operations dashboard","project-operations":"Project assurance workspace","approval-queue":"Approval & decisions","officer-desk":"Project review desk","pilot-acceptance":"Pilot acceptance and testing centre","security-mfa":"Account security and MFA",audit:"Accountability and audit trail"})[view] || label;
+  $("#page-title").textContent=({overview:"Project delivery assurance","new-case":"Register a project work item","my-cases":"Project work register","documents":"Secure supporting documents","notifications":"Your notifications","backup-recovery":"Backup & recovery readiness","case-assignments":"Assignment and deadline control","management-dashboard":"Project operations dashboard","project-operations":"Project assurance workspace","approval-queue":"Approval & decisions","officer-desk":"Project review desk","pilot-acceptance":"Pilot acceptance and testing centre","security-mfa":"Account security and MFA",audit:"Accountability and audit trail","readiness-centre":"Security and pilot readiness"})[view] || label;
   if (view === "my-cases") renderCaseTable();
   if (view === "documents") loadDocumentCentre();
   if (view === "notifications") loadNotifications();
@@ -148,6 +154,7 @@ function showView(view) {
   if (view === "project-operations") projectOperations.load();
   if (view === "approval-queue") loadApprovalQueue();
   if (view === "platform-admin") loadPlatformWorkspaceMembers();
+  if (view === "readiness-centre") loadLandDeskReadinessCentre();
   if (view === "pilot-acceptance") loadPilotAcceptanceCentre();
   if (view === "security-mfa") loadMfaSettings();
   window.scrollTo({top:0,behavior:"smooth"});
@@ -840,6 +847,222 @@ async function loadPlatformAdminOverview() {
   await loadPlatformWorkspaceMembers();
 }
 
+
+function readinessStatusLabel(status) {
+  const labels = {
+    passed: "Passed",
+    failed: "Failed",
+    blocked: "Blocked",
+    in_progress: "In progress",
+    not_tested: "Not Tested",
+    review: "Manual review",
+    warning: "Warning"
+  };
+  return labels[status] || "Not Tested";
+}
+
+function readinessScenarioStatus(latestByScenario, keys) {
+  const records = keys.map(key => latestByScenario.get(key) || null);
+  if (records.some(row => row?.result_status === "failed")) return "failed";
+  if (records.some(row => row?.result_status === "blocked")) return "blocked";
+  if (records.every(row => row?.result_status === "passed")) return "passed";
+  if (records.some(Boolean)) return "in_progress";
+  return "not_tested";
+}
+
+function readinessCard(title, status, detail, actionHtml = "") {
+  return '<article class="readiness-check-card readiness-' + escapeHtml(status) + '">' +
+    '<div class="readiness-check-top"><h3>' + escapeHtml(title) + '</h3>' +
+    '<span class="readiness-status readiness-status-' + escapeHtml(status) + '">' + readinessStatusLabel(status) + '</span></div>' +
+    '<p>' + escapeHtml(detail) + '</p>' + actionHtml + '</article>';
+}
+
+function readinessViewButton(view, label) {
+  return '<button class="button button-outline readiness-action" type="button" data-readiness-view="' + escapeHtml(view) + '">' + escapeHtml(label) + '</button>';
+}
+
+async function fetchReadinessDeployment() {
+  const endpoint = "https://api.github.com/repos/koromaalhajiabu/salone-onestop-landdesk/actions/runs?per_page=20";
+  const response = await fetch(endpoint, {
+    headers: { Accept: "application/vnd.github+json" },
+    cache: "no-store"
+  });
+  if (!response.ok) throw new Error("GitHub Actions returned HTTP " + response.status + ".");
+  const payload = await response.json();
+  const runs = payload.workflow_runs || [];
+  const pages = runs.find(run => String(run.name || "").toLowerCase().includes("pages build and deployment"));
+  const validation = runs.find(run => String(run.name || "").toLowerCase().includes("validate landdesk frontend"));
+  if (!pages && !validation) return { status: "not_tested", detail: "No recent Pages deployment or frontend validation run was returned." };
+  const formatRun = run => {
+    if (!run) return "not found";
+    if (run.status !== "completed") return run.status || "unknown";
+    return run.conclusion || "completed";
+  };
+  let status = "in_progress";
+  if ((pages && pages.conclusion === "failure") || (validation && validation.conclusion === "failure")) status = "failed";
+  else if (pages?.status === "completed" && pages?.conclusion === "success" &&
+           validation?.status === "completed" && validation?.conclusion === "success") status = "passed";
+  else if (pages?.status === "completed" && pages?.conclusion !== "success") status = "blocked";
+  const detail = "Pages: " + formatRun(pages) + "; frontend validation: " + formatRun(validation) +
+    (pages?.head_sha && validation?.head_sha && pages.head_sha !== validation.head_sha
+      ? ". The latest runs are for different commits; rerun validation for the deployed commit."
+      : pages?.head_sha && validation?.head_sha
+        ? ". Both latest runs reference the same commit."
+        : ".");
+  return {
+    status,
+    detail,
+    pagesUrl: pages?.html_url || "https://github.com/koromaalhajiabu/salone-onestop-landdesk/actions",
+    checkedAt: new Date().toISOString()
+  };
+}
+
+async function loadLandDeskReadinessCentre() {
+  const host = $("#readiness-check-grid");
+  const select = $("#readiness-workspace-select");
+  if (!host || !select) return;
+  if (!isPlatformSuperAdmin || !currentUser) {
+    host.innerHTML = '<div class="empty-state">This centre is restricted to the authenticated Platform Super Admin.</div>';
+    return;
+  }
+  if (!connected || !supabase) {
+    host.innerHTML = '<div class="empty-state">A connected Supabase session is required. Demo-mode checks are not valid security evidence.</div>';
+    return;
+  }
+
+  host.innerHTML = '<div class="empty-state">Running live checks and loading saved test evidence…</div>';
+  $("#readiness-database-table").innerHTML = '<tr><td colspan="4" class="empty-row">Checking database metadata…</td></tr>';
+  $("#readiness-last-checked").textContent = "Checks in progress…";
+
+  const orgResult = await supabase.from("organizations").select("id,name").order("name");
+  if (orgResult.error) {
+    host.innerHTML = '<div class="empty-state">Workspace evidence could not be loaded: ' + escapeHtml(orgResult.error.message) + '</div>';
+    $("#readiness-summary").textContent = "Readiness is undetermined because the workspace evidence register is unavailable.";
+    return;
+  }
+  const organizations = orgResult.data || [];
+  const previous = readinessOrganizationId;
+  if (!organizations.some(org => org.id === readinessOrganizationId)) {
+    readinessOrganizationId = organizations.find(org => org.id === orgId)?.id || organizations[0]?.id || null;
+  }
+  select.innerHTML = organizations.length
+    ? organizations.map(org => '<option value="' + escapeHtml(org.id) + '">' + escapeHtml(org.name || "Workspace") + '</option>').join("")
+    : '<option value="">No workspace available</option>';
+  if (readinessOrganizationId) select.value = readinessOrganizationId;
+  if (previous && readinessOrganizationId !== previous) select.value = readinessOrganizationId;
+
+  const [snapshotResult, mfaResult, factorResult, aalResult, testsResult, deploymentResult] = await Promise.all([
+    supabase.rpc("landdesk_readiness_snapshot"),
+    supabase.rpc("landdesk_mfa_status"),
+    supabase.auth.mfa.listFactors(),
+    supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
+    readinessOrganizationId
+      ? supabase.from("pilot_acceptance_test_results")
+          .select("scenario_key,scenario_title,result_status,tested_at,tested_role,evidence_reference")
+          .eq("organization_id", readinessOrganizationId)
+          .order("tested_at", { ascending: false }).limit(250)
+      : Promise.resolve({ data: [], error: null }),
+    fetchReadinessDeployment().catch(error => ({ status: "blocked", detail: error.message || "GitHub Actions could not be checked." }))
+  ]);
+
+  const snapshot = snapshotResult.data || {};
+  const tableRows = snapshot.project_tables || [];
+  const expectedTableNames = [
+    "projects","project_members","project_work_items","consultation_events",
+    "resettlement_commitments","project_evidence","project_activity","project_sites","affected_asset_refs"
+  ];
+  const tableMap = new Map(tableRows.map(row => [row.table_name, row]));
+  const tableAuditPassed = expectedTableNames.every(name => {
+    const row = tableMap.get(name);
+    return row && row.exists === true && row.rls_enabled === true && Number(row.policy_count) > 0;
+  });
+  const noPublicDefiners = Number(snapshot.public_security_definer_count) === 0;
+  let databaseStatus = "passed";
+  let databaseDetail = "All nine project tables exist, have RLS enabled and have at least one policy. No SECURITY DEFINER function was found in the public schema.";
+  if (snapshotResult.error) {
+    databaseStatus = "blocked";
+    databaseDetail = "The authenticated database snapshot failed: " + snapshotResult.error.message;
+  } else if (!tableAuditPassed || !noPublicDefiners) {
+    databaseStatus = "failed";
+    databaseDetail = "The database metadata check found a missing table, disabled RLS, a table without policies or a public SECURITY DEFINER function. Review the table below.";
+  }
+
+  const testRows = testsResult.data || [];
+  const latestByScenario = new Map();
+  testRows.forEach(row => {
+    if (!latestByScenario.has(row.scenario_key)) latestByScenario.set(row.scenario_key, row);
+  });
+  const roleKeys = [
+    "project-manager-scope","resettlement-lead-scope","social-safeguards-scope",
+    "community-liaison-scope","document-controller-scope","project-auditor-read-only",
+    "project-owner-admin-controls"
+  ];
+  const roleStatus = testsResult.error ? "blocked" : readinessScenarioStatus(latestByScenario, roleKeys);
+  const roleEvidenceCount = roleKeys.filter(key => latestByScenario.get(key)?.result_status === "passed").length;
+  const isolationKeys = ["workspace-isolation","project-cross-project-isolation"];
+  const isolationStatus = testsResult.error ? "blocked" : readinessScenarioStatus(latestByScenario, isolationKeys);
+  const isolationCount = isolationKeys.filter(key => latestByScenario.get(key)?.result_status === "passed").length;
+  const documentKeys = ["document-isolation","project-evidence-isolation"];
+  const documentStatus = testsResult.error ? "blocked" : readinessScenarioStatus(latestByScenario, documentKeys);
+  const documentCount = documentKeys.filter(key => latestByScenario.get(key)?.result_status === "passed").length;
+  const backupStatus = testsResult.error ? "blocked" : readinessScenarioStatus(latestByScenario, ["backup-restore-drill"]);
+
+  const factors = factorResult.data?.totp || [];
+  const verifiedFactors = factors.filter(factor => factor.status === "verified");
+  const currentAal = aalResult.data?.currentLevel || "aal1";
+  let mfaStatus = "blocked";
+  let mfaDetail = "MFA status could not be verified. Reopen Security & MFA and check the authenticated session.";
+  if (mfaResult.error || factorResult.error || aalResult.error) {
+    mfaDetail = "Live MFA inspection failed: " + (mfaResult.error?.message || factorResult.error?.message || aalResult.error?.message || "unknown error");
+  } else if (!mfaResult.data?.database_enforcement || verifiedFactors.length === 0) {
+    mfaDetail = "No verified TOTP authenticator is enforcing AAL2 for this privileged account. Enrol and verify an authenticator before pilot approval.";
+  } else if (currentAal !== "aal2") {
+    mfaStatus = "in_progress";
+    mfaDetail = "A verified authenticator exists, but this session is currently " + currentAal.toUpperCase() + ". Re-authenticate at AAL2 to confirm enforcement.";
+  } else {
+    mfaStatus = "passed";
+    mfaDetail = "A verified TOTP authenticator is present and the current privileged session is AAL2.";
+  }
+
+  const deployment = deploymentResult || { status: "blocked", detail: "GitHub deployment status could not be checked." };
+  if (testsResult.error) console.error("Readiness test evidence:", testsResult.error.message);
+  const cards = [
+    readinessCard("Database access-control baseline", databaseStatus, databaseDetail),
+    readinessCard("Project role permissions", roleStatus, testsResult.error ? "Pilot test evidence is unavailable: " + testsResult.error.message : roleEvidenceCount + " of " + roleKeys.length + " required role scenarios have a latest Passed result.", readinessViewButton("pilot-acceptance","Open role test register")),
+    readinessCard("Workspace and project isolation", isolationStatus, testsResult.error ? "Isolation evidence is unavailable: " + testsResult.error.message : isolationCount + " of " + isolationKeys.length + " required isolation scenarios have a latest Passed result.", readinessViewButton("pilot-acceptance","Open isolation tests")),
+    readinessCard("Private document and evidence security", documentStatus, testsResult.error ? "Document evidence is unavailable: " + testsResult.error.message : documentCount + " of " + documentKeys.length + " required document scenarios have a latest Passed result.", readinessViewButton("pilot-acceptance","Open document tests")),
+    readinessCard("Privileged multi-factor authentication", mfaStatus, mfaDetail, readinessViewButton("security-mfa","Open Security & MFA")),
+    readinessCard("Database and file recovery drill", backupStatus, backupStatus === "passed" ? "The latest recorded database and Storage restore drill passed." : "No successful isolated restore drill is recorded for this workspace. Follow the recovery runbook and save the evidence.", '<a class="readiness-action-link" href="https://github.com/koromaalhajiabu/salone-onestop-landdesk/blob/main/docs/BACKUP-AND-RECOVERY-RUNBOOK.md" target="_blank" rel="noopener noreferrer">Open recovery runbook</a>'),
+    readinessCard("GitHub validation and Pages deployment", deployment.status, deployment.detail, '<a class="readiness-action-link" href="https://github.com/koromaalhajiabu/salone-onestop-landdesk/actions" target="_blank" rel="noopener noreferrer">Open deployment history</a>'),
+    readinessCard("Private Storage configuration", "review", "Last administrator-level database review on 05 Dec 2026 confirmed both evidence buckets were private, limited to 10 MB and restricted to PDF, JPEG and PNG. The signed-in browser cannot independently inspect bucket administration metadata; re-check it in the Supabase dashboard before each pilot.", '<a class="readiness-action-link" href="https://supabase.com/dashboard/project/pytfjomehpdmryetxtlo/storage/buckets" target="_blank" rel="noopener noreferrer">Review Storage buckets</a>'),
+    readinessCard("Supabase Auth security advisory", "warning", "The latest Supabase Security Advisor review on 05 Dec 2026 reported leaked-password protection disabled. This is a configuration warning, not a passed application test. Review the project Auth security settings and the plan availability.", '<a class="readiness-action-link" href="https://supabase.com/dashboard/project/pytfjomehpdmryetxtlo" target="_blank" rel="noopener noreferrer">Open Supabase project</a>')
+  ];
+  host.innerHTML = cards.join("");
+
+  const passedCount = cards.filter(card => card.includes("readiness-status-passed")).length;
+  const failedCount = cards.filter(card => card.includes("readiness-status-failed") || card.includes("readiness-status-blocked")).length;
+  const remainingCount = cards.length - passedCount - failedCount;
+  const gatePassed = cards.every(card => card.includes("readiness-status-passed"));
+  $("#readiness-summary").innerHTML =
+    '<div class="readiness-gate ' + (gatePassed ? "readiness-gate-pass" : "readiness-gate-hold") + '">' +
+      '<strong>' + (gatePassed ? "Pilot gate: evidence complete" : "Pilot gate: not ready for controlled institutional use") + '</strong>' +
+      '<span>' + (gatePassed ? "All displayed checks have a latest Passed status." : "Unresolved security, evidence or recovery checks remain. Do not treat this dashboard as statutory approval or production certification.") + '</span>' +
+    '</div>' +
+    '<div class="readiness-counts"><span><b>' + passedCount + '</b> Passed</span><span><b>' + failedCount + '</b> Failed / Blocked</span><span><b>' + remainingCount + '</b> Not complete / Review</span></div>';
+
+  $("#readiness-database-table").innerHTML = tableRows.length
+    ? tableRows.map(row => {
+        const state = !row.exists ? "Missing" : !row.rls_enabled ? "RLS disabled" : Number(row.policy_count) < 1 ? "No policies" : "RLS on";
+        const good = row.exists && row.rls_enabled && Number(row.policy_count) > 0;
+        return '<tr><td><strong>' + escapeHtml(row.table_name) + '</strong></td><td>' + (row.exists ? "Yes" : "No") + '</td><td>' + (row.rls_enabled ? "Enabled" : "Disabled") + '</td><td><span class="readiness-mini-state ' + (good ? "good" : "bad") + '">' + escapeHtml(state) + '</span> · ' + Number(row.policy_count || 0) + ' policy/policies</td></tr>';
+      }).join("")
+    : '<tr><td colspan="4" class="empty-row">' + escapeHtml(snapshotResult.error?.message || "No table metadata was returned.") + '</td></tr>';
+
+  const checkedAt = snapshot.checked_at || new Date().toISOString();
+  const deployChecked = deployment.checkedAt ? " · GitHub checked " + formatDate(deployment.checkedAt) : "";
+  $("#readiness-last-checked").textContent = "Database snapshot: " + formatDate(checkedAt) + deployChecked;
+}
+
 async function handlePlatformRoleSubmit(event) {
   event.preventDefault();
   if (!isPlatformSuperAdmin) return;
@@ -1242,6 +1465,14 @@ function bindEvents(){
       if(open){const id=open.dataset.notificationOpen,caseId=open.dataset.notificationCase;await markNotificationRead(id);openCase(caseId);}
       else if(read) await markNotificationRead(read.dataset.notificationRead);
     }catch(error){alert(error.message||"Notification action could not be completed.");}
+  });
+  $("#readiness-refresh").addEventListener("click",loadLandDeskReadinessCentre);
+  $("#readiness-workspace-select").addEventListener("change",event=>{readinessOrganizationId=event.currentTarget.value;loadLandDeskReadinessCentre();});
+  $("#readiness-check-grid").addEventListener("click",event=>{
+    const button=event.target.closest("[data-readiness-view]");
+    if(!button)return;
+    if(button.dataset.readinessView==="pilot-acceptance" && readinessOrganizationId) pilotAcceptanceOrganizationId=readinessOrganizationId;
+    showView(button.dataset.readinessView);
   });
   $("#platform-role-form").addEventListener("submit",handlePlatformRoleSubmit);
   $("#platform-workspace-select").addEventListener("change",loadPlatformWorkspaceMembers);
