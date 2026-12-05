@@ -713,6 +713,10 @@ async function removeMfaFactor(factorId) {
 }
 
 let connectedDataLoadPromise = null;
+function setAuthProgress(message) {
+  if ($("#auth-message") && !$("#app-shell").hidden) return;
+  setMessage("#auth-message", message);
+}
 function loadConnectedData() {
   if (connectedDataLoadPromise) return connectedDataLoadPromise;
   connectedDataLoadPromise = loadConnectedDataOnce().finally(() => {
@@ -721,8 +725,10 @@ function loadConnectedData() {
   return connectedDataLoadPromise;
 }
 async function loadConnectedDataOnce() {
+  setAuthProgress("Session found. Checking account security…");
   const {data:{session}}=await supabase.auth.getSession(); currentUser=session?.user||null;
   if (currentUser) {
+    setAuthProgress("Checking your account security settings…");
     const {data:securityStatus,error:securityStatusError}=await supabase.rpc("landdesk_mfa_status");
     if (securityStatusError) {
       forceAuthScreen=true;
@@ -733,6 +739,7 @@ async function loadConnectedDataOnce() {
       return;
     }
     isPrivilegedAccount=Boolean(securityStatus?.is_privileged);
+    setAuthProgress("Verifying your sign-in assurance level…");
     const {data:aalData,error:aalError}=await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
     if (aalError) {
       forceAuthScreen=true;
@@ -763,27 +770,33 @@ async function loadConnectedDataOnce() {
     $("#auth-form").classList.remove("hidden");
   }
   if (!currentUser) { cases=[]; isStaff=false; canReview=false; isPlatformSuperAdmin=false; isPrivilegedAccount=false; platformWorkspaces=[]; services=[]; orgId=null; workspaceMemberships=[]; notificationRows=[]; mfaFactors=[]; loginMfaFactorId=null; loginMfaChallengeId=null; mfaEnrollment=null; forceAuthScreen=false; $("#mfa-login-panel").classList.add("hidden"); $("#auth-form").classList.remove("hidden"); updateChrome(); refreshViews(); syncAuthGate(); return; }
+  setAuthProgress("Security checks passed. Loading your account permissions…");
   const {data:platformRole,error:platformRoleError}=await supabase.from("platform_admins").select("role").eq("user_id",currentUser.id).eq("is_active",true).maybeSingle();
   if(platformRoleError) console.warn("Platform role lookup:",platformRoleError.message);
   isPlatformSuperAdmin=platformRole?.role==="platform_super_admin";
+  setAuthProgress("Loading your workspace membership…");
   const {data:members,error:memberError}=await supabase.from("organization_members").select("organization_id, role").eq("user_id",currentUser.id);
   if(memberError) console.warn("Membership lookup:",memberError.message);
   workspaceMemberships=members||[];
   isStaff=!!members?.some(m=>["owner","admin","officer","reviewer","auditor"].includes(m.role));
   canReview=!!members?.some(m=>["owner","admin","officer","reviewer"].includes(m.role));
   orgId=members?.[0]?.organization_id||null;
+  setAuthProgress("Loading workspace services…");
   const {data:svc, error:serviceError}=await supabase.from("service_catalog").select("id, name, organization_id, department_name").eq("is_active",true).order("name");
   if(serviceError) console.warn("Service catalogue:",serviceError.message);
   services=svc||[];
+  setAuthProgress("Loading project work items…");
   let query=supabase.from("applications").select("*").order("updated_at",{ascending:false}).limit(200);
   if(!isStaff) query=query.eq("applicant_user_id",currentUser.id);
   const {data,error}=await query;
   if(error){console.error(error);cases=[];setMessage("#form-message","Could not load project work items. Check the database setup and access policies.",true);} else cases=(data||[]).map(row=>({...row, service_type:row.service_name||row.service_type||"Project work item", documents:row.document_checklist||{}}));
+  setAuthProgress("Loading workspace activity…");
   const {data:events,error:eventError}=await supabase.from("application_events").select("id, application_id, action, actor_label, created_at, applications(reference_code)").order("created_at",{ascending:false}).limit(100);
   audit=eventError?[]:(events||[]).map(ev=>({id:ev.id,reference_code:ev.applications?.reference_code||"Case",action:ev.action,actor:ev.actor_label||"System",at:ev.created_at}));
   updateChrome();refreshViews();syncAuthGate();
+  setAuthProgress("Loading your notifications…");
   await loadNotifications();
-  if(isPlatformSuperAdmin) await loadPlatformAdminOverview();
+  if(isPlatformSuperAdmin) { setAuthProgress("Loading administrator workspace details…"); await loadPlatformAdminOverview(); }
 }
 
 
@@ -1134,8 +1147,10 @@ async function updateCaseStatus(id,status,note="") {
   audit.unshift({id:`audit-${Date.now()}`,reference_code:item.reference_code,action:`Status changed to ${status}${note?`: ${note}`:""}`,actor:"Demo Officer",at:item.updated_at});saveDemo();refreshViews();
 }
 
+let authSubmitInProgress = false;
 async function handleAuthSubmit(event) {
   event.preventDefault();
+  if (authSubmitInProgress) return;
   const form = event.currentTarget;
   if (!form.reportValidity()) {
     const emailInput = $("#auth-email");
@@ -1162,6 +1177,7 @@ async function handleAuthSubmit(event) {
   const password = String(data.get("password") || "");
   const submit = $("#auth-submit");
   const originalSubmitLabel = submit.textContent;
+  authSubmitInProgress = true;
   submit.disabled = true;
   submit.textContent = "Signing in…";
   setMessage("#auth-message", "Processing…");
@@ -1222,6 +1238,7 @@ async function handleAuthSubmit(event) {
     }
     setMessage("#auth-message", message, true);
   } finally {
+    authSubmitInProgress = false;
     submit.disabled = false;
     submit.textContent = originalSubmitLabel;
   }
@@ -1433,14 +1450,8 @@ function bindEvents(){
   // Bind sign-in first so optional panel setup cannot leave the login form inert.
   const authForm = $("#auth-form");
   if (authForm && !authForm.dataset.authHandlerBound) {
-    // Keep keyboard submission and an explicit button-click path.
+    // Native form submission handles both button clicks and Enter; do not submit twice.
     authForm.addEventListener("submit", handleAuthSubmit);
-    const authSubmit = $("#auth-submit");
-    if (authSubmit) {
-      authSubmit.addEventListener("click", () => {
-        handleAuthSubmit({ preventDefault() {}, currentTarget: authForm });
-      });
-    }
     authForm.dataset.authHandlerBound = "true";
   }
   try { projectOperations.bind(); }
