@@ -13,6 +13,8 @@ The product is deliberately **not** a national land registry, cadastral mapping 
 
 See [Product Direction and Non-Duplication Decision](docs/PRODUCT-DIRECTION-AND-NON-DUPLICATION.md) for the research and product boundary. The [Project Operations Data Model](docs/PROJECT-OPERATIONS-DATA-MODEL.md) distinguishes implemented project records from later privacy-sensitive modules.
 
+For the broader Ministry target, see the [Ministry-Grade Reference Architecture](docs/MINISTRY-GRADE-REFERENCE-ARCHITECTURE.md). It maps workflows across Surveys and Lands, Country Planning, Housing, GIS and Remote Sensing, Policy/Planning/Project Development, Administration and cross-cutting functions. This is a proposed roadmap, not a claim that those modules are already implemented. The recommended approach is to integrate with official Ministry/NLC systems rather than duplicate statutory registries or decisions.
+
 ## Why the product direction changed
 
 The Ministry of Lands publicly advertises online land-service applications, document submission, payments and status tracking. The NLC has a Digital Land Portal/LMIS under development. The Sierra Leone Land Administration Project includes an integrated land information system and land-rights recording/registration. The Government's FY2027 Budget Speech states an intention to operationalise the national digital land registry and LMIS in 2027.
