@@ -24,8 +24,11 @@ See:
 - [Institutional Acceptance and Pilot Plan](docs/INSTITUTIONAL-ACCEPTANCE-AND-PILOT-PLAN.md)
 - [Systems Landscape and Non-Duplication Map](docs/MINISTRY-GRADE-REFERENCE-ARCHITECTURE.md)
 - [Project Operations Data Model](docs/PROJECT-OPERATIONS-DATA-MODEL.md)
+- [Project Role Permission and Acceptance Tests](docs/PROJECT-ROLE-ACCEPTANCE-TESTS.md)
 
 ## Implemented project-operations foundation
+
+The current application includes an Assurance Dashboard and rule-based Internal Project Readiness Review. These are read-only summaries generated from the selected project's records, with CSV/JSON export and a printable report. They do not make statutory decisions or save a separate readiness status.
 
 The current application includes:
 - Project register: project code, name, sector, proponent, implementation unit, districts, communities, dates and status.
@@ -37,6 +40,9 @@ The current application includes:
 - RAP/LRP commitments with milestones, responsible party, due dates, status and external approval/evidence references.
 - Private project evidence for PDF/JPEG/PNG files up to 10 MB, with expiring signed access links.
 - Trigger-generated project activity history.
+- Project Assurance Dashboard: open and overdue work, outstanding commitments, overdue commitments, consultation follow-ups, asset evidence follow-ups, external referrals and evidence counts.
+- Internal Project Readiness Review: deterministic checks for project profile, team coverage, action accountability, site references, asset follow-up, consultation follow-up, RAP/LRP accountability, completed-commitment evidence and activity history.
+- Authorised project report export to CSV and JSON, plus a browser print view. Exports are limited to records already visible to the signed-in user.
 - Row-level security and project-scoped role checks on the project-operations tables and private evidence bucket.
 - Responsive project workspace on GitHub Pages PWA.
 
