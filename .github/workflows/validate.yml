@@ -7,6 +7,7 @@ on:
       - "app.js"
       - "auth-bootstrap.js"
       - "dashboard.js"
+      - "project-operations.js"
       - "config.js"
       - "sw.js"
       - "index.html"
@@ -39,6 +40,7 @@ jobs:
           node --check app.js
           node --check auth-bootstrap.js
           node --check dashboard.js
+          node --check project-operations.js
           node --check config.js
           node --check sw.js
           node --check scripts/security-release-checks.mjs
@@ -71,7 +73,7 @@ jobs:
           const closes = (stripped.match(/\}/g) || []).length;
           if (opens !== closes) throw new Error(`CSS brace mismatch: ${opens} opening, ${closes} closing.`);
           const sw = readFileSync('sw.js', 'utf8');
-          for (const asset of ['./', './index.html', './styles.css', './config.js', './app.js', './auth-bootstrap.js', './dashboard.js', './manifest.webmanifest', './icon.svg']) {
+          for (const asset of ['./', './index.html', './styles.css', './config.js', './app.js', './auth-bootstrap.js', './dashboard.js', './project-operations.js', './manifest.webmanifest', './icon.svg']) {
             if (!sw.includes(asset)) throw new Error('Service worker does not precache ' + asset);
           }
           console.log(`CSS check passed: ${opens} balanced rules; PWA asset list passed.`);
