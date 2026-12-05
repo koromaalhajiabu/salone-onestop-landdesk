@@ -431,6 +431,16 @@
     </main>
   </div>
 
+  <dialog id="invite-password-dialog" class="case-dialog">
+    <div class="dialog-head"><div><span class="eyebrow">FIRST ACCESS · ACCOUNT SECURITY</span><h3>Set your LandDesk password</h3></div></div>
+    <p>Your invitation has been accepted. Set a private password before continuing to the workspace.</p>
+    <form id="invite-password-form" class="mfa-form">
+      <label>New password<input id="invite-new-password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required placeholder="At least 12 characters"></label>
+      <label>Confirm new password<input id="invite-confirm-password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required placeholder="Re-enter the password"></label>
+      <button class="button button-primary" id="invite-password-submit" type="submit">Set password and continue</button>
+      <p id="invite-password-message" class="form-message" role="status" aria-live="polite"></p>
+    </form>
+  </dialog>
   <dialog id="pilot-test-dialog" class="case-dialog acceptance-dialog">
     <div class="dialog-head"><div><span class="eyebrow">MANUAL TEST RESULT</span><h3 id="pilot-test-dialog-title">Record acceptance test</h3></div><button class="close-button" id="close-pilot-test-dialog" type="button" aria-label="Close">×</button></div>
     <form id="pilot-test-form" class="acceptance-test-form">
@@ -452,7 +462,7 @@
   <script>document.getElementById("auth-year").textContent = new Date().getFullYear();</script>
   <script src="config.js"></script>
   <script src="auth-bootstrap.js"></script>
-  <script type="module" src="app.js?v=20261205-11"></script>
+  <script type="module" src="app.js?v=20261205-12"></script>
   <script nomodule>document.body.innerHTML='<p>This app needs a modern browser with JavaScript modules enabled.</p>';</script>
 </body>
 </html>
