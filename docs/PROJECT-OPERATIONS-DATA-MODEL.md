@@ -18,7 +18,9 @@ The first pilot should use synthetic data and avoid storing directly identifiabl
 | consultation_events | Event type, date, community, languages, topic, group-level summary, aggregate attendance and follow-up | No attendee names, identities or individual grievance narratives |
 | resettlement_commitments | RAP/LRP commitment, responsible party, milestone, date, status and external approval/evidence references | Tracking only; no legal entitlement calculation or plan approval |
 | project_evidence | Private project/work-item/consultation/commitment file metadata and Storage references | PDF/JPEG/PNG, 10 MB maximum, private bucket and expiring signed access |
-| project_activity | Trigger-generated project, team, work item, consultation, commitment and evidence activity | Read-only to ordinary authenticated users |
+| project_activity | Trigger-generated project, team, work item, consultation, commitment, site, asset-reference and evidence activity | Read-only to ordinary authenticated users |
+| project_sites | Project work-area register with administrative locality and external site/map references | No cadastral geometry, title boundary or precise coordinate record |
+| affected_asset_refs | Project-generated asset reference, category, impact type, locality, external survey/valuation/land-record references and evidence status | No owner/household identity, asset values, compensation amounts or legal verification decision |
 
 Project roles: Project Manager, Resettlement Lead, Social Safeguards Officer, Community Liaison, Document Controller and Auditor. Organisation Owners/Admins can create projects and administer project membership. The project creator is automatically added as Project Manager.
 
@@ -26,20 +28,18 @@ Project roles: Project Manager, Resettlement Lead, Social Safeguards Officer, Co
 
 | Entity | Purpose | Key controls |
 |---|---|---|
-| project_sites (not implemented) | Project site/area description and location references | Administrative place names and approved external map references only; not an authoritative cadastral layer |
 | project_sites | Project site/area description and location references | Administrative place names and approved external map references only; not an authoritative cadastral layer |
 | affected_party_refs | Pseudonymous project-specific person/household references | Do not store NIN, biometrics, bank details or unnecessary sensitive traits; identifiable lookup, if ever approved, is separately protected |
-| affected_asset_refs | Asset/impact reference, category, location reference, evidence and verification status | Use approved external survey/valuation references; do not create legal parcel or valuation determinations |
 | entitlement_status_refs | External valuation/entitlement/approval references and progress status | Status-only tracking; no automated legal entitlement calculation or payment initiation |
 | grievance_referrals | External grievance reference, receiving mechanism, date referred and follow-up status | Complaint narrative and statutory case file remain in the approved grievance mechanism |
 
 ## Recommended next release
 
-1. Add project-site records and approved non-authoritative location references.
-2. Add a privacy-minimised affected-party reference register only after lawful purpose and data access are approved.
-3. Add affected-asset/impact reference records linked to external survey and valuation references.
-4. Add approved project grievance referral references without copying complaint narratives.
-5. Add structured monitoring and project report exports based on pilot-validated templates.
+1. Add project monitoring reports and export templates validated with a real project team.
+2. Add approved project grievance referral references without copying complaint narratives.
+3. Evaluate offline field capture and conflict-safe synchronisation using synthetic records.
+4. Consider privacy-minimised pseudonymous affected-party references only after a data controller approves the lawful purpose, access model and retention schedule.
+5. Consider GIS/map integrations only through authorised data sources and clear non-authoritative display labels.
 
 Do not add a detailed affected-party identity register, household census, compensation amounts, payment execution or grievance narrative store until the relevant authority confirms the legal basis, data owner, access model, retention and referral process.
 
@@ -84,7 +84,7 @@ Integrations must use written data-sharing authority, documented APIs and least-
 
 ## Migration principle
 
-Do not convert the current generic applications table into a resettlement database by merely renaming its columns. The seven first-phase project tables were added as a separate schema and verified with synthetic transactions that were rolled back. Continue to build additional project entities additively, test RLS and cross-project separation, and migrate only approved test data. Existing generic records remain separate and must not be silently reclassified as real resettlement cases.
+Do not convert the current generic applications table into a resettlement database by merely renaming its columns. The nine project-operations tables were added as a separate schema and verified with synthetic transactions that were rolled back. Continue to build additional project entities additively, test RLS and cross-project separation, and migrate only approved test data. Existing generic records remain separate and must not be silently reclassified as real resettlement cases.
 
 ## Acceptance tests before pilot
 
