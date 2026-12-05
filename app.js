@@ -1,4 +1,5 @@
 import { createManagementDashboard } from "./dashboard.js";
+import { createProjectOperations } from "./project-operations.js";
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const cfg = window.SALONE_CONFIG || {};
@@ -56,6 +57,7 @@ const pilotAcceptanceScenarios = Object.freeze([
 let pilotAcceptanceRows = [];
 let pilotAcceptanceOrganizationId = null;
 const managementDashboard = createManagementDashboard({getSupabase:()=>supabase,getUser:()=>currentUser,getOrgId:()=>orgId,getServices:()=>services,canManage:()=>canManageWorkspaceOperations(),hasRole:(roles)=>hasWorkspaceRole(orgId,roles),isPlatformAdmin:()=>isPlatformSuperAdmin});
+const projectOperations = createProjectOperations({getSupabase:()=>supabase,getUser:()=>currentUser,getOrgId:()=>orgId,canManage:()=>canManageWorkspaceOperations()});
 
 const demoCases = [
   {id:"demo-1",reference_code:"LD-2026-00421",client_name:"Project Liaison A",client_phone:"+232 00 000 001",service_type:"Affected-asset and impact verification",priority:"Normal",district:"Western Area Urban",chiefdom:"Western Area",locality:"Wilberforce",parcel_reference:"DEMO-PROJECT-WORK-018",details:"Project team requests a review of an affected-asset reference and confirmation of outstanding evidence. Fictional training record.",documents:{identity:false,plan:true,deed:false,receipt:true},status:"Under review",created_at:"2026-12-02T09:30:00Z",updated_at:"2026-12-03T11:15:00Z",review_note:"Check whether the external survey or asset reference is recorded before routing."},
@@ -104,6 +106,7 @@ function updateChrome() {
   $("#backup-recovery-nav").classList.toggle("hidden", !canManageWorkspaceOperations());
   $("#case-assignments-nav").classList.toggle("hidden", !canManageWorkspaceOperations());
   $("#management-dashboard-nav").classList.toggle("hidden", !managementDashboard.canAccess());
+  $("#project-operations-nav").classList.toggle("hidden", !isStaff);
 }
 function syncAuthGate() {
   const authenticated = Boolean(currentUser) && !forceAuthScreen;
@@ -121,9 +124,10 @@ function showView(view) {
   if (view === "backup-recovery" && !canManageWorkspaceOperations()) { showView("overview"); return; }
   if (view === "case-assignments" && !canManageWorkspaceOperations()) { showView("overview"); return; }
   if (view === "management-dashboard" && !managementDashboard.canAccess()) { showView("overview"); return; }
-  const label = ({"security-mfa":"Security & MFA","management-dashboard":"Project operations dashboard",overview:"Overview","new-case":"Register work item","my-cases":"Project work items","documents":"Document centre","notifications":"Notifications","backup-recovery":"Backup & recovery","pilot-acceptance":"Pilot acceptance & testing","case-assignments":"Work assignments","officer-desk":"Project review",audit:"Audit trail","platform-admin":"Platform administration"})[view] || "Overview";
+  if (view === "project-operations" && !isStaff) { showView("overview"); return; }
+  const label = ({"security-mfa":"Security & MFA","management-dashboard":"Project operations dashboard","project-operations":"Projects & resettlement",overview:"Overview","new-case":"Register work item","my-cases":"Project work items","documents":"Document centre","notifications":"Notifications","backup-recovery":"Backup & recovery","pilot-acceptance":"Pilot acceptance & testing","case-assignments":"Work assignments","officer-desk":"Project review",audit:"Audit trail","platform-admin":"Platform administration"})[view] || "Overview";
   $("#crumb-label").textContent=label;
-  $("#page-title").textContent=({overview:"Project land-access operations","new-case":"Register a project work item","my-cases":"Project work register","documents":"Secure supporting documents","notifications":"Your notifications","backup-recovery":"Backup & recovery readiness","case-assignments":"Assignment and deadline control","management-dashboard":"Project operations dashboard","approval-queue":"Approval & decisions","officer-desk":"Project review desk","pilot-acceptance":"Pilot acceptance and testing centre","security-mfa":"Account security and MFA",audit:"Accountability and audit trail"})[view] || label;
+  $("#page-title").textContent=({overview:"Project land-access operations","new-case":"Register a project work item","my-cases":"Project work register","documents":"Secure supporting documents","notifications":"Your notifications","backup-recovery":"Backup & recovery readiness","case-assignments":"Assignment and deadline control","management-dashboard":"Project operations dashboard","project-operations":"Projects and resettlement operations","approval-queue":"Approval & decisions","officer-desk":"Project review desk","pilot-acceptance":"Pilot acceptance and testing centre","security-mfa":"Account security and MFA",audit:"Accountability and audit trail"})[view] || label;
   if (view === "my-cases") renderCaseTable();
   if (view === "documents") loadDocumentCentre();
   if (view === "notifications") loadNotifications();
@@ -132,6 +136,7 @@ function showView(view) {
   if (view === "backup-recovery") renderBackupReadiness();
   if (view === "case-assignments") loadCaseAssignments();
   if (view === "management-dashboard") managementDashboard.load();
+  if (view === "project-operations") projectOperations.load();
   if (view === "approval-queue") loadApprovalQueue();
   if (view === "platform-admin") loadPlatformWorkspaceMembers();
   if (view === "pilot-acceptance") loadPilotAcceptanceCentre();
@@ -1194,6 +1199,8 @@ function bindEvents(){
   }
   try { managementDashboard.bind(); }
   catch (error) { console.error("Dashboard event setup failed:", error); }
+  try { projectOperations.bind(); }
+  catch (error) { console.error("Project operations event setup failed:", error); }
   $$(".nav-btn").forEach(btn=>btn.addEventListener("click",()=>showView(btn.dataset.view)));
   document.addEventListener("click",event=>{
     const goto=event.target.closest("[data-goto]");
