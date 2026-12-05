@@ -100,3 +100,27 @@ This is a configuration snapshot, not a complete penetration test. RLS being ena
 ## 7. Scope boundary
 
 This record documents technical work on the LandDesk demonstration project. It is not a penetration-test certificate, statutory approval, government acceptance, or production-readiness certification.
+
+
+## 5.2 Least-privilege evidence metadata update — 5 December 2026
+
+A further database hardening migration was applied:
+- Revoked direct DELETE privilege on public.project_evidence from the authenticated role.
+- Existing authenticated project-scoped read and insert permissions remain unchanged.
+- Existing Storage upload/read policies remain unchanged.
+- Project-member removal is not affected.
+
+Reason: the application has no authenticated evidence-deletion workflow, and the table has no authenticated DELETE policy. The explicit revoke provides an additional least-privilege boundary instead of relying only on RLS denial.
+
+Migration: 20261205174500_landdesk_evidence_metadata_append_only.sql
+
+A read-only database contract test was added at supabase/tests/landdesk_security_contract.sql and executed against the connected project. It returned PASS for:
+- RLS enabled on all nine project-operation tables.
+- No direct anonymous SELECT privilege on those tables.
+- Authenticated SELECT privilege retained.
+- Authenticated direct DELETE denied on project evidence.
+- Authenticated direct INSERT/UPDATE/DELETE denied on project activity.
+- Both LandDesk document buckets present and private.
+- Public MFA-status RPC remains SECURITY INVOKER.
+
+This is a database configuration contract check. It does not replace tests using separate signed-in accounts, cross-project direct-ID attempts, Storage object access, signed-link expiry or a penetration test.
