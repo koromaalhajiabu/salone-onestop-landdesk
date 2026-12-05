@@ -132,8 +132,8 @@
         </div>
       </header>
 
-      <div class="institutional-ribbon"><span class="institutional-ribbon-mark">SL</span><div><strong>PROJECT LAND ACCESS OPERATIONS PROTOTYPE</strong><small>Prepared for institutional evaluation · Government authorization and official integrations are not yet in place</small></div><span class="institutional-ribbon-status">PROPOSAL</span></div>
-      <div class="notice warning" id="demo-notice"><b>DEMONSTRATION:</b> Sample records are fictional and stored only in this browser. Do not enter real NINs, deeds, title documents, bank details or sensitive personal information here.</div>
+      <div class="institutional-ribbon"><span class="institutional-ribbon-mark">SL</span><div><strong>PROJECT LAND ACCESS OPERATIONS PROTOTYPE</strong><small>For project implementation workflows · No statutory land registry, valuation or grievance system replacement</small></div><span class="institutional-ribbon-status">PROTOTYPE</span></div>
+      <div class="notice warning" id="demo-notice"><b>DEMONSTRATION:</b> Sample records are fictional. The project-specific data model is not complete. Do not enter real affected-person names or contacts, household or asset details, compensation records, identity data or grievance content. Use synthetic references only.</div>
 
       <section class="view active" id="view-overview">
         <div class="hero">
@@ -187,10 +187,10 @@
         <div class="page-heading"><div><span class="eyebrow">INTAKE WORKFLOW</span><h2>Register a project work item</h2><p>Capture a project work item and the information needed for authorised follow-up.</p></div></div>
         <div class="notice info">Collect only information required for the approved service purpose. This demonstration uses fictional examples; do not upload or enter sensitive identity or title records.</div>
         <form id="case-form" class="panel form-panel">
-          <div class="form-section-title">Project contact / affected-party reference</div>
+          <div class="form-section-title">Project focal person</div>
           <div class="form-grid">
-            <label>Focal person / record contact<input name="client_name" required maxlength="120" placeholder="e.g. Example Client"></label>
-            <label>Contact number (only where necessary)<input name="client_phone" required maxlength="30" placeholder="e.g. +232 7X XXX XXX"></label>
+            <label>Project focal person full name<input name="client_name" required maxlength="120" placeholder="e.g. Example Client"></label>
+            <label>Project focal person contact number<input name="client_phone" required maxlength="30" placeholder="e.g. +232 7X XXX XXX"></label>
             <label>Project workstream<select name="service_type" required><option value="">Select a service</option><option>Land document file review</option><option>Survey and boundary coordination</option><option>Land enquiry preparation</option><option>Transfer file administration</option><option>Lease and tenancy file management</option><option>Customary land documentation support</option><option>Other land-service request</option></select></label>
             <label>Priority<select name="priority"><option>Normal</option><option>High</option><option>Urgent</option></select></label>
           </div>
@@ -199,7 +199,7 @@
             <label>District<input name="district" required placeholder="e.g. Western Area Urban"></label>
             <label>Chiefdom / Ward<input name="chiefdom" placeholder="Chiefdom or ward"></label>
             <label>Community / locality<input name="locality" required placeholder="Village, town or neighbourhood"></label>
-            <label>Existing parcel / file reference <span class="optional">(optional)</span><input name="parcel_reference" maxlength="100" placeholder="Enter an existing reference only"></label>
+            <label>Project / RAP / asset reference <span class="optional">(optional)</span><input name="parcel_reference" maxlength="100" placeholder="Enter an authorised project reference only"></label>
           </div>
           <div class="form-section-title">Work-item details and evidence readiness</div>
           <label class="full-label">Project work-item summary<textarea name="details" required minlength="15" maxlength="2500" placeholder="Describe the project action, relevant reference and next step. Do not enter NINs, full identity details or confidential land records."></textarea></label>
@@ -209,7 +209,7 @@
             <label><input type="checkbox" name="doc_deed"> Consultation or disclosure evidence available</label>
             <label><input type="checkbox" name="doc_receipt"> External approval or compensation-status evidence available</label>
           </div>
-          <label class="consent-line"><input type="checkbox" name="consent" required> I confirm I am authorized to submit this request and will handle personal information in accordance with the applicable institutional process.</label>
+          <label class="consent-line"><input type="checkbox" name="consent" required> I confirm I am authorised to register this project work item for my organisation and that any personal information included is necessary and approved for this purpose.</label>
           <div class="form-actions"><button class="button button-primary" type="submit">Create work item</button><button class="button button-outline" type="reset">Clear form</button></div>
           <p class="form-message" id="form-message" role="status"></p>
         </form>
