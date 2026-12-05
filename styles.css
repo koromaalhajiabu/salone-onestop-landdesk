@@ -717,3 +717,81 @@ td{font-size:11px;padding:13px 10px;line-height:1.5}
 .project-asset-warning{margin:0 0 12px;font-size:10px;line-height:1.55}
 .project-reference-code{font-size:9px;letter-spacing:.1em;text-transform:uppercase;font-weight:900;color:#9a7628}
 @media(max-width:540px){.project-meta-row{gap:7px 12px}.project-meta-row span{max-width:100%;overflow-wrap:anywhere}}
+
+
+/* Project assurance dashboard and internal readiness review */
+.project-assurance-toolbar{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin:0 0 14px}
+.project-assurance-toolbar h3{font-size:18px;color:var(--green);margin:4px 0}
+.project-assurance-toolbar p{font-size:11px;line-height:1.55;color:var(--muted);margin:0;max-width:620px}
+.project-report-actions{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+.project-report-actions .button{font-size:10px;padding:8px 10px;white-space:nowrap}
+.project-assurance-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-bottom:14px}
+.project-assurance-metric{display:grid;gap:5px;padding:13px;border:1px solid var(--line);border-radius:11px;background:#fff;min-width:0}
+.project-assurance-metric>span{font-size:10px;font-weight:800;color:#5a6e63;line-height:1.35}
+.project-assurance-metric strong{font-size:25px;line-height:1.05;color:var(--green)}
+.project-assurance-metric small{font-size:9px;color:var(--muted);line-height:1.4}
+.project-assurance-metric.attention{border-color:#e2c5be;background:#fffaf9}
+.project-assurance-metric.attention strong{color:#9e453c}
+.project-assurance-metric.review{border-color:#e3d6b6;background:#fffdf7}
+.project-assurance-metric.review strong{color:#8a681d}
+.project-assurance-columns{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(270px,.9fr);gap:12px;margin-bottom:13px}
+.project-assurance-panel{padding:14px;border:1px solid var(--line);border-radius:12px;background:#fff;min-width:0}
+.project-assurance-panel-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+.project-assurance-panel-heading h3{font-size:13px;color:var(--green);margin:0 0 3px}
+.project-assurance-panel-heading p{font-size:10px;line-height:1.45;color:var(--muted);margin:0}
+.project-assurance-count{padding:4px 8px;border-radius:20px;background:#eef3ef;color:#466452;font-size:9px;font-weight:800;white-space:nowrap}
+.project-assurance-queue{display:grid;gap:7px}
+.project-assurance-queue-item{display:flex;align-items:flex-start;gap:9px;padding:9px;border:1px solid #e7ece8;border-radius:9px;background:#fcfdfc}
+.project-assurance-queue-item>i{width:7px;height:7px;flex:0 0 auto;margin-top:4px;border-radius:50%;background:#b48a2d}
+.project-assurance-queue-item.attention>i{background:#b85246}
+.project-assurance-queue-item>div{display:grid;gap:3px;min-width:0}
+.project-assurance-queue-item strong{font-size:10px;color:#314a3d;line-height:1.4}
+.project-assurance-queue-item small{font-size:9px;color:var(--muted);line-height:1.4;overflow-wrap:anywhere}
+.project-assurance-progress-row{display:grid;gap:6px;margin:0 0 15px}
+.project-assurance-progress-row>div:first-child{display:flex;justify-content:space-between;gap:8px;font-size:10px;color:#43584d}
+.project-assurance-progress-row>div:first-child b{color:var(--green)}
+.project-assurance-progress-track{height:8px;border-radius:20px;background:#edf1ee;overflow:hidden}
+.project-assurance-progress-track span{display:block;height:100%;border-radius:20px;background:#648a75}
+.project-assurance-progress-row small{font-size:9px;color:var(--muted)}
+.project-assurance-mini-summary{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
+.project-assurance-mini-summary span{padding:6px 8px;border-radius:8px;background:#f3f6f3;color:#52645a;font-size:9px}
+.project-assurance-mini-summary b{color:var(--green)}
+.project-readiness-link{width:100%;font-size:10px;padding:9px}
+.project-role-matrix{margin:0 0 12px}
+.project-current-role{padding:5px 8px;background:#eef3ef;color:#3f6652;border-radius:20px;font-size:9px;font-weight:800;white-space:nowrap}
+.project-assurance-table-wrap{width:100%;overflow:auto}
+.project-assurance-table{width:100%;border-collapse:collapse;min-width:620px}
+.project-assurance-table th,.project-assurance-table td{padding:9px;text-align:left;vertical-align:top;border-bottom:1px solid #edf1ee;font-size:9px;line-height:1.5}
+.project-assurance-table thead th{color:#53675c;background:#f7f9f7;font-size:9px}
+.project-assurance-table tbody th{color:var(--green);font-weight:850;min-width:120px}
+.project-assurance-table td{color:#53665d}
+.project-assurance-footnote,.project-assurance-disclaimer{font-size:9px;line-height:1.5;color:var(--muted);margin:11px 0 0}
+.project-readiness-summary{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px;border:1px solid var(--line);border-radius:11px;background:#f8faf8;margin-bottom:13px}
+.project-readiness-summary.attention{border-color:#e3c3bd;background:#fffaf9}
+.project-readiness-summary.review{border-color:#e5d9ba;background:#fffdf8}
+.project-readiness-summary>div:first-child{display:grid;gap:3px}
+.project-readiness-summary span{font-size:9px;color:var(--muted)}
+.project-readiness-summary strong{font-size:18px;color:var(--green)}
+.project-readiness-summary.attention strong{color:#9e453c}
+.project-readiness-summary.review strong{color:#8a681d}
+.project-readiness-summary small{font-size:9px;color:var(--muted)}
+.project-readiness-summary-counts{display:flex;gap:7px;flex-wrap:wrap}
+.project-readiness-summary-counts span{padding:7px 9px;border-radius:8px;background:#fff;border:1px solid #e6ece7}
+.project-readiness-summary-counts b{color:var(--green);font-size:13px;margin-right:3px}
+.project-readiness-checks{display:grid;gap:8px}
+.project-readiness-check{padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.project-readiness-check.attention{border-color:#e7c8c2;background:#fffdfc}
+.project-readiness-check.review{border-color:#e6d9bd;background:#fffefa}
+.project-readiness-check-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.project-readiness-check-top small{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em}
+.project-readiness-check h4{font-size:12px;color:var(--green);margin:3px 0 0}
+.project-readiness-check>p{font-size:10px;line-height:1.55;color:#596c62;margin:8px 0 0}
+.project-readiness-status{display:inline-flex;padding:5px 8px;border-radius:20px;background:#edf3ef;color:#426650;font-size:8px;font-weight:900;white-space:nowrap}
+.project-readiness-status.attention{background:#f9e9e6;color:#9e453c}
+.project-readiness-status.review{background:#f8f0dc;color:#8a681d}
+.project-readiness-status.not_assessed{background:#f0f2f0;color:#66736b}
+.project-readiness-disclaimer{margin-top:13px}
+@media(max-width:1050px){.project-assurance-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:780px){.project-assurance-columns{grid-template-columns:1fr}.project-assurance-toolbar{display:grid}.project-report-actions{justify-content:flex-start}}
+@media(max-width:540px){.project-assurance-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.project-assurance-metric{padding:10px}.project-assurance-metric strong{font-size:22px}.project-readiness-summary{align-items:flex-start;flex-direction:column}.project-current-role{white-space:normal}.project-assurance-panel{padding:11px}.project-report-actions .button{flex:1 1 auto}}
+@media print{.project-report-actions,.project-tab-bar{display:none!important}}
