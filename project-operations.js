@@ -1,4 +1,4 @@
-import { buildProjectAssuranceReport, getProjectAssuranceMetrics, getProjectReadinessChecks, toProjectAssuranceCSV } from "./project-assurance.mjs";
+import { buildProjectAssuranceReport, getProjectAssuranceMetrics, getProjectReadinessChecks, PROJECT_ROLE_PERMISSIONS, toProjectAssuranceCSV } from "./project-assurance.mjs";
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({
@@ -376,15 +376,12 @@ export function createProjectOperations(context) {
   }
 
   function renderProjectRoleMatrix() {
-    const rows = [
-      ["Project Manager", "Work items, sites, asset references, consultations, RAP/LRP commitments and evidence.", "Project team membership is managed by the organisation Owner/Administrator in this interface."],
-      ["Resettlement Lead", "Work items, sites, asset references, consultations, RAP/LRP commitments and evidence.", "Cannot manage project membership."],
-      ["Social Safeguards Officer", "Work items, sites, asset references, consultations, RAP/LRP commitments and evidence.", "Cannot manage project membership."],
-      ["Community Liaison", "Work items, asset references, consultations and evidence.", "Cannot change site records or RAP/LRP commitments; cannot manage project membership."],
-      ["Document Controller", "Upload and manage permitted project evidence.", "Cannot update operational actions, site/asset records, consultations or commitments."],
-      ["Auditor", "Read project records and activity history.", "No operational writes or evidence uploads."],
-      ["Organisation Owner / Administrator", "Create projects, manage project team and manage all project operations.", "Still cannot make statutory land decisions through LandDesk."]
-    ];
+    const capabilityLabels = { work: "Work items", sites: "Project sites", assets: "Asset references", consultations: "Consultations", commitments: "RAP/LRP commitments", evidence: "Project evidence", all: "All project operations" };
+    const rows = PROJECT_ROLE_PERMISSIONS.map(item => [
+      item.label,
+      item.capabilities.length ? item.capabilities.map(capability => capabilityLabels[capability] || capability).join(", ") : "Read authorised project records and activity history.",
+      item.limits
+    ]);
     const current = workspaceAdmin() ? "Organisation Owner / Administrator" : roleLabel(memberRole());
     return '<section class="project-assurance-panel project-role-matrix">' +
       '<div class="project-assurance-panel-heading"><div><h3>Project role permissions</h3>' +
