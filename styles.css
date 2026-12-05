@@ -1039,3 +1039,104 @@ input,select,textarea{accent-color:var(--green2)}
   .platform-core-grid{grid-template-columns:1fr;gap:9px}
   .platform-core-card{min-height:0;padding:15px}
 }
+
+
+/* Security & Pilot Readiness Centre */
+.readiness-page-heading{margin-bottom:15px}
+.readiness-toolbar{
+  display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:0 0 14px;
+  padding:14px 16px;
+}
+.readiness-toolbar label{display:grid;gap:5px;min-width:min(100%,260px);color:#52665c;font-size:10px;font-weight:800}
+.readiness-toolbar select{
+  min-height:39px;min-width:240px;border:1px solid #d6e1d9;border-radius:8px;
+  padding:8px 10px;background:#fff;color:#233c31;font:inherit;font-size:11px;
+}
+.readiness-toolbar .button{min-height:39px}
+.readiness-last-checked{margin-left:auto;padding:8px 0;color:#75847c;font-size:9px;line-height:1.4}
+.readiness-summary{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:stretch;margin:0 0 14px}
+.readiness-gate{
+  display:grid;gap:4px;align-content:center;min-height:68px;padding:13px 16px;
+  border:1px solid #e4d7b7;border-radius:10px;background:#fffdf7;
+}
+.readiness-gate strong{color:#765718;font-size:13px}
+.readiness-gate span{color:#776c53;font-size:10px;line-height:1.5}
+.readiness-gate-pass{border-color:#c9ddcf;background:#f8fcf9}
+.readiness-gate-pass strong{color:#285e42}
+.readiness-gate-pass span{color:#53745f}
+.readiness-counts{display:flex;align-items:stretch;gap:7px;flex-wrap:wrap}
+.readiness-counts span{
+  display:grid;align-content:center;min-width:84px;padding:9px 11px;
+  border:1px solid var(--ld-border);border-radius:9px;background:#fff;
+  color:#68796f;text-align:center;font-size:8px;line-height:1.45;
+}
+.readiness-counts b{display:block;color:#234a36;font-size:19px}
+.readiness-check-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin:0 0 15px}
+.readiness-check-card{
+  display:flex;flex-direction:column;align-items:flex-start;min-width:0;min-height:168px;
+  padding:15px;border:1px solid var(--ld-border);border-radius:11px;background:#fff;
+  box-shadow:var(--ld-shadow,0 8px 26px rgba(20,49,39,.045));
+}
+.readiness-check-top{display:flex;align-items:flex-start;justify-content:space-between;gap:9px;width:100%}
+.readiness-check-top h3{margin:2px 0 0;color:#214536;font-size:12px;line-height:1.4}
+.readiness-status{
+  flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;
+  min-height:23px;padding:4px 7px;border:1px solid #e3e9e4;border-radius:20px;
+  background:#f4f7f4;color:#63736a;font-size:8px;font-weight:900;white-space:nowrap;
+}
+.readiness-status-passed{border-color:#cfe1d4;background:#f0f7f1;color:#2d6a45}
+.readiness-status-failed,.readiness-status-blocked{border-color:#e8cbc6;background:#fff4f2;color:#a1473c}
+.readiness-status-in_progress{border-color:#e8d9b8;background:#fffaf0;color:#86651e}
+.readiness-status-review,.readiness-status-warning{border-color:#eadfbe;background:#fffaf0;color:#896820}
+.readiness-check-card>p{margin:11px 0 12px;color:#63746a;font-size:10px;line-height:1.65;overflow-wrap:anywhere}
+.readiness-check-card .readiness-action,.readiness-action-link{
+  margin-top:auto;display:inline-flex;align-items:center;min-height:31px;padding:7px 9px;
+  border:1px solid #dce6df;border-radius:7px;background:#fbfdfb;color:#315d45;
+  font-size:9px;font-weight:800;text-decoration:none;cursor:pointer;
+}
+.readiness-action-link:hover,.readiness-check-card .readiness-action:hover{background:#edf4ef}
+.readiness-lower-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(270px,.8fr);gap:12px;margin:0 0 14px}
+.readiness-database-panel,.readiness-watchlist-panel{min-width:0}
+.readiness-source-tag{
+  flex:0 0 auto;padding:5px 8px;border:1px solid #dce8e0;border-radius:20px;
+  background:#f5f9f6;color:#577361;font-size:8px;font-weight:850;white-space:nowrap;
+}
+.readiness-table{width:100%;min-width:490px;border-collapse:collapse}
+.readiness-table th,.readiness-table td{padding:9px 8px;border-bottom:1px solid #edf1ee;text-align:left;font-size:9px;vertical-align:middle}
+.readiness-table thead th{background:#f7f9f7;color:#596d61;font-size:8px;text-transform:uppercase;letter-spacing:.05em}
+.readiness-table tbody td{color:#5b6e63}
+.readiness-table tbody strong{color:#234a36;font-size:9px}
+.readiness-mini-state{font-weight:850}
+.readiness-mini-state.good{color:#2f754b}
+.readiness-mini-state.bad{color:#a1473c}
+.readiness-footnote{margin:10px 0 0;color:#77857d;font-size:9px;line-height:1.55}
+.readiness-watchlist-panel{display:grid;align-content:start;gap:12px}
+.readiness-watch-item{display:grid;grid-template-columns:28px minmax(0,1fr);gap:9px;padding:10px 0;border-bottom:1px solid #edf1ee}
+.readiness-watch-item:last-child{border-bottom:0}
+.readiness-watch-icon{
+  display:grid;place-items:center;width:25px;height:25px;border-radius:7px;
+  background:#f8f0dd;color:#8a681d;font-size:13px;font-weight:900;
+}
+.readiness-watch-icon.warning{background:#fff0ed;color:#a1473c}
+.readiness-watch-item strong{display:block;color:#315141;font-size:10px}
+.readiness-watch-item p{margin:4px 0 0;color:#6d7c73;font-size:9px;line-height:1.55}
+.readiness-resource-row{display:flex;gap:8px 15px;flex-wrap:wrap;padding:13px 2px}
+.readiness-resource-link{color:#35624a;font-size:9px;font-weight:800;text-decoration:none}
+.readiness-resource-link:hover{text-decoration:underline}
+@media(max-width:1050px){
+  .readiness-check-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .readiness-lower-grid{grid-template-columns:1fr}
+}
+@media(max-width:700px){
+  .readiness-toolbar{align-items:stretch;display:grid;grid-template-columns:1fr;padding:12px}
+  .readiness-toolbar label,.readiness-toolbar select,.readiness-toolbar .button{width:100%;min-width:0}
+  .readiness-last-checked{margin:0;padding:0}
+  .readiness-summary{grid-template-columns:1fr}
+  .readiness-counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .readiness-counts span{min-width:0}
+  .readiness-check-grid{grid-template-columns:1fr;gap:9px}
+  .readiness-check-card{min-height:0}
+  .readiness-database-panel,.readiness-watchlist-panel{padding:12px}
+  .readiness-source-tag{white-space:normal}
+  .readiness-resource-row{display:grid;gap:10px}
+}
