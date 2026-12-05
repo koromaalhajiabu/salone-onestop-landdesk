@@ -25,6 +25,7 @@ See:
 - [Systems Landscape and Non-Duplication Map](docs/MINISTRY-GRADE-REFERENCE-ARCHITECTURE.md)
 - [Project Operations Data Model](docs/PROJECT-OPERATIONS-DATA-MODEL.md)
 - [Project Role Permission and Acceptance Tests](docs/PROJECT-ROLE-ACCEPTANCE-TESTS.md)
+- [Security Hardening and Pilot Acceptance Record](docs/SECURITY-HARDENING-AND-PILOT-ACCEPTANCE.md)
 
 ## Implemented project-operations foundation
 
@@ -91,6 +92,7 @@ The LandDesk Supabase project is separate from the SLFA applications. Do not con
    - 20261205081801_project_sites_and_affected_asset_references.sql
    - 20261205085136_restrict_project_team_membership_to_workspace_admins.sql
    - 20261205085358_make_project_evidence_immutable_to_client_roles.sql
+   - 20261205103906_harden_landdesk_mfa_status_invoker.sql
 5. Test only with fictional/synthetic records until all pilot and production gates are approved.
 6. Test with separate role accounts before any controlled pilot.
 
