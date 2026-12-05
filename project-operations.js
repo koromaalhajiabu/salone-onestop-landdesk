@@ -1,4 +1,4 @@
-import { buildProjectAssuranceReport, getProjectAssuranceMetrics, getProjectReadinessChecks, PROJECT_ROLE_PERMISSIONS, toProjectAssuranceCSV } from "./project-assurance.mjs";
+import { buildProjectAssuranceReport, getProjectAssuranceMetrics, getProjectReadinessChecks, PROJECT_ROLE_PERMISSIONS, projectRoleHasCapability, toProjectAssuranceCSV } from "./project-assurance.mjs";
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({
@@ -49,13 +49,13 @@ export function createProjectOperations(context) {
   const orgId = () => context.getOrgId();
   const workspaceAdmin = () => Boolean(context.canManage());
   const memberRole = () => state.members.find(member => member.user_id === user()?.id)?.role || null;
-  const projectCan = roles => workspaceAdmin() || roles.includes(memberRole());
+  const projectCan = capability => projectRoleHasCapability(memberRole(), capability, workspaceAdmin());
   const canManageTeam = () => workspaceAdmin();
-  const canWriteWork = () => projectCan(["project_manager","resettlement_lead","social_safeguards","community_liaison"]);
-  const canWriteSites = () => projectCan(["project_manager","resettlement_lead","social_safeguards"]);
-  const canWriteAssets = () => projectCan(["project_manager","resettlement_lead","social_safeguards","community_liaison"]);
-  const canWriteCommitments = () => projectCan(["project_manager","resettlement_lead","social_safeguards"]);
-  const canWriteEvidence = () => projectCan(["project_manager","resettlement_lead","social_safeguards","community_liaison","document_controller"]);
+  const canWriteWork = () => projectCan("work");
+  const canWriteSites = () => projectCan("sites");
+  const canWriteAssets = () => projectCan("assets");
+  const canWriteCommitments = () => projectCan("commitments");
+  const canWriteEvidence = () => projectCan("evidence");
   const host = () => root();
 
   function message(text, isError = false) {
