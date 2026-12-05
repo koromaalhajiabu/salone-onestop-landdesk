@@ -14,15 +14,15 @@ The following items were checked against the connected repository or Supabase pr
 | Control | Observed state | Release interpretation |
 |---|---|---|
 | Frontend validation | Latest login-fix commit validation completed successfully | Static validation only |
-| Project data tables | Nine project-operations tables have RLS enabled and policies present | Policy semantics still require separate-account tests |
-| Evidence/document Storage | Two configured buckets are private; prior configuration snapshot records 10 MB and PDF/JPEG/PNG restrictions | Object-level access, signed-link expiry and restore still require tests |
+| Project data tables | Nine project-operation tables have RLS enabled; no direct anonymous SELECT privilege; authenticated read access retained | Policy semantics still require separate-account tests |
+| Evidence/document Storage | Both configured buckets are private; project-evidence access uses a project-scoped Storage policy helper; authenticated direct evidence metadata DELETE is revoked | Separate-account object access, signed-link expiry and restore still require tests |
 | MFA-status RPC | SECURITY INVOKER; anonymous execution revoked; authenticated execution granted | Does not prove every privileged account has enrolled MFA |
 | Privileged MFA | Owner account was previously observed without a verified TOTP factor | Open production blocker |
 | Leaked-password protection | Supabase Security Advisor reports disabled | Open security warning; current Free plan may not support this control |
 | Project-role coverage | One Owner membership was recorded; separate project-role accounts were unavailable | Not tested |
 | Cross-project isolation | RLS is enabled, but distinct-account direct-ID tests are outstanding | Not tested |
 | Backup and recovery | Manual runbook exists; no accepted isolated restore evidence recorded | Not tested |
-| Independent security review | No independent assessment evidence recorded | Not tested |
+| Database security contract | Read-only SQL contract checks passed on 5 Dec 2026 for RLS baseline, anon SELECT denial, append-only activity, private buckets and MFA RPC mode | Configuration contract only; not a penetration test |\n| Independent security review | No independent assessment evidence recorded | Not tested |
 | Institutional authorisation | No signed service-owner, data-controller or pilot approval recorded | Not approved |
 | Hosting | GitHub Pages + Supabase Free | Prototype only; not approved for confidential production data |
 
@@ -77,7 +77,7 @@ Required:
 
 ## 3. Mandatory security acceptance tests
 
-All tests must use fictional data and distinct test accounts. Record the tester, date, build/commit, account role, steps, expected result, observed result and non-sensitive evidence reference.
+All tests must use fictional data and distinct test accounts. The read-only baseline contract is stored at supabase/tests/landdesk_security_contract.sql; it was executed successfully on 5 December 2026. It does not simulate separate JWT identities or prove cross-project isolation. Record the tester, date, build/commit, account role, steps, expected result, observed result and non-sensitive evidence reference.
 
 | Test | Pass condition |
 |---|---|
