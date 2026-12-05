@@ -24,6 +24,27 @@ The first pilot should use synthetic data and avoid storing directly identifiabl
 
 Project roles: Project Manager, Resettlement Lead, Social Safeguards Officer, Community Liaison, Document Controller and Auditor. Organisation Owners/Admins can create projects and administer project membership. The project creator is automatically added as Project Manager.
 
+## Implemented assurance dashboard and readiness review
+
+A read-only reporting layer is now implemented in the frontend using only records returned to the authenticated user for the selected project. It does not create a new database table, store a separate readiness decision or aggregate across projects that the account cannot open.
+
+The dashboard calculates:
+- open and overdue work items;
+- open and overdue RAP/LRP commitments;
+- work items missing an assignee or due date;
+- commitments missing a responsible party or due date;
+- completed commitments without a supporting evidence reference or linked evidence file;
+- consultation events flagged for follow-up;
+- affected-asset references needing evidence follow-up;
+- asset references marked as referred to an authority;
+- evidence file count and work/commitment completion ratios.
+
+The Internal Project Readiness Review checks project profile fields, team coverage, work-item accountability, site references, asset-reference follow-up, consultation follow-up, RAP/LRP accountability, completion evidence and activity history. Outcomes are operational labels only: Attention required, Review recommended, No recorded exceptions or Insufficient records. No outcome is a statutory approval, legal determination, title check, valuation decision or project clearance.
+
+Authorised project members can export the current selected-project snapshot to CSV or JSON and open a printable report. Exports omit Storage object paths and signed URLs. Activity history is limited to the 100 most recent entries loaded by the existing workspace query, and report users must confirm source records before relying on a snapshot.
+
+The shared role capability matrix is covered by deterministic unit tests. Manual role acceptance scenarios are available in the Pilot Acceptance & Testing Centre; these require separate authenticated accounts and recorded tester evidence. They are not automatically marked as passed.
+
 ## Proposed entities still to design/build
 
 | Entity | Purpose | Key controls |
