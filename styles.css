@@ -709,3 +709,11 @@ td{font-size:11px;padding:13px 10px;line-height:1.5}
 @media(max-width:1050px){.project-ops-layout{grid-template-columns:minmax(215px,260px) minmax(0,1fr)}.project-kpi-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:780px){.project-ops-layout{grid-template-columns:1fr}.project-list-panel{position:static}.project-list{grid-template-columns:repeat(2,minmax(0,1fr))}.project-title-row h2{font-size:18px}}
 @media(max-width:540px){.project-list{grid-template-columns:1fr}.project-form-grid{grid-template-columns:1fr}.project-grid-wide{grid-column:auto}.project-kpi-row{grid-template-columns:repeat(2,minmax(0,1fr))}.project-tab-panel{padding:10px}.project-form{padding:11px}.project-status-form{align-items:stretch}.project-status-form label,.project-status-form select,.project-status-form .button{width:100%}.project-evidence-card{align-items:flex-start;flex-direction:column}.project-evidence-card .button{width:100%}}
+
+
+/* Project-site and affected-asset reference records */
+.project-location-chip{display:inline-flex;align-items:center;padding:3px 7px;border-radius:7px;background:#f0f4f1;color:#496258;font-size:9px;font-weight:750}
+.project-site-record .project-record-meta,.project-asset-record .project-record-meta{overflow-wrap:anywhere}
+.project-asset-warning{margin:0 0 12px;font-size:10px;line-height:1.55}
+.project-reference-code{font-size:9px;letter-spacing:.1em;text-transform:uppercase;font-weight:900;color:#9a7628}
+@media(max-width:540px){.project-meta-row{gap:7px 12px}.project-meta-row span{max-width:100%;overflow-wrap:anywhere}}
