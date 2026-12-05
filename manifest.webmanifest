@@ -1,7 +1,7 @@
 {
-  "name": "LandDesk — Project Land Operations",
+  "name": "LandDesk — Project Delivery Assurance",
   "short_name": "LandDesk",
-  "description": "Project land-access and resettlement operations prototype by Koroma Leone Tech.",
+  "description": "Project-level land-access and resettlement commitment assurance by Koroma Leone Tech.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
