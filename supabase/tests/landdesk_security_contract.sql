@@ -1,0 +1,83 @@
+-- LandDesk read-only security contract checks.
+-- Run with a database role that can inspect catalogs (for example, in the Supabase SQL Editor).
+-- This script raises an exception if a required baseline is not present. It does not modify data.
+
+DO $$
+DECLARE
+  v_table text;
+  v_tables text[] := ARRAY[
+    'projects',
+    'project_members',
+    'project_work_items',
+    'consultation_events',
+    'resettlement_commitments',
+    'project_evidence',
+    'project_activity',
+    'project_sites',
+    'affected_asset_refs'
+  ];
+BEGIN
+  FOREACH v_table IN ARRAY v_tables LOOP
+    IF NOT EXISTS (
+      SELECT 1
+      FROM pg_class c
+      JOIN pg_namespace n ON n.oid = c.relnamespace
+      WHERE n.nspname = 'public'
+        AND c.relname = v_table
+        AND c.relrowsecurity
+    ) THEN
+      RAISE EXCEPTION 'RLS is not enabled on public.%', v_table;
+    END IF;
+
+    IF has_table_privilege('anon', format('public.%I', v_table), 'SELECT') THEN
+      RAISE EXCEPTION 'anon has direct SELECT privilege on public.%', v_table;
+    END IF;
+
+    IF NOT has_table_privilege('authenticated', format('public.%I', v_table), 'SELECT') THEN
+      RAISE EXCEPTION 'authenticated is missing SELECT privilege on public.%', v_table;
+    END IF;
+  END LOOP;
+
+  IF has_table_privilege('authenticated', 'public.project_evidence', 'DELETE') THEN
+    RAISE EXCEPTION 'authenticated still has DELETE privilege on project_evidence';
+  END IF;
+
+  IF has_table_privilege('authenticated', 'public.project_activity', 'INSERT')
+     OR has_table_privilege('authenticated', 'public.project_activity', 'UPDATE')
+     OR has_table_privilege('authenticated', 'public.project_activity', 'DELETE') THEN
+    RAISE EXCEPTION 'authenticated can directly mutate project_activity';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM storage.buckets
+    WHERE id IN ('land-service-documents', 'landdesk-project-evidence')
+      AND public
+  ) THEN
+    RAISE EXCEPTION 'A LandDesk document bucket is public';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM storage.buckets
+    WHERE id = 'land-service-documents' AND public = false
+  ) OR NOT EXISTS (
+    SELECT 1 FROM storage.buckets
+    WHERE id = 'landdesk-project-evidence' AND public = false
+  ) THEN
+    RAISE EXCEPTION 'A required private LandDesk bucket is missing or not private';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public'
+      AND p.proname = 'landdesk_mfa_status'
+      AND p.prosecdef
+  ) THEN
+    RAISE EXCEPTION 'landdesk_mfa_status must remain SECURITY INVOKER';
+  END IF;
+END;
+$$;
+
+SELECT
+  'PASS' AS result,
+  'LandDesk database security contract checks completed.' AS detail;
