@@ -92,6 +92,7 @@ The LandDesk Supabase project is separate from the SLFA applications. Do not con
    - `20261205080933_align_project_insert_policy_with_creator_trigger.sql`
    - `20261205081010_add_owner_guarded_project_creation_rpc.sql`
    - `20261205081028_fix_project_member_activity_record_reference.sql`
+   - `20261205081801_project_sites_and_affected_asset_references.sql`
 5. Test with fictional records and separate test accounts.
 6. Do not use real project-affected-person records until the release gates in the product-direction document have been met.
 
