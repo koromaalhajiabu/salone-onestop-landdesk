@@ -780,10 +780,15 @@ async function loadConnectedDataOnce(sessionOverride = null) {
   if (invitationToken) {
     setAuthProgress("Checking your workspace invitation…");
     const {data:invitationResult,error:invitationError}=await supabase.rpc("accept_workspace_invitation",{p_token:invitationToken});
-    if (invitationError) setMessage("#auth-message","Invitation was not accepted: "+(invitationError.message||"Check the invitation and verified email address."),true);
-    else setMessage("#auth-message","Workspace invitation accepted. You now have "+invitationResult.role+" access to "+invitationResult.workspace+".");
-    const cleanUrl=new URL(window.location.href); cleanUrl.searchParams.delete("invite");
+    const cleanUrl=new URL(window.location.href);
+    const needsPasswordSetup=cleanUrl.searchParams.get("set_password")==="1";
+    cleanUrl.searchParams.delete("invite");cleanUrl.searchParams.delete("set_password");
     window.history.replaceState({},document.title,cleanUrl.pathname+cleanUrl.search+cleanUrl.hash);
+    if (invitationError) setMessage("#auth-message","Invitation was not accepted: "+(invitationError.message||"Check the invitation and verified email address."),true);
+    else {
+      setMessage("#auth-message","Workspace invitation accepted. You now have "+invitationResult.role+" access to "+invitationResult.workspace+".");
+      if(needsPasswordSetup){$("#invite-password-dialog").showModal();return;}
+    }
   }
   setAuthProgress("Security checks passed. Loading your account permissions…");
   const {data:platformRole,error:platformRoleError}=await supabase.from("platform_admins").select("role").eq("user_id",currentUser.id).eq("is_active",true).maybeSingle();
@@ -1558,7 +1563,24 @@ function bindEvents(){
     if(button.dataset.readinessView==="pilot-acceptance" && readinessOrganizationId) pilotAcceptanceOrganizationId=readinessOrganizationId;
     showView(button.dataset.readinessView);
   });
-  $("#platform-role-form").addEventListener("submit",handlePlatformRoleSubmit);
+  $("#invite-password-form").addEventListener("submit",async event=>{
+    event.preventDefault();
+    const password=$("#invite-new-password").value;
+    const confirmPassword=$("#invite-confirm-password").value;
+    if(password.length<12){setMessage("#invite-password-message","Use at least 12 characters.",true);return;}
+    if(password!==confirmPassword){setMessage("#invite-password-message","The passwords do not match.",true);return;}
+    const button=$("#invite-password-submit");button.disabled=true;
+    try{
+      const {error}=await supabase.auth.updateUser({password});
+      if(error)throw error;
+      $("#invite-password-dialog").close();
+      $("#invite-password-form").reset();
+      setMessage("#auth-message","Password set. Loading your authorised workspace…");
+      await loadConnectedData();
+    }catch(error){setMessage("#invite-password-message",error.message||"Password could not be set.",true);}
+    finally{button.disabled=false;}
+  });
+    $("#platform-role-form").addEventListener("submit",handlePlatformRoleSubmit);
   $("#platform-invite-form").addEventListener("submit",handlePlatformInviteSubmit);
   $("#platform-invite-copy").addEventListener("click",async()=>{
     const input=$("#platform-invite-link");
