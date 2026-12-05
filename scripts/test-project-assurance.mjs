@@ -3,7 +3,8 @@ import {
   buildProjectAssuranceReport,
   getProjectAssuranceMetrics,
   getProjectReadinessChecks,
-  toProjectAssuranceCSV
+  toProjectAssuranceCSV,
+  projectRoleHasCapability
 } from "../project-assurance.mjs";
 
 const fixture = {
@@ -80,6 +81,14 @@ const formulaFixture = {
 };
 const formulaCsv = toProjectAssuranceCSV(buildProjectAssuranceReport(formulaFixture, new Date("2026-12-05T08:00:00.000Z")));
 assert.ok(formulaCsv.includes("'=HYPERLINK"));
+
+assert.equal(projectRoleHasCapability("project_manager", "sites"), true);
+assert.equal(projectRoleHasCapability("community_liaison", "sites"), false);
+assert.equal(projectRoleHasCapability("community_liaison", "assets"), true);
+assert.equal(projectRoleHasCapability("document_controller", "evidence"), true);
+assert.equal(projectRoleHasCapability("document_controller", "work"), false);
+assert.equal(projectRoleHasCapability("auditor", "evidence"), false);
+assert.equal(projectRoleHasCapability("workspace_admin", "team"), true);
 
 const emptyReadiness = getProjectReadinessChecks({ project: {}, members: [], workItems: [], sites: [], assets: [], consultations: [], commitments: [], evidence: [], activity: [] }, "2026-12-05");
 assert.equal(emptyReadiness.outcome, "Attention required");
