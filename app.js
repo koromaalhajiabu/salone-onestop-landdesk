@@ -712,7 +712,15 @@ async function removeMfaFactor(factorId) {
   }
 }
 
-async function loadConnectedData() {
+let connectedDataLoadPromise = null;
+function loadConnectedData() {
+  if (connectedDataLoadPromise) return connectedDataLoadPromise;
+  connectedDataLoadPromise = loadConnectedDataOnce().finally(() => {
+    connectedDataLoadPromise = null;
+  });
+  return connectedDataLoadPromise;
+}
+async function loadConnectedDataOnce() {
   const {data:{session}}=await supabase.auth.getSession(); currentUser=session?.user||null;
   if (currentUser) {
     const {data:securityStatus,error:securityStatusError}=await supabase.rpc("landdesk_mfa_status");
@@ -1201,7 +1209,11 @@ async function handleAuthSubmit(event) {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) throw error;
       forceAuthScreen = false;
-      await loadConnectedData();
+      setMessage("#auth-message", "Credentials accepted. Checking account security and loading your workspace…");
+      const workspaceLoadTimeout = new Promise((_, reject) =>
+        setTimeout(() => reject(new Error("Your credentials were accepted, but workspace loading is taking too long. Your account has not been locked. Refresh the page once and try again; if it repeats, report this message to the administrator.")), 20000)
+      );
+      await Promise.race([loadConnectedData(), workspaceLoadTimeout]);
     }
   } catch (error) {
     let message = error?.message || "Authentication could not be completed.";
