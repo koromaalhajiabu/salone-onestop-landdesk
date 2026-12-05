@@ -127,3 +127,22 @@ A read-only database contract test was added at supabase/tests/landdesk_security
 - Project evidence Storage SELECT and INSERT policies are present.
 
 This is a database configuration contract check. It does not replace tests using separate signed-in accounts, cross-project direct-ID attempts, Storage object access, signed-link expiry or a penetration test.
+
+
+## 5.3 Controlled personnel invitations — 5 December 2026
+
+Added a controlled invitation workflow for workspace membership:
+- Only the active Platform Super Admin can create, list or revoke invitations.
+- Invitations are scoped to one workspace and one email address.
+- Tokens are generated from cryptographically secure random bytes; only SHA-256 hashes are stored.
+- Invitations expire after seven days and can be accepted once.
+- Acceptance requires an authenticated account whose verified email matches the invitation.
+- Acceptance creates or updates the workspace membership and records the event in the platform audit trail.
+- Invitation records are not directly readable or writable through the Data API; RLS is enabled and table privileges are revoked.
+- Project membership remains a separate step controlled by workspace Owners/Administrators.
+
+The Platform Control page now includes an invitation centre, pending/accepted/revoked/expired status and revocation. It generates a private invitation URL for the administrator to deliver through an approved channel. Automated email delivery is not yet connected; no email is claimed to have been sent. New staff must confirm their email, open the invitation link, then sign in or register. The app passes the invitation link through the email-confirmation redirect and accepts it after sign-in.
+
+Database configuration checks confirmed the invitation table, RLS, RPCs and grants exist; anonymous direct table access and anonymous invitation acceptance are denied. GitHub frontend validation completed successfully for the invitation UI and application commits.
+
+This is a controlled onboarding improvement, not institutional approval. Ministry user lists, approved role mappings, official email delivery, project-specific assignments, two-account access tests and security review are still required.
