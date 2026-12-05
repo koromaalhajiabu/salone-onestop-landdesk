@@ -937,3 +937,34 @@ input,select,textarea{accent-color:var(--green2)}
  .hero h2{font-size:21px}
 }
 @media(prefers-reduced-motion:reduce){.view.active{animation:none}html{scroll-behavior:auto}}
+
+
+/* Core LandDesk modules: consistent, intentional 2-by-2 layout */
+.landdesk-core-modules{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:18px;
+  align-items:stretch;
+  margin-top:20px;
+}
+.landdesk-core-modules>.panel{
+  grid-column:auto!important;
+  min-width:0;
+  min-height:190px;
+  display:flex;
+  flex-direction:column;
+  justify-content:flex-start;
+  padding:22px 23px;
+  border:1px solid #dfe8e2;
+  border-radius:13px;
+  background:#fff;
+  box-shadow:0 7px 22px rgba(20,49,39,.045);
+}
+.landdesk-core-modules .panel-heading{margin:0 0 12px}
+.landdesk-core-modules .panel-heading h3{font-size:15px;line-height:1.35;margin:0;color:#173d33}
+.landdesk-core-modules .panel-heading p{font-size:10px;line-height:1.5;margin:5px 0 0;color:#78877f}
+.landdesk-core-modules .project-overview-copy{font-size:12px;line-height:1.75;color:#53665d;margin:0;max-width:62ch}
+@media(max-width:760px){
+  .landdesk-core-modules{grid-template-columns:1fr;gap:11px}
+  .landdesk-core-modules>.panel{min-height:0;padding:17px}
+}
