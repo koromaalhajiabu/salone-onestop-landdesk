@@ -420,7 +420,7 @@ export function createProjectOperations(context) {
       const db = supabase();
       if (!db || !user() || !orgId()) {
         state.projects=[]; state.activeProject=null; renderWorkspace();
-        message("Sign in with an authorised organisation account to use project operations.",true);
+        message("Sign in with an authorised organisation account to use project assurance.",true);
         return;
       }
       const {data,error} = await db.from("projects")
