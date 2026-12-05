@@ -89,6 +89,7 @@ The LandDesk Supabase project is separate from the SLFA applications. Do not con
    - 20261205081010_add_owner_guarded_project_creation_rpc.sql
    - 20261205081028_fix_project_member_activity_record_reference.sql
    - 20261205081801_project_sites_and_affected_asset_references.sql
+   - 20261205085136_restrict_project_team_membership_to_workspace_admins.sql
 5. Test only with fictional/synthetic records until all pilot and production gates are approved.
 6. Test with separate role accounts before any controlled pilot.
 
