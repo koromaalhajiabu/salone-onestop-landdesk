@@ -1,3 +1,5 @@
+import { buildProjectAssuranceReport, getProjectAssuranceMetrics, getProjectReadinessChecks, toProjectAssuranceCSV } from "./project-assurance.mjs";
+
 const $ = (selector, root = document) => root.querySelector(selector);
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({
   "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
@@ -23,6 +25,8 @@ const MEMBER_ROLES = [
   ["auditor","Auditor (read-only)"]
 ];
 const TABS = [
+  ["assurance","Assurance dashboard"],
+  ["readiness","Readiness review"],
   ["work-items","Work items"],
   ["sites","Project sites"],
   ["assets","Asset references"],
@@ -37,7 +41,7 @@ export function createProjectOperations(context) {
   const state = {
     projects: [], activeProject: null, workItems: [], sites: [], assets: [], consultations: [],
     commitments: [], members: [], evidence: [], activity: [],
-    workspacePeople: [], tab: "work-items", loading: false
+    workspacePeople: [], tab: "assurance", loading: false
   };
   const root = () => $("#project-ops-root");
   const supabase = () => context.getSupabase();
@@ -330,10 +334,247 @@ export function createProjectOperations(context) {
     return `<div class="project-activity-list">${rows}</div>`;
   }
 
+
+  function assuranceBundle() {
+    return {
+      project: state.activeProject,
+      workItems: state.workItems,
+      sites: state.sites,
+      assets: state.assets,
+      consultations: state.consultations,
+      commitments: state.commitments,
+      evidence: state.evidence,
+      members: state.members,
+      activity: state.activity
+    };
+  }
+
+  function assuranceMetricCard(label, value, note, tone) {
+    return '<article class="project-assurance-metric ' + escapeHtml(tone || "neutral") + '">' +
+      '<span>' + escapeHtml(label) + '</span><strong>' + escapeHtml(value) + '</strong>' +
+      '<small>' + escapeHtml(note) + '</small></article>';
+  }
+
+  function assuranceProgress(label, completed, total) {
+    const percent = total ? Math.round((completed / total) * 100) : 0;
+    return '<div class="project-assurance-progress-row"><div><span>' + escapeHtml(label) +
+      '</span><b>' + (total ? percent + "%" : "No records") + '</b></div>' +
+      '<div class="project-assurance-progress-track"><span style="width:' + percent + '%"></span></div>' +
+      '<small>' + completed + ' of ' + total + ' recorded as completed</small></div>';
+  }
+
+  function roleLabel(role) {
+    const labels = {
+      project_manager: "Project Manager",
+      resettlement_lead: "Resettlement Lead",
+      social_safeguards: "Social Safeguards Officer",
+      community_liaison: "Community Liaison",
+      document_controller: "Document Controller",
+      auditor: "Auditor — read-only"
+    };
+    return labels[role] || String(role || "No project role").replaceAll("_", " ");
+  }
+
+  function renderProjectRoleMatrix() {
+    const rows = [
+      ["Project Manager", "Work items, sites, asset references, consultations, RAP/LRP commitments and evidence.", "Project team membership is managed by the organisation Owner/Administrator in this interface."],
+      ["Resettlement Lead", "Work items, sites, asset references, consultations, RAP/LRP commitments and evidence.", "Cannot manage project membership."],
+      ["Social Safeguards Officer", "Work items, sites, asset references, consultations, RAP/LRP commitments and evidence.", "Cannot manage project membership."],
+      ["Community Liaison", "Work items, asset references, consultations and evidence.", "Cannot change site records or RAP/LRP commitments; cannot manage project membership."],
+      ["Document Controller", "Upload and manage permitted project evidence.", "Cannot update operational actions, site/asset records, consultations or commitments."],
+      ["Auditor", "Read project records and activity history.", "No operational writes or evidence uploads."],
+      ["Organisation Owner / Administrator", "Create projects, manage project team and manage all project operations.", "Still cannot make statutory land decisions through LandDesk."]
+    ];
+    const current = workspaceAdmin() ? "Organisation Owner / Administrator" : roleLabel(memberRole());
+    return '<section class="project-assurance-panel project-role-matrix">' +
+      '<div class="project-assurance-panel-heading"><div><h3>Project role permissions</h3>' +
+      '<p>Reference matrix for the permissions enforced by the current project workspace.</p></div>' +
+      '<span class="project-current-role">Your scope: ' + escapeHtml(current) + '</span></div>' +
+      '<div class="project-assurance-table-wrap"><table class="project-assurance-table"><thead><tr><th>Role</th><th>Can do</th><th>Limits</th></tr></thead><tbody>' +
+      rows.map(row => '<tr><th>' + escapeHtml(row[0]) + '</th><td>' + escapeHtml(row[1]) + '</td><td>' + escapeHtml(row[2]) + '</td></tr>').join("") +
+      '</tbody></table></div>' +
+      '<p class="project-assurance-footnote">The matrix is a summary of application permissions, not a substitute for live testing with separate authenticated accounts. Database row-level security remains the enforcement layer.</p>' +
+      '</section>';
+  }
+
+  function renderAssuranceDashboard() {
+    const bundle = assuranceBundle();
+    const metrics = getProjectAssuranceMetrics(bundle);
+    const readiness = getProjectReadinessChecks(bundle);
+    const outstandingActions = [];
+
+    state.workItems.filter(item => item.due_date && item.due_date < metrics.asOf && !["Completed", "Cancelled"].includes(item.status))
+      .forEach(item => outstandingActions.push({
+        title: "Overdue work item: " + item.title,
+        detail: item.reference_code + " · Due " + dateLabel(item.due_date),
+        kind: "attention"
+      }));
+    state.workItems.filter(item => !["Completed", "Cancelled"].includes(item.status) && (!item.assigned_to || !item.due_date))
+      .forEach(item => outstandingActions.push({
+        title: "Work item needs an owner or due date: " + item.title,
+        detail: item.reference_code + (item.assigned_to ? " · Due date missing" : " · Unassigned"),
+        kind: "review"
+      }));
+    state.commitments.filter(item => item.due_date && item.due_date < metrics.asOf && !["Completed", "Cancelled"].includes(item.status))
+      .forEach(item => outstandingActions.push({
+        title: "Overdue plan commitment: " + item.title,
+        detail: item.commitment_code + " · Due " + dateLabel(item.due_date),
+        kind: "attention"
+      }));
+    state.commitments.filter(item => item.status === "Completed" && !String(item.evidence_reference || "").trim() &&
+      !state.evidence.some(file => file.parent_type === "commitment" && file.parent_id === item.id))
+      .forEach(item => outstandingActions.push({
+        title: "Completed commitment needs evidence: " + item.title,
+        detail: item.commitment_code + " · No evidence reference or linked file",
+        kind: "attention"
+      }));
+    state.consultations.filter(item => item.follow_up_required)
+      .forEach(item => outstandingActions.push({
+        title: "Consultation follow-up flagged: " + item.topic,
+        detail: item.community + " · " + dateLabel(item.event_date),
+        kind: "review"
+      }));
+    state.assets.filter(item => ["identified", "evidence_requested", "follow_up_required"].includes(item.evidence_status))
+      .forEach(item => outstandingActions.push({
+        title: "Asset reference needs evidence follow-up: " + item.asset_reference,
+        detail: item.evidence_status.replaceAll("_", " ") + " · " + [item.district, item.community].filter(Boolean).join(" · "),
+        kind: "review"
+      }));
+    state.assets.filter(item => item.evidence_status === "referred_to_authority")
+      .forEach(item => outstandingActions.push({
+        title: "External authority response may be pending: " + item.asset_reference,
+        detail: "Referred to authority · Confirm the response in the official source system",
+        kind: "review"
+      }));
+
+    const queueMarkup = outstandingActions.length
+      ? outstandingActions.slice(0, 10).map(item =>
+        '<article class="project-assurance-queue-item ' + item.kind + '"><i></i><div><strong>' +
+        escapeHtml(item.title) + '</strong><small>' + escapeHtml(item.detail) + '</small></div></article>'
+      ).join("")
+      : '<div class="project-empty-list"><strong>No current exceptions were identified by these checks.</strong><p>This is a snapshot of recorded data only. It does not establish legal or statutory readiness.</p></div>';
+
+    return '<div class="project-assurance-toolbar"><div><span class="eyebrow">PROJECT PERFORMANCE SNAPSHOT</span>' +
+      '<h3>Assurance dashboard</h3><p>Indicators are calculated from the records available to your account as of ' + escapeHtml(dateLabel(metrics.asOf)) + '.</p></div>' +
+      '<div class="project-report-actions"><button class="button button-outline" type="button" data-assurance-export="csv">Export CSV</button>' +
+      '<button class="button button-outline" type="button" data-assurance-export="json">Download JSON</button>' +
+      '<button class="button button-primary" type="button" data-assurance-export="print">Print report</button></div></div>' +
+      '<div class="project-assurance-metrics">' +
+      assuranceMetricCard("Open work items", metrics.openWorkItems, metrics.workItemCount + " total work items", "neutral") +
+      assuranceMetricCard("Overdue work items", metrics.overdueWorkItems, "Open items past their internal due date", metrics.overdueWorkItems ? "attention" : "neutral") +
+      assuranceMetricCard("Open RAP / LRP commitments", metrics.openCommitments, metrics.commitmentCount + " total commitments", "neutral") +
+      assuranceMetricCard("Overdue commitments", metrics.overdueCommitments, "Open commitments past their due date", metrics.overdueCommitments ? "attention" : "neutral") +
+      assuranceMetricCard("Consultation follow-ups", metrics.consultationFollowUps, metrics.consultationCount + " event records", metrics.consultationFollowUps ? "review" : "neutral") +
+      assuranceMetricCard("Asset references needing follow-up", metrics.assetsNeedingFollowUp, metrics.assetReferenceCount + " total references", metrics.assetsNeedingFollowUp ? "review" : "neutral") +
+      assuranceMetricCard("Evidence files", metrics.evidenceFileCount, (metrics.evidenceBytes / 1024).toFixed(0) + " KB stored", "neutral") +
+      assuranceMetricCard("External referrals", metrics.assetsAwaitingAuthority, "References currently marked as referred", metrics.assetsAwaitingAuthority ? "review" : "neutral") +
+      '</div>' +
+      '<div class="project-assurance-columns"><section class="project-assurance-panel"><div class="project-assurance-panel-heading"><div><h3>Priority attention queue</h3>' +
+      '<p>Items generated from current work, commitment and follow-up statuses.</p></div><span class="project-assurance-count">' + outstandingActions.length + ' items</span></div>' +
+      '<div class="project-assurance-queue">' + queueMarkup + '</div></section>' +
+      '<section class="project-assurance-panel"><div class="project-assurance-panel-heading"><div><h3>Completion indicators</h3><p>Operational progress only; not independent verification.</p></div></div>' +
+      assuranceProgress("Work items", metrics.completedWorkItems, metrics.workItemCount) +
+      assuranceProgress("RAP / LRP commitments", metrics.completedCommitments, metrics.commitmentCount) +
+      '<div class="project-assurance-mini-summary"><span><b>' + metrics.siteCount + '</b> sites</span><span><b>' + metrics.assetReferenceCount + '</b> asset references</span><span><b>' + metrics.teamMemberCount + '</b> team members</span><span><b>' + metrics.activityCount + '</b> recent activity entries</span></div>' +
+      '<button class="button button-outline project-readiness-link" type="button" data-project-tab="readiness">Open project readiness review</button></section></div>' +
+      renderProjectRoleMatrix() +
+      '<p class="project-assurance-disclaimer">This dashboard is an internal management snapshot from records visible to your account. It is not a statutory approval, legal determination, title record, official valuation, compensation decision or Government clearance.</p>';
+  }
+
+  function renderReadinessReview() {
+    const report = buildProjectAssuranceReport(assuranceBundle());
+    const result = report.readiness;
+    const labels = { pass: "Recorded", attention: "Attention required", review: "Review recommended", not_assessed: "Not assessed" };
+    const rows = result.checks.map(item =>
+      '<article class="project-readiness-check ' + item.status + '"><div class="project-readiness-check-top"><div>' +
+      '<small>' + escapeHtml(item.group) + '</small><h4>' + escapeHtml(item.title) + '</h4></div>' +
+      '<span class="project-readiness-status ' + item.status + '">' + escapeHtml(labels[item.status] || item.status) + '</span></div>' +
+      '<p>' + escapeHtml(item.detail) + '</p></article>'
+    ).join("");
+    return '<div class="project-assurance-toolbar"><div><span class="eyebrow">INTERNAL PROJECT CONTROL</span>' +
+      '<h3>Project readiness review</h3><p>Rule-based checks on the current project snapshot; no legal decision is made here.</p></div>' +
+      '<div class="project-report-actions"><button class="button button-outline" type="button" data-assurance-export="csv">Export CSV</button>' +
+      '<button class="button button-outline" type="button" data-assurance-export="json">Download JSON</button>' +
+      '<button class="button button-primary" type="button" data-assurance-export="print">Print review</button></div></div>' +
+      '<section class="project-readiness-summary ' + (result.attentionCount ? "attention" : result.reviewCount ? "review" : "neutral") + '">' +
+      '<div><span>Current review outcome</span><strong>' + escapeHtml(result.outcome) + '</strong><small>As of ' + escapeHtml(dateLabel(result.generatedAsOf)) + '</small></div>' +
+      '<div class="project-readiness-summary-counts"><span><b>' + result.attentionCount + '</b> attention</span><span><b>' + result.reviewCount + '</b> review</span><span><b>' + result.notAssessedCount + '</b> not assessed</span></div></section>' +
+      '<div class="project-readiness-checks">' + rows + '</div>' +
+      '<div class="notice warning project-readiness-disclaimer"><b>IMPORTANT:</b> This is an internal project-management checklist generated from available records. It does not certify legal compliance, confirm title or ownership, approve a resettlement plan, determine compensation, clear a project or replace any competent authority.</div>';
+  }
+
+  function safeReportName(projectCode, suffix) {
+    const code = String(projectCode || "project").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    return "landdesk-" + (code || "project") + "-assurance-" + suffix;
+  }
+
+  function downloadReportFile(filename, content, mimeType) {
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    link.hidden = true;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function printAssuranceReport(report) {
+    const printWindow = window.open("", "_blank");
+    if (!printWindow) throw new Error("Your browser blocked the report window. Allow pop-ups for this site and try again.");
+    const readinessRows = report.readiness.checks.map(item =>
+      '<tr><td>' + escapeHtml(item.group) + '</td><td>' + escapeHtml(item.title) + '</td><td>' +
+      escapeHtml(item.status.replaceAll("_", " ")) + '</td><td>' + escapeHtml(item.detail) + '</td></tr>'
+    ).join("");
+    const workRows = report.records.workItems.map(item =>
+      '<tr><td>' + escapeHtml(item.referenceCode) + '</td><td>' + escapeHtml(item.title) + '</td><td>' +
+      escapeHtml(item.status) + '</td><td>' + escapeHtml(item.assignedUser || "Unassigned") + '</td><td>' +
+      escapeHtml(dateLabel(item.dueDate)) + '</td></tr>'
+    ).join("");
+    const commitmentRows = report.records.commitments.map(item =>
+      '<tr><td>' + escapeHtml(item.commitmentCode) + '</td><td>' + escapeHtml(item.title) + '</td><td>' +
+      escapeHtml(item.status) + '</td><td>' + escapeHtml(item.responsibleParty || "Not recorded") + '</td><td>' +
+      escapeHtml(dateLabel(item.dueDate)) + '</td></tr>'
+    ).join("");
+    const title = escapeHtml(report.project.projectCode + " · " + report.project.name);
+    const content = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LandDesk assurance report</title>' +
+      '<style>body{font:13px Arial,sans-serif;color:#1c3129;margin:28px}h1,h2{color:#174b3d}h1{font-size:22px}h2{font-size:15px;margin:24px 0 8px}.muted{color:#617269}table{width:100%;border-collapse:collapse;margin:8px 0 18px}th,td{text-align:left;vertical-align:top;padding:8px;border:1px solid #d8e1dc;font-size:11px}th{background:#eef3ef}.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.kpis div{border:1px solid #d8e1dc;padding:10px}.kpis b{display:block;font-size:18px;color:#174b3d}.notice{border:1px solid #cfaa5b;padding:10px;margin:16px 0;line-height:1.5}.small{font-size:10px}@media print{body{margin:12mm}button{display:none}.kpis{grid-template-columns:repeat(4,1fr)}}@media(max-width:700px){.kpis{grid-template-columns:repeat(2,1fr)}}@page{size:A4;margin:12mm}</style></head><body>' +
+      '<h1>LandDesk — Project Assurance Report</h1><p class="muted">' + title + '</p><p class="small">Generated ' + escapeHtml(new Date(report.generatedAt).toLocaleString("en-SL")) + ' · Reporting date ' + escapeHtml(report.asOf) + '</p>' +
+      '<div class="kpis"><div><b>' + report.metrics.openWorkItems + '</b>Open work items</div><div><b>' + report.metrics.overdueWorkItems + '</b>Overdue work items</div><div><b>' + report.metrics.openCommitments + '</b>Open RAP/LRP commitments</div><div><b>' + report.metrics.overdueCommitments + '</b>Overdue commitments</div><div><b>' + report.metrics.consultationFollowUps + '</b>Consultation follow-ups</div><div><b>' + report.metrics.assetsNeedingFollowUp + '</b>Asset references needing follow-up</div><div><b>' + report.metrics.evidenceFileCount + '</b>Evidence files</div><div><b>' + report.metrics.assetsAwaitingAuthority + '</b>External referrals</div></div>' +
+      '<h2>Internal readiness outcome: ' + escapeHtml(report.readiness.outcome) + '</h2>' +
+      '<table><thead><tr><th>Control area</th><th>Check</th><th>Status</th><th>Finding</th></tr></thead><tbody>' + readinessRows + '</tbody></table>' +
+      '<h2>Work items</h2><table><thead><tr><th>Reference</th><th>Action</th><th>Status</th><th>Assigned account</th><th>Due</th></tr></thead><tbody>' + (workRows || '<tr><td colspan="5">No work items recorded.</td></tr>') + '</tbody></table>' +
+      '<h2>RAP / LRP commitments</h2><table><thead><tr><th>Reference</th><th>Commitment</th><th>Status</th><th>Responsible party</th><th>Due</th></tr></thead><tbody>' + (commitmentRows || '<tr><td colspan="5">No commitments recorded.</td></tr>') + '</tbody></table>' +
+      '<div class="notice"><b>Scope:</b> ' + escapeHtml(report.disclaimer) + '</div><p class="small muted">Generated from project records visible to the signed-in user. This report is a snapshot and may exclude records beyond the current activity-history retrieval limit. Confirm underlying records in the authorised project workspace before relying on this report.</p>' +
+      '<script>window.addEventListener("load",function(){window.focus();window.print();});<\/script></body></html>';
+    printWindow.document.open();
+    printWindow.document.write(content);
+    printWindow.document.close();
+  }
+
+  function exportAssuranceReport(format) {
+    if (!state.activeProject) throw new Error("Open a project before exporting its report.");
+    const report = buildProjectAssuranceReport(assuranceBundle());
+    if (format === "json") {
+      downloadReportFile(safeReportName(report.project.projectCode, "report.json"), JSON.stringify(report, null, 2), "application/json;charset=utf-8");
+    } else if (format === "csv") {
+      downloadReportFile(safeReportName(report.project.projectCode, "records.csv"), toProjectAssuranceCSV(report), "text/csv;charset=utf-8");
+    } else if (format === "print") {
+      printAssuranceReport(report);
+    } else {
+      throw new Error("Unsupported report format.");
+    }
+    message("Project assurance report prepared. Handle exported files under your organisation's records policy.");
+  }
+
   function renderTab() {
     const panel = $("#project-tab-panel");
     if (!panel) return;
     const renderers = {
+      assurance: renderAssuranceDashboard,
+      readiness: renderReadinessReview,
       "work-items": renderWorkItems,
       sites: renderSites,
       assets: renderAssets,
@@ -734,16 +975,22 @@ export function createProjectOperations(context) {
       const open = event.target.closest("[data-project-open]");
       const tab = event.target.closest("[data-project-tab]");
       const remove = event.target.closest("[data-project-member-remove]");
+      const assuranceExport = event.target.closest("[data-assurance-export]");
       const toggle = event.target.closest("#project-create-toggle,#project-empty-create");
       const cancel = event.target.closest("#project-create-cancel");
       if (cancel) { const form=$("#project-create-form"); if (form) form.hidden=true; }
+      if (assuranceExport) {
+        try { exportAssuranceReport(assuranceExport.dataset.assuranceExport); }
+        catch (error) { message(error.message || "The report could not be generated.", true); }
+        return;
+      }
       if (toggle && workspaceAdmin()) {
         const form=$("#project-create-form");
         if (form) { form.hidden = toggle.id === "project-empty-create" ? false : !form.hidden; if (!form.hidden) form.scrollIntoView({behavior:"smooth",block:"start"}); }
       }
       if (open) {
         state.activeProject=state.projects.find(item=>item.id===open.dataset.projectOpen) || null;
-        state.tab="work-items";
+        state.tab="assurance";
         await load(state.activeProject?.id);
       }
       if (tab) {
