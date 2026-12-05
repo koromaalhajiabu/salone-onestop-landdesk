@@ -11,7 +11,7 @@ LandDesk is being developed as a project-operations workspace for organisations 
 
 The product is deliberately **not** a national land registry, cadastral mapping platform, legal title system or replacement for the Ministry of Lands' online services, the National Land Commission (NLC), OARG, SLLAP or statutory grievance mechanisms.
 
-See [Product Direction and Non-Duplication Decision](docs/PRODUCT-DIRECTION-AND-NON-DUPLICATION.md) for the research, product boundary, evidence and roadmap. See also the [Proposed Project Operations Data Model](docs/PROJECT-OPERATIONS-DATA-MODEL.md) for the planned tables, permissions, privacy controls and pilot scope.
+See [Product Direction and Non-Duplication Decision](docs/PRODUCT-DIRECTION-AND-NON-DUPLICATION.md) for the research and product boundary. The [Project Operations Data Model](docs/PROJECT-OPERATIONS-DATA-MODEL.md) distinguishes implemented project records from later privacy-sensitive modules.
 
 ## Why the product direction changed
 
@@ -21,34 +21,38 @@ Building another general-purpose national land portal or title register would ov
 
 Sierra Leone's National Development-Induced Resettlement Act, 2023 provides a relevant legal framework. MoPED launched work on implementing regulations in September 2026; final rules and institution-approved processes must be reviewed before LandDesk encodes them or claims compliance.
 
-## Current software foundation
+## Implemented project-operations foundation
 
-The existing prototype includes reusable capabilities:
-- Supabase authentication and account recovery.
-- Workspace membership and role-based access.
-- Generic case/work-item intake and register.
-- Private, case-linked supporting-document management.
-- Officer/reviewer workflows and supervisor decision separation.
-- Case assignment, target dates and reminders.
-- In-app notifications and activity history.
-- Workspace-level reporting and CSV exports.
-- Progressive web app shell for desktop and Android.
+The first project-specific release has been added to the repository and the dedicated Supabase database.
 
-These are general workflow foundations. The current data model is still a generic service-request/case structure.
+- Project register: project code, name, sector, proponent, implementation unit, districts, communities, dates and lifecycle status.
+- Project-scoped team membership with Project Manager, Resettlement Lead, Social Safeguards Officer, Community Liaison, Document Controller and read-only Auditor roles.
+- Project work-item register with workstream, priority, assignee, internal due date, external reference and status.
+- Consultation/disclosure event register with date, community, language, topic, summary, aggregate participant count and follow-up indicator.
+- Resettlement Action Plan (RAP) and Livelihood Restoration Plan (LRP) commitment register with milestones, responsible party, internal due date, status and external approval/evidence references.
+- Private project evidence upload for PDF, JPEG and PNG files up to 10 MB, with short-lived signed access links.
+- Project activity history written by database triggers.
+- Row-level security and project-scoped role checks on the new tables and private Storage bucket.
+- Responsive project workspace on the GitHub Pages PWA.
+
+Project creation is available to organisation Owners/Administrators through an owner-guarded database function. The creator is automatically added to the project as Project Manager. Other project team members must already be members of the organisation.
+
+The project operations area is now the primary workspace. The old generic land-service case screens are retained in the codebase for historical compatibility but are no longer part of the main navigation.
 
 ## Important: what is not implemented yet
 
-The current software does **not** yet implement a complete project land-access/resettlement data model. The following are roadmap items, not delivered features:
-- Project and project-site register.
-- Structured affected-person/household references.
-- Affected-asset and impact inventory.
-- Consultation and disclosure register.
-- RAP/LRP commitments and action tracking.
-- Compensation/entitlement progress records linked to external approvals and evidence.
-- Project-specific grievance referral references and approved integrations.
-- Offline field capture with conflict-safe synchronisation.
+These are explicitly **not** delivered in this release:
+- A detailed affected-person or household census/identity register.
+- A structured affected-asset inventory, valuation workflow or cadastral/parcel geometry.
+- Automated legal compensation entitlement calculations or payment initiation/reconciliation.
+- An authoritative grievance case-management mechanism; LandDesk only intends to store approved referral references in a later phase.
+- Official land-title, registration, survey, planning or building-permit decisions.
+- Project-site GIS mapping and offline field capture with conflict-safe synchronisation.
+- Approved integrations with MoPED, the Ministry of Lands, NLC, OARG, SLLAP, NCRA or payment providers.
 
-Do not enter real affected-person, household, identity, land, compensation or grievance data into the current prototype. Use synthetic test records until the project data model, privacy controls, institutional authority and pilot process have been reviewed and approved.
+The affected-asset, land-access and compensation items currently exist as **workstream categories for tracking project actions only**. They are not a legal asset registry, valuation, entitlement decision or proof of payment.
+
+Use fictional/synthetic project information during the prototype stage. Do not upload real names, NINs, household details, bank details, asset valuations, compensation records, complaint narratives or confidential land documents until the organisation approves the lawful purpose, data controller, access model, hosting, retention, security and safeguarding arrangements.
 
 ## What LandDesk will not do
 
@@ -80,7 +84,12 @@ The LandDesk Supabase project is separate from the SLFA applications. Do not con
 1. Enable GitHub Pages from branch main and the repository root.
 2. Configure Supabase Auth with the exact GitHub Pages site URL and redirect URL.
 3. Keep only the Supabase publishable key in config.js.
-4. Apply the migrations under supabase/migrations in their documented order.
+4. Apply the migrations under supabase/migrations in filename order. The project-operations schema is added by:
+   - `20261205080400_project_operations_foundation.sql`
+   - `20261205080923_enforce_project_creator_identity.sql`
+   - `20261205080933_align_project_insert_policy_with_creator_trigger.sql`
+   - `20261205081010_add_owner_guarded_project_creation_rpc.sql`
+   - `20261205081028_fix_project_member_activity_record_reference.sql`
 5. Test with fictional records and separate test accounts.
 6. Do not use real project-affected-person records until the release gates in the product-direction document have been met.
 
