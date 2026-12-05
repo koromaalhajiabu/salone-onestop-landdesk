@@ -53,7 +53,7 @@ Each scenario requires a separate test account or controlled project membership.
 ### Project Auditor
 - Can read permitted project records and activity history.
 - Cannot create, update or delete project records.
-- Cannot upload evidence or alter project membership.
+- Cannot upload or delete evidence or alter project membership.
 
 ### Organisation Owner / Administrator
 - Can create projects through the owner-guarded database function.
@@ -88,7 +88,7 @@ The dashboard's role matrix is a description of intended application capabilitie
 Before a controlled pilot, verify:
 - Row-level security on each project-scoped table remains enabled.
 - No role can access another project without membership.
-- Project Auditor cannot write via direct REST calls.
+- Project Auditor cannot write via direct REST calls or delete evidence.
 - Document Controller cannot alter project task/commitment data.
 - Community Liaison cannot update site or RAP/LRP commitment records.
 - Expired signed file URLs do not remain usable indefinitely.
