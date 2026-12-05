@@ -71,6 +71,17 @@ The demonstration environment is not yet production-approved. Before production,
 
 A backup that has not been restored and verified is not an accepted recovery control. Do not use live confidential records in recovery drills unless specifically authorised.
 
+
+## 5.1 Database perimeter snapshot
+
+A read-only database inspection after the hardening migration found:
+- No remaining SECURITY DEFINER functions in the exposed `public` schema.
+- Row-level security enabled on all nine project-operations tables: projects, project_members, project_work_items, consultation_events, resettlement_commitments, project_evidence, project_activity, project_sites and affected_asset_refs.
+- The two configured Storage buckets (`land-service-documents` and `landdesk-project-evidence`) are private, with a 10 MB file limit and PDF/JPEG/PNG MIME restrictions.
+- The organisation currently has one membership, with the Owner role.
+
+This is a configuration snapshot, not a complete penetration test. RLS being enabled does not by itself prove every policy behaves correctly; distinct-account and direct-ID tests remain required. Storage privacy likewise does not replace testing object-level policy boundaries and signed-link expiry.
+
 ## 6. Production gate checklist
 
 - [x] Exposed MFA-status RPC no longer runs as SECURITY DEFINER.
