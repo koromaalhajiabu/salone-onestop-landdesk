@@ -1,4 +1,3 @@
-import { createManagementDashboard } from "./dashboard.js";
 import { createProjectOperations } from "./project-operations.js";
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -56,7 +55,6 @@ const pilotAcceptanceScenarios = Object.freeze([
 ]);
 let pilotAcceptanceRows = [];
 let pilotAcceptanceOrganizationId = null;
-const managementDashboard = createManagementDashboard({getSupabase:()=>supabase,getUser:()=>currentUser,getOrgId:()=>orgId,getServices:()=>services,canManage:()=>canManageWorkspaceOperations(),hasRole:(roles)=>hasWorkspaceRole(orgId,roles),isPlatformAdmin:()=>isPlatformSuperAdmin});
 const projectOperations = createProjectOperations({getSupabase:()=>supabase,getUser:()=>currentUser,getOrgId:()=>orgId,canManage:()=>canManageWorkspaceOperations()});
 
 const demoCases = [
@@ -105,7 +103,6 @@ function updateChrome() {
   $("#pilot-acceptance-nav").classList.toggle("hidden", !canAccessPilotAcceptanceCentre());
   $("#backup-recovery-nav").classList.toggle("hidden", !canManageWorkspaceOperations());
   $("#case-assignments-nav").classList.add("hidden");
-  $("#management-dashboard-nav").classList.add("hidden");
   $("#project-operations-nav").classList.toggle("hidden", !isStaff);
 }
 function syncAuthGate() {
@@ -128,9 +125,8 @@ function showView(view) {
   if (view === "pilot-acceptance" && !canAccessPilotAcceptanceCentre()) { showView("overview"); return; }
   if (view === "backup-recovery" && !canManageWorkspaceOperations()) { showView("overview"); return; }
   if (view === "case-assignments" && !canManageWorkspaceOperations()) { showView("overview"); return; }
-  if (view === "management-dashboard" && !managementDashboard.canAccess()) { showView("overview"); return; }
   if (view === "project-operations" && !isStaff) { showView("overview"); return; }
-  const label = ({"security-mfa":"Security & MFA","management-dashboard":"Project operations dashboard","project-operations":"Projects & resettlement",overview:"Overview","new-case":"Register work item","my-cases":"Project work items","documents":"Document centre","notifications":"Notifications","backup-recovery":"Backup & recovery","pilot-acceptance":"Pilot acceptance & testing","case-assignments":"Work assignments","officer-desk":"Project review",audit:"Audit trail","platform-admin":"Platform administration"})[view] || "Overview";
+  const label = ({"security-mfa":"Security & MFA","project-operations":"Projects & resettlement",overview:"Overview","new-case":"Register work item","my-cases":"Project work items","documents":"Document centre","notifications":"Notifications","backup-recovery":"Backup & recovery","pilot-acceptance":"Pilot acceptance & testing","case-assignments":"Work assignments","officer-desk":"Project review",audit:"Audit trail","platform-admin":"Platform administration"})[view] || "Overview";
   $("#crumb-label").textContent=label;
   $("#page-title").textContent=({overview:"Project land-access operations","new-case":"Register a project work item","my-cases":"Project work register","documents":"Secure supporting documents","notifications":"Your notifications","backup-recovery":"Backup & recovery readiness","case-assignments":"Assignment and deadline control","management-dashboard":"Project operations dashboard","project-operations":"Projects and resettlement operations","approval-queue":"Approval & decisions","officer-desk":"Project review desk","pilot-acceptance":"Pilot acceptance and testing centre","security-mfa":"Account security and MFA",audit:"Accountability and audit trail"})[view] || label;
   if (view === "my-cases") renderCaseTable();
@@ -140,7 +136,6 @@ function showView(view) {
   if (view === "audit") renderAudit();
   if (view === "backup-recovery") renderBackupReadiness();
   if (view === "case-assignments") loadCaseAssignments();
-  if (view === "management-dashboard") managementDashboard.load();
   if (view === "project-operations") projectOperations.load();
   if (view === "approval-queue") loadApprovalQueue();
   if (view === "platform-admin") loadPlatformWorkspaceMembers();
@@ -1200,8 +1195,6 @@ function bindEvents(){
     }
     authForm.dataset.authHandlerBound = "true";
   }
-  try { managementDashboard.bind(); }
-  catch (error) { console.error("Dashboard event setup failed:", error); }
   try { projectOperations.bind(); }
   catch (error) { console.error("Project operations event setup failed:", error); }
   $$(".nav-btn").forEach(btn=>btn.addEventListener("click",()=>showView(btn.dataset.view)));
