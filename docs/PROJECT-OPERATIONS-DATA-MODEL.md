@@ -17,7 +17,7 @@ The first pilot should use synthetic data and avoid storing directly identifiabl
 | project_work_items | Project action, workstream, title, description, priority, assignee, due date, external reference and status | Assignee must be a member of that project |
 | consultation_events | Event type, date, community, languages, topic, group-level summary, aggregate attendance and follow-up | No attendee names, identities or individual grievance narratives |
 | resettlement_commitments | RAP/LRP commitment, responsible party, milestone, date, status and external approval/evidence references | Tracking only; no legal entitlement calculation or plan approval |
-| project_evidence | Private project/work-item/consultation/commitment file metadata and Storage references | PDF/JPEG/PNG, 10 MB maximum, private bucket and expiring signed access |
+| project_evidence | Private project/work-item/consultation/commitment/site/asset evidence metadata and Storage references | PDF/JPEG/PNG, 10 MB maximum, private bucket and expiring signed access; client roles cannot delete evidence metadata or Storage objects; corrections are superseding uploads |
 | project_activity | Trigger-generated project, team, work item, consultation, commitment, site, asset-reference and evidence activity | Read-only to ordinary authenticated users |
 | project_sites | Project work-area register with administrative locality and external site/map references | No cadastral geometry, title boundary or precise coordinate record |
 | affected_asset_refs | Project-generated asset reference, category, impact type, locality, external survey/valuation/land-record references and evidence status | No owner/household identity, asset values, compensation amounts or legal verification decision |
