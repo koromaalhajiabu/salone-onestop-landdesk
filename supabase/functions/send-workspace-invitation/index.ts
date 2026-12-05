@@ -50,6 +50,7 @@ Deno.serve(async (req: Request) => {
 
     const invitationUrl = new URL(APP_URL);
     invitationUrl.searchParams.set("invite", invitation.token);
+    invitationUrl.searchParams.set("set_password", "1");
     const adminClient = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
     const { error: emailError } = await adminClient.auth.admin.inviteUserByEmail(email, {
       redirectTo: invitationUrl.toString(),
