@@ -1140,3 +1140,9 @@ input,select,textarea{accent-color:var(--green2)}
   .readiness-source-tag{white-space:normal}
   .readiness-resource-row{display:grid;gap:10px}
 }
+
+/* Public Ministry demonstration entry */
+.ministry-demo-entry{width:min(100%,440px);margin:14px auto 0;padding:13px 15px;border:1px solid #dce7e0;border-radius:11px;background:#eef4ef;text-align:center}
+.ministry-demo-entry a{display:block;color:#174d3e;font-size:12px;font-weight:850;text-decoration:none}
+.ministry-demo-entry a:hover{text-decoration:underline}
+.ministry-demo-entry small{display:block;margin-top:3px;color:#71817c;font-size:10px}
