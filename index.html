@@ -103,6 +103,7 @@
         <button class="nav-btn hidden" id="security-mfa-nav" data-view="security-mfa"><span>⛨</span> Security & MFA</button>
         <button class="nav-btn hidden" id="pilot-acceptance-nav" data-view="pilot-acceptance"><span>✓</span> Pilot acceptance & testing</button>
         <button class="nav-btn hidden" id="management-dashboard-nav" data-view="management-dashboard"><span>▥</span> Project operations dashboard</button>
+        <button class="nav-btn hidden" id="project-operations-nav" data-view="project-operations"><span>⌂</span> Projects &amp; resettlement</button>
         <button class="nav-btn" data-view="new-case"><span>＋</span> New work item</button>
         <button class="nav-btn" data-view="my-cases"><span>▤</span> Case files</button>
         <button class="nav-btn" data-view="documents"><span>▧</span> Document centre</button>
@@ -181,6 +182,47 @@
           <div class="panel dashboard-mapping-panel" id="dashboard-mapping-panel" hidden><div class="panel-heading"><div><h3>Department and service mapping</h3><p>Workspace Owners and Administrators can assign each active service to its approved department or service unit.</p></div></div><div id="dashboard-mapping-list" class="dashboard-mapping-list"></div><p class="dashboard-note">Only map a service after the responsible institution confirms the department name. Unmapped services remain clearly identified in reporting.</p></div>
           <div class="dashboard-data-footnote">Measurement notes: completion rate is completed cases divided by requests received in the selected scope. Median processing time uses recorded status-change events to Completed; cases without a completion event are excluded. Overdue means an active case has passed its internal target date. These indicators are operational summaries, not statutory performance determinations.</div>
         </div>
+      </section>
+
+      <section class="view" id="view-project-operations">
+        <div class="page-heading row-between">
+          <div><span class="eyebrow">PROJECT LAND ACCESS · DELIVERY OPERATIONS</span><h2>Projects and resettlement operations</h2><p>Register each development project, coordinate operational tasks, record consultation events and monitor approved RAP/LRP commitments.</p></div>
+          <span class="project-state-chip">Project workspace</span>
+        </div>
+        <div class="notice warning project-scope-notice"><b>OPERATING BOUNDARY:</b> LandDesk tracks project execution and supporting evidence. It does not register land title, determine ownership, approve valuations or compensation, issue statutory permissions or replace an official grievance mechanism. Use synthetic records until the project organisation approves data handling.</div>
+        <div id="project-ops-root" class="project-ops-layout">
+          <aside class="panel project-list-panel">
+            <div class="panel-heading"><div><h3>Projects</h3><p>Projects visible to your account</p></div><button id="project-create-toggle" class="button button-primary" type="button">＋ New</button></div>
+            <form id="project-create-form" class="project-form project-create-form" hidden>
+              <div class="project-form-heading"><h3>Register a project</h3><p>Your account will be added as the Project Manager.</p></div>
+              <label>Project code<input name="project_code" required maxlength="40" placeholder="e.g. KLT-ROAD-001"></label>
+              <label>Project name<input name="name" required maxlength="180" placeholder="Project name"></label>
+              <label>Project sector<select name="sector" required><option value="mining">Mining</option><option value="transport">Transport / roads</option><option value="energy">Energy</option><option value="agriculture">Agriculture</option><option value="water_sanitation">Water / sanitation</option><option value="public_infrastructure">Public infrastructure</option><option value="industrial">Industrial</option><option value="other">Other</option></select></label>
+              <label>Project proponent<input name="proponent" required maxlength="180" placeholder="Project owner or proponent"></label>
+              <label>Implementation unit<input name="implementation_unit" maxlength="180" placeholder="Project implementation unit"></label>
+              <label>Districts (comma-separated)<input name="districts" maxlength="500" placeholder="e.g. Bo, Kenema"></label>
+              <label>Communities (comma-separated)<input name="communities" maxlength="1000" placeholder="List project communities"></label>
+              <div class="project-form-grid">
+                <label>Start date<input type="date" name="start_date"></label>
+                <label>Target end date<input type="date" name="end_date"></label>
+              </div>
+              <label>Project description<textarea name="description" rows="3" maxlength="5000" placeholder="Purpose and operational scope"></textarea></label>
+              <div class="project-form-actions"><button class="button button-primary" type="submit">Save project</button><button class="button button-outline" id="project-create-cancel" type="button">Cancel</button></div>
+            </form>
+            <div id="project-list" class="project-list"><div class="project-empty-list">Loading projects…</div></div>
+          </aside>
+          <div class="project-detail-column">
+            <div id="project-ops-empty" class="panel project-ops-empty" hidden></div>
+            <section id="project-workspace" class="project-workspace" hidden>
+              <div id="project-workspace-header" class="panel project-workspace-header"></div>
+              <div class="panel project-tabs-panel">
+                <div id="project-tab-bar" class="project-tab-bar" role="tablist" aria-label="Project operations sections"></div>
+                <div id="project-tab-panel" class="project-tab-panel"></div>
+              </div>
+            </section>
+          </div>
+        </div>
+        <p id="project-ops-message" class="form-message project-ops-message" role="status" aria-live="polite"></p>
       </section>
 
       <section class="view" id="view-new-case">
