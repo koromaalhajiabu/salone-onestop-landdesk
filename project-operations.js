@@ -274,6 +274,8 @@ export function createProjectOperations(context) {
   }
 
   function renderWorkspace() {
+    const createToggle = $("#project-create-toggle");
+    if (createToggle) createToggle.hidden = !workspaceAdmin();
     renderProjectList();
     renderEmptyWorkspace();
     if (!state.activeProject) return;
@@ -508,7 +510,8 @@ export function createProjectOperations(context) {
     if (file.size>10*1024*1024) throw new Error("The file exceeds the 10 MB limit.");
     const [parentType,parentId] = String(data.get("parent_key")||"").split(":");
     const safeName = file.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g,"_").slice(-150) || "evidence";
-    const path = `${state.activeProject.id}/${user().id}/${crypto.randomUUID()}-${safeName}`;
+    const nonce = window.crypto?.randomUUID ? window.crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2,10);
+    const path = `${state.activeProject.id}/${user().id}/${nonce}-${safeName}`;
     const storage = supabase().storage.from("landdesk-project-evidence");
     const upload = await storage.upload(path,file,{contentType:file.type,upsert:false});
     if (upload.error) throw upload.error;
@@ -563,9 +566,11 @@ export function createProjectOperations(context) {
       const tab = event.target.closest("[data-project-tab]");
       const remove = event.target.closest("[data-project-member-remove]");
       const toggle = event.target.closest("#project-create-toggle,#project-empty-create");
+      const cancel = event.target.closest("#project-create-cancel");
+      if (cancel) { const form=$("#project-create-form"); if (form) form.hidden=true; }
       if (toggle && workspaceAdmin()) {
         const form=$("#project-create-form");
-        if (form) { form.hidden=false;form.scrollIntoView({behavior:"smooth",block:"start"}); }
+        if (form) { form.hidden = toggle.id === "project-empty-create" ? false : !form.hidden; if (!form.hidden) form.scrollIntoView({behavior:"smooth",block:"start"}); }
       }
       if (open) {
         state.activeProject=state.projects.find(item=>item.id===open.dataset.projectOpen) || null;
