@@ -44,6 +44,7 @@ const TABS = [
   ["assets","Asset references"],
   ["consultations","Consultations"],
   ["commitments","RAP / LRP commitments"],
+  ["compensation","Compensation progress"],
   ["responsibilities","Institutional responsibility matrix"],
   ["risks","Risk and issue register"],
   ["evidence","Evidence"],
@@ -54,7 +55,7 @@ const TABS = [
 export function createProjectOperations(context) {
   const state = {
     projects: [], activeProject: null, workItems: [], sites: [], assets: [], consultations: [],
-    commitments: [], responsibilities: [], risks: [], members: [], evidence: [], activity: [],
+    commitments: [], compensation: [], responsibilities: [], risks: [], members: [], evidence: [], activity: [],
     workspacePeople: [], portfolio: [], tab: "assurance", loading: false
   };
   const root = () => $("#project-ops-root");
@@ -69,6 +70,7 @@ export function createProjectOperations(context) {
   const canWriteSites = () => projectCan("sites");
   const canWriteAssets = () => projectCan("assets");
   const canWriteCommitments = () => projectCan("commitments");
+  const canWriteCompensation = () => projectCan("commitments");
   const canWriteResponsibilities = () => projectCan("responsibilities");
   const canWriteRisks = () => projectCan("work");
   const canWriteEvidence = () => projectCan("evidence");
@@ -234,6 +236,15 @@ export function createProjectOperations(context) {
     return form + `<div class="project-record-list">${cards}</div>`;
   }
 
+
+  function renderCompensation() {
+    const money=(amount,currency)=>new Intl.NumberFormat("en-SL",{style:"currency",currency:currency||"SLE",maximumFractionDigits:2}).format(Number(amount||0));
+    const form=canWriteCompensation()?'<form id="project-compensation-form" class="project-form"><div class="project-form-heading"><h3>Register compensation progress batch</h3><p>Use approved plan and institutional batch references. Enter project-level aggregate figures only. Never enter beneficiary names, NINs, household details, bank details or individual entitlements.</p></div><div class="project-form-grid"><label>Tracking reference<input name="record_code" required maxlength="60" placeholder="e.g. COMP-001"></label><label>Category<select name="compensation_category"><option value="land_access">Land access</option><option value="structure">Structures</option><option value="crop_tree">Crops and trees</option><option value="livelihood_restoration">Livelihood restoration</option><option value="relocation_support">Relocation support</option><option value="community_asset">Community assets</option><option value="other">Other</option></select></label><label class="project-grid-wide">Title<input name="title" required maxlength="180"></label><label class="project-grid-wide">Description<textarea name="description" required minlength="5" maxlength="3000"></textarea></label><label>Approved plan<select name="plan_type"><option value="RAP">RAP</option><option value="LRP">LRP</option><option value="other">Other</option></select></label><label>Approval reference<input name="approval_reference" required maxlength="180"></label><label>Funding source<input name="funding_source" required maxlength="180"></label><label>Currency<select name="currency_code"><option value="SLE">SLE</option><option value="USD">USD</option><option value="EUR">EUR</option><option value="GBP">GBP</option></select></label><label>Approved aggregate amount<input name="approved_aggregate_amount" type="number" min="0" step="0.01" required value="0"></label><label>Reported aggregate paid amount<input name="reported_aggregate_paid_amount" type="number" min="0" step="0.01" required value="0"></label><label>Aggregate cases in batch<input name="aggregate_cases_count" type="number" min="0" step="1" required value="0"></label><label>Reported completed cases<input name="reported_completed_cases_count" type="number" min="0" step="1" required value="0"></label><label>Funding status<select name="funding_status"><option value="not_confirmed">Not confirmed</option><option value="requested">Requested</option><option value="partially_available">Partially available</option><option value="available">Available</option><option value="delayed">Delayed</option><option value="not_applicable">Not applicable</option></select></label><label>Delivery status<select name="delivery_status"><option value="planned">Planned</option><option value="verification_pending">Verification pending</option><option value="ready_for_payment">Ready for payment</option><option value="payment_in_progress">Payment in progress</option><option value="reported_completed">Reported completed</option><option value="reconciliation_pending">Reconciliation pending</option><option value="reconciled">Reconciled</option><option value="on_hold">On hold</option></select></label><label>Responsible party<input name="responsible_party" required maxlength="180"></label><label>Target date<input name="target_date" type="date"></label><label>External payment batch reference<input name="external_payment_batch_reference" maxlength="180"></label><label>Reconciliation reference<input name="reconciliation_reference" maxlength="180"></label><label>Evidence reference<input name="evidence_reference" maxlength="300"></label><label class="project-grid-wide">Notes<textarea name="notes" maxlength="2000"></textarea></label></div><button class="button button-primary" type="submit">Save compensation progress</button></form>':'<div class="notice info project-inline-notice">Your project role is read-only for compensation progress.</div>';
+    const totals=state.compensation.reduce((a,r)=>{a.approved+=Number(r.approved_aggregate_amount||0);a.paid+=Number(r.reported_aggregate_paid_amount||0);a.cases+=Number(r.aggregate_cases_count||0);a.completed+=Number(r.reported_completed_cases_count||0);return a;},{approved:0,paid:0,cases:0,completed:0});
+    const cards=state.compensation.length?state.compensation.map(r=>'<article class="project-record-card"><div class="project-record-top"><span class="eyebrow">'+escapeHtml(r.record_code)+' · '+escapeHtml(r.compensation_category.replaceAll("_"," "))+'</span><span class="status">'+escapeHtml(r.delivery_status.replaceAll("_"," "))+'</span></div><h4>'+escapeHtml(r.title)+'</h4><p>'+escapeHtml(r.description)+'</p><div class="project-record-meta"><span>Approved aggregate: '+escapeHtml(money(r.approved_aggregate_amount,r.currency_code))+'</span><span>Reported paid: '+escapeHtml(money(r.reported_aggregate_paid_amount,r.currency_code))+'</span><span>Cases reported complete: '+Number(r.reported_completed_cases_count)+' / '+Number(r.aggregate_cases_count)+'</span><span>Funding: '+escapeHtml(r.funding_status.replaceAll("_"," "))+'</span><span>Target: '+dateLabel(r.target_date)+'</span></div><div class="project-record-meta"><span>Approval: '+escapeHtml(r.approval_reference)+'</span><span>Payment batch: '+escapeHtml(r.external_payment_batch_reference||"—")+'</span><span>Reconciliation: '+escapeHtml(r.reconciliation_reference||"—")+'</span></div><p>Responsible: '+escapeHtml(r.responsible_party)+' · Evidence: '+escapeHtml(r.evidence_reference||"—")+'</p>'+(canWriteCompensation()?'<form class="project-status-form" data-compensation-status-form data-record-id="'+escapeHtml(r.id)+'"><label>Reported aggregate paid<input name="reported_aggregate_paid_amount" type="number" min="0" max="'+Number(r.approved_aggregate_amount)+'" step="0.01" value="'+Number(r.reported_aggregate_paid_amount)+'"></label><label>Reported completed cases<input name="reported_completed_cases_count" type="number" min="0" max="'+Number(r.aggregate_cases_count)+'" step="1" value="'+Number(r.reported_completed_cases_count)+'"></label><label>Funding status<select name="funding_status">'+["not_confirmed","requested","partially_available","available","delayed","not_applicable"].map(v=>'<option value="'+v+'" '+(v===r.funding_status?'selected':'')+'>'+v.replaceAll("_"," ")+'</option>').join("")+'</select></label><label>Delivery status<select name="delivery_status">'+["planned","verification_pending","ready_for_payment","payment_in_progress","reported_completed","reconciliation_pending","reconciled","on_hold"].map(v=>'<option value="'+v+'" '+(v===r.delivery_status?'selected':'')+'>'+v.replaceAll("_"," ")+'</option>').join("")+'</select></label><label>Reconciliation reference<input name="reconciliation_reference" maxlength="180" value="'+escapeHtml(r.reconciliation_reference||"")+'"></label><button class="button button-outline" type="submit">Update progress</button></form>':'')+'</article>').join(""):'<div class="project-empty-list"><strong>No compensation progress batches recorded.</strong><p>Only create a batch when there is an authorised project plan and traceable external reference.</p></div>';
+    const summary='<div class="project-assurance-metrics">'+assuranceMetricCard("Approved aggregate",money(totals.approved,"SLE"),state.compensation.length+" tracking records","neutral")+assuranceMetricCard("Reported paid",money(totals.paid,"SLE"),"Aggregate reported figures only","neutral")+assuranceMetricCard("Reported completed cases",totals.completed,totals.cases+" aggregate cases","neutral")+'</div>';
+    return '<div class="project-assurance-toolbar"><div><span class="eyebrow">FINANCIAL DELIVERY MONITORING</span><h3>Compensation and funding progress</h3><p>Figures are project-level aggregates as entered by authorised staff. They are not independently verified payment confirmations.</p></div></div>'+summary+form+'<div class="project-record-list">'+cards+'</div><div class="notice warning">LandDesk does not calculate or determine individual entitlements, validate beneficiary identity, approve compensation, instruct financial institutions or authorise payments. Verify all figures against the competent institution’s official financial and payment records.</div>';
+  }
 
   function renderSites() {
     const form = canWriteSites() ? `
@@ -753,6 +764,7 @@ export function createProjectOperations(context) {
       assets: renderAssets,
       consultations: renderConsultations,
       commitments: renderCommitments,
+      compensation: renderCompensation,
       responsibilities: renderResponsibilities,
       risks: renderRisks,
       evidence: renderEvidence,
@@ -798,16 +810,17 @@ export function createProjectOperations(context) {
       db.from("affected_asset_refs").select("*").eq("project_id",project.id).order("created_at",{ascending:false}),
       db.from("consultation_events").select("*").eq("project_id",project.id).order("event_date",{ascending:false}),
       db.from("resettlement_commitments").select("*").eq("project_id",project.id).order("due_date",{ascending:true}),
+      db.from("project_compensation_tracking").select("*").eq("project_id",project.id).order("target_date",{ascending:true}),
       db.from("project_institutional_responsibilities").select("*").eq("project_id",project.id).order("created_at",{ascending:false}),
       db.from("project_risks").select("*").eq("project_id",project.id).order("created_at",{ascending:false}),
       db.from("project_evidence").select("*").eq("project_id",project.id).order("created_at",{ascending:false}),
       db.from("project_activity").select("id,record_type,record_id,action,summary,created_at").eq("project_id",project.id).order("created_at",{ascending:false}).limit(100)
     ]);
-    const labels = ["project team","work items","project sites","affected-asset references","consultation records","RAP/LRP commitments","institutional responsibilities","risk register","project evidence","activity history"];
+    const labels = ["project team","work items","project sites","affected-asset references","consultation records","RAP/LRP commitments","compensation progress","institutional responsibilities","risk register","project evidence","activity history"];
     for (let i=0;i<requests.length;i++) {
       if (requests[i].error) throw new Error("Could not load " + labels[i] + ": " + requests[i].error.message);
     }
-    const [members,workItems,sites,assets,consultations,commitments,responsibilities,risks,evidence,activity] = requests.map(row=>row.data || []);
+    const [members,workItems,sites,assets,consultations,commitments,compensation,responsibilities,risks,evidence,activity] = requests.map(row=>row.data || []);
     let profiles = [];
     const ids = members.map(row=>row.user_id);
     if (ids.length) {
@@ -821,6 +834,7 @@ export function createProjectOperations(context) {
     state.assets = assets;
     state.consultations = consultations;
     state.commitments = commitments;
+    state.compensation = compensation;
     state.responsibilities = responsibilities;
     state.risks = risks;
     state.evidence = evidence;
@@ -1105,6 +1119,26 @@ export function createProjectOperations(context) {
     message("Institutional coordination status updated.");
   }
 
+  async function createCompensation(form) {
+    if(!canWriteCompensation())throw new Error("Your project role cannot maintain compensation progress.");
+    const d=new FormData(form);
+    const p={project_id:state.activeProject.id,record_code:String(d.get("record_code")||"").trim().toUpperCase(),compensation_category:String(d.get("compensation_category")||"other"),title:String(d.get("title")||"").trim(),description:String(d.get("description")||"").trim(),plan_type:String(d.get("plan_type")||"RAP"),approval_reference:String(d.get("approval_reference")||"").trim(),funding_source:String(d.get("funding_source")||"").trim(),currency_code:String(d.get("currency_code")||"SLE"),approved_aggregate_amount:Number(d.get("approved_aggregate_amount")||0),reported_aggregate_paid_amount:Number(d.get("reported_aggregate_paid_amount")||0),aggregate_cases_count:Number(d.get("aggregate_cases_count")||0),reported_completed_cases_count:Number(d.get("reported_completed_cases_count")||0),funding_status:String(d.get("funding_status")||"not_confirmed"),delivery_status:String(d.get("delivery_status")||"planned"),responsible_party:String(d.get("responsible_party")||"").trim(),target_date:String(d.get("target_date")||"")||null,external_payment_batch_reference:String(d.get("external_payment_batch_reference")||"").trim(),reconciliation_reference:String(d.get("reconciliation_reference")||"").trim(),evidence_reference:String(d.get("evidence_reference")||"").trim(),notes:String(d.get("notes")||"").trim(),created_by:user().id};
+    if(!p.record_code||p.title.length<3||p.description.length<5||!p.approval_reference||!p.funding_source||!p.responsible_party)throw new Error("Complete the required project references and responsible party.");
+    if(p.approved_aggregate_amount<0||p.reported_aggregate_paid_amount<0||p.reported_aggregate_paid_amount>p.approved_aggregate_amount||p.reported_completed_cases_count>p.aggregate_cases_count)throw new Error("Reported aggregate figures cannot exceed the approved amount or total aggregate cases.");
+    const {error}=await supabase().from("project_compensation_tracking").insert(p);if(error)throw error;
+    form.reset();await load(state.activeProject.id);state.tab="compensation";renderTabs();renderTab();message("Compensation progress batch recorded.");
+  }
+
+  async function saveCompensationStatus(form) {
+    if(!canWriteCompensation())throw new Error("Your project role cannot update compensation progress.");
+    const d=new FormData(form),record=state.compensation.find(r=>r.id===form.dataset.recordId);
+    if(!record)throw new Error("Compensation tracking record not found.");
+    const payload={reported_aggregate_paid_amount:Number(d.get("reported_aggregate_paid_amount")||0),reported_completed_cases_count:Number(d.get("reported_completed_cases_count")||0),funding_status:String(d.get("funding_status")||record.funding_status),delivery_status:String(d.get("delivery_status")||record.delivery_status),reconciliation_reference:String(d.get("reconciliation_reference")||"").trim()};
+    if(payload.reported_aggregate_paid_amount<0||payload.reported_aggregate_paid_amount>Number(record.approved_aggregate_amount)||payload.reported_completed_cases_count<0||payload.reported_completed_cases_count>Number(record.aggregate_cases_count))throw new Error("Reported progress exceeds the approved aggregate limits.");
+    const {error}=await supabase().from("project_compensation_tracking").update(payload).eq("id",record.id).eq("project_id",state.activeProject.id);if(error)throw error;
+    await load(state.activeProject.id);state.tab="compensation";renderTabs();renderTab();message("Compensation progress updated.");
+  }
+
   async function createRisk(form) {
     if(!canWriteRisks())throw new Error("Your project role cannot maintain risks and issues.");
     const d=new FormData(form);
@@ -1181,6 +1215,7 @@ export function createProjectOperations(context) {
       "project-asset-form":createAssetReference,
       "project-consultation-form":createConsultation,
       "project-commitment-form":createCommitment,
+      "project-compensation-form":createCompensation,
       "project-responsibility-form":createResponsibility,
       "project-risk-form":createRisk,
       "project-member-form":addProjectMember,
@@ -1191,6 +1226,7 @@ export function createProjectOperations(context) {
     if (!action && form.matches("[data-site-status-form]")) action=saveSiteStatus;
     if (!action && form.matches("[data-asset-status-form]")) action=saveAssetEvidenceStatus;
     if (!action && form.matches("[data-commitment-status-form]")) action=saveCommitmentStatus;
+    if (!action && form.matches("[data-compensation-status-form]")) action=saveCompensationStatus;
     if (!action && form.matches("[data-responsibility-status-form]")) action=saveResponsibilityStatus;
     if (!action && form.matches("[data-risk-status-form]")) action=saveRiskStatus;
     if (!action) return;
