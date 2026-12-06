@@ -45,6 +45,7 @@ const TABS = [
   ["consultations","Consultations"],
   ["commitments","RAP / LRP commitments"],
   ["compensation","Compensation progress"],
+  ["monitoring","Independent monitoring & verification"],
   ["responsibilities","Institutional responsibility matrix"],
   ["risks","Risk and issue register"],
   ["evidence","Evidence"],
@@ -55,7 +56,7 @@ const TABS = [
 export function createProjectOperations(context) {
   const state = {
     projects: [], activeProject: null, workItems: [], sites: [], assets: [], consultations: [],
-    commitments: [], compensation: [], responsibilities: [], risks: [], members: [], evidence: [], activity: [],
+    commitments: [], compensation: [], monitoringFindings: [], correctiveActions: [], responsibilities: [], risks: [], members: [], evidence: [], activity: [],
     workspacePeople: [], portfolio: [], tab: "assurance", loading: false
   };
   const root = () => $("#project-ops-root");
@@ -364,6 +365,22 @@ export function createProjectOperations(context) {
     const cards = state.members.length ? state.members.map(member => `
       <article class="project-member-row"><div class="project-member-avatar">${escapeHtml((member.full_name || "U").trim().slice(0,1).toUpperCase())}</div><div><strong>${escapeHtml(member.full_name || "Project member")}</strong><small>${escapeHtml(member.user_id.slice(0,8))} · ${escapeHtml(member.role.replaceAll("_"," "))}</small></div>${member.user_id===user()?.id?'<span class="project-state-chip">You</span>':canManageTeam()? `<button class="table-action" type="button" data-project-member-remove="${escapeHtml(member.user_id)}">Remove</button>` : ""}</article>`).join("") : '<div class="project-empty-list">No project members have been added.</div>';
     return form + `<div class="project-member-list">${cards}</div>`;
+  }
+
+
+  function renderMonitoringCentre() {
+    const reviewer = memberRole() === "auditor";
+    const teamWriter = canWriteCommitments();
+    const findingsForm = reviewer ? '<form id="project-monitoring-finding-form" class="project-form"><div class="project-form-heading"><h3>Record independent monitoring finding</h3><p>Record the review method, source references and evidence assessment. This is a reviewer assessment, not a guarantee of authenticity or a statutory compliance decision.</p></div><div class="project-form-grid"><label>Finding reference<input name="finding_code" required maxlength="50" placeholder="IM-001"></label><label>Review type<select name="review_type"><option value="independent_monitoring">Independent monitoring</option><option value="compliance_evidence_review">Compliance evidence review</option><option value="site_observation">Site observation</option><option value="commitment_verification">Commitment verification</option><option value="follow_up_review">Follow-up review</option><option value="other">Other</option></select></label><label>Category<select name="finding_category"><option value="environmental_social">Environmental / social</option><option value="land_access_process">Land access process</option><option value="resettlement_delivery">Resettlement delivery</option><option value="consultation_disclosure">Consultation / disclosure</option><option value="livelihood_restoration">Livelihood restoration</option><option value="evidence_quality">Evidence quality</option><option value="governance">Governance</option><option value="other">Other</option></select></label><label>Severity<select name="severity"><option value="low">Low</option><option value="moderate" selected>Moderate</option><option value="major">Major</option><option value="critical">Critical</option></select></label><label class="project-grid-wide">Finding title<input name="title" required maxlength="180"></label><label class="project-grid-wide">Finding summary<textarea name="finding_summary" required minlength="10" maxlength="4000" rows="3" placeholder="Describe the observation and the reference checked. Do not include names, NINs, household details or individual entitlements."></textarea></label><label>Evidence assessment<select name="assessment"><option value="verified_against_reference">Supported against cited reference</option><option value="partially_supported">Partially supported</option><option value="not_supported_by_evidence">Not supported by evidence reviewed</option><option value="unable_to_verify">Unable to verify</option><option value="observation_only">Observation only</option></select></label><label>Review date<input type="date" name="reviewed_on" required value="2026-12-06"></label><label>Methodology / sample<input name="methodology" maxlength="1200" placeholder="Review approach and scope"></label><label>Source reference<input name="source_reference" maxlength="240" placeholder="Approved plan, report or external reference"></label><label>Evidence reference<input name="evidence_reference" maxlength="300" placeholder="Existing evidence ID or external reference"></label><label class="project-grid-wide">Reviewer notes<textarea name="reviewer_notes" maxlength="1800" rows="2"></textarea></label></div><button class="button button-primary" type="submit">Submit independent finding</button></form>' : '<div class="notice info project-inline-notice">Only a project member assigned the Auditor (read-only) role can submit independent review findings. Project team members cannot create or edit reviewer findings.</div>';
+    const findingCards = state.monitoringFindings.length ? state.monitoringFindings.map(f => '<article class="project-record-card"><div class="project-record-top"><span class="eyebrow">'+escapeHtml(f.finding_code)+' · '+escapeHtml(f.review_type.replaceAll("_"," "))+'</span><span class="status">'+escapeHtml(f.severity.toUpperCase())+'</span></div><h4>'+escapeHtml(f.title)+'</h4><p>'+escapeHtml(f.finding_summary)+'</p><div class="project-record-meta"><span>Assessment: '+escapeHtml(f.assessment.replaceAll("_"," "))+'</span><span>Category: '+escapeHtml(f.finding_category.replaceAll("_"," "))+'</span><span>Reviewed: '+dateLabel(f.reviewed_on)+'</span></div><div class="project-record-meta"><span>Source: '+escapeHtml(f.source_reference||"—")+'</span><span>Evidence: '+escapeHtml(f.evidence_reference||"—")+'</span></div><p>Method: '+escapeHtml(f.methodology||"Not recorded")+'</p><small class="project-followup-note">Reviewer record is immutable after submission. Evidence assessment reflects the reviewer’s recorded assessment only.</small></article>').join("") : '<div class="project-empty-list"><strong>No monitoring findings recorded.</strong><p>Independent reviewers can submit a finding after checking an authorised source or project evidence reference.</p></div>';
+    const actionForm = teamWriter ? '<form id="project-corrective-action-form" class="project-form"><div class="project-form-heading"><h3>Register corrective action</h3><p>Project team response to a recorded finding. The independent reviewer controls acceptance or return after the action is submitted for review.</p></div><div class="project-form-grid"><label>Linked finding<select name="finding_id" required><option value="">Select finding</option>'+state.monitoringFindings.map(f=>'<option value="'+escapeHtml(f.id)+'">'+escapeHtml(f.finding_code+' · '+f.title)+'</option>').join("")+'</select></label><label>Action reference<input name="action_code" required maxlength="50" placeholder="CA-001"></label><label class="project-grid-wide">Action title<input name="action_title" required maxlength="180"></label><label class="project-grid-wide">Action description<textarea name="action_description" required minlength="5" maxlength="3000" rows="3"></textarea></label><label>Responsible party<input name="responsible_party" required maxlength="180"></label><label>Target date<input name="target_date" type="date"></label></div><button class="button button-primary" type="submit" '+(state.monitoringFindings.length?'':'disabled')+'>Save corrective action</button></form>' : '';
+    const actionCards = state.correctiveActions.length ? state.correctiveActions.map(a => {
+      const finding=state.monitoringFindings.find(f=>f.id===a.finding_id);
+      const teamForm=teamWriter && !["accepted_closed","returned_for_action"].includes(a.status) ? '<form class="project-status-form" data-corrective-action-status-form data-record-id="'+escapeHtml(a.id)+'"><label>Progress status<select name="status">'+["open","in_progress","awaiting_review","on_hold"].map(v=>'<option value="'+v+'" '+(v===a.status?'selected':'')+'>'+v.replaceAll("_"," ")+'</option>').join("")+'</select></label><label>Response reference<input name="response_reference" maxlength="240" value="'+escapeHtml(a.response_reference||"")+'"></label><label>Closure evidence reference<input name="closure_evidence_reference" maxlength="300" value="'+escapeHtml(a.closure_evidence_reference||"")+'"></label><button class="button button-outline" type="submit">Update action</button></form>' : '';
+      const reviewForm=reviewer && a.status==="awaiting_review" ? '<form class="project-status-form" data-corrective-action-review-form data-record-id="'+escapeHtml(a.id)+'"><label>Independent review decision<select name="status"><option value="accepted_closed">Accept closure</option><option value="returned_for_action">Return for further action</option></select></label><button class="button button-outline" type="submit">Record review decision</button></form>' : '';
+      return '<article class="project-record-card"><div class="project-record-top"><span class="eyebrow">'+escapeHtml(a.action_code)+' · '+escapeHtml(finding?.finding_code||"Finding")+'</span><span class="status">'+escapeHtml(a.status.replaceAll("_"," "))+'</span></div><h4>'+escapeHtml(a.action_title)+'</h4><p>'+escapeHtml(a.action_description)+'</p><div class="project-record-meta"><span>Responsible: '+escapeHtml(a.responsible_party)+'</span><span>Target: '+dateLabel(a.target_date)+'</span><span>Response: '+escapeHtml(a.response_reference||"—")+'</span><span>Closure evidence: '+escapeHtml(a.closure_evidence_reference||"—")+'</span></div>'+teamForm+reviewForm+'</article>';
+    }).join("") : '<div class="project-empty-list">No corrective actions have been registered.</div>';
+    return '<div class="project-assurance-toolbar"><div><span class="eyebrow">INDEPENDENT OVERSIGHT · EVIDENCE REVIEW</span><h3>Monitoring, verification and compliance evidence</h3><p>Separate reviewer findings from project-team responses, with independent closure review.</p></div></div><div class="notice warning">Use project references and non-personal evidence metadata only. Do not enter beneficiary names, NINs, household details, bank information, personal grievance narratives or individual entitlements. LandDesk does not certify legal compliance, evidence authenticity, land ownership or statutory approvals.</div>'+findingsForm+'<section class="project-assurance-panel"><div class="project-assurance-panel-heading"><div><h3>Independent monitoring findings</h3><p>Submitted by project members assigned the Auditor (read-only) role.</p></div><span class="project-assurance-count">'+state.monitoringFindings.length+' findings</span></div><div class="project-record-list">'+findingCards+'</div></section>'+actionForm+'<section class="project-assurance-panel"><div class="project-assurance-panel-heading"><div><h3>Corrective action tracker</h3><p>Project team response and independent reviewer closure decision.</p></div><span class="project-assurance-count">'+state.correctiveActions.length+' actions</span></div><div class="project-record-list">'+actionCards+'</div></section>';
   }
 
   function renderRisks() {
@@ -776,6 +793,7 @@ export function createProjectOperations(context) {
       consultations: renderConsultations,
       commitments: renderCommitments,
       compensation: renderCompensation,
+      monitoring: renderMonitoringCentre,
       responsibilities: renderResponsibilities,
       risks: renderRisks,
       evidence: renderEvidence,
@@ -822,16 +840,18 @@ export function createProjectOperations(context) {
       db.from("consultation_events").select("*").eq("project_id",project.id).order("event_date",{ascending:false}),
       db.from("resettlement_commitments").select("*").eq("project_id",project.id).order("due_date",{ascending:true}),
       db.from("project_compensation_tracking").select("*").eq("project_id",project.id).order("target_date",{ascending:true}),
+      db.from("project_monitoring_findings").select("*").eq("project_id",project.id).order("reviewed_on",{ascending:false}),
+      db.from("project_corrective_actions").select("*").eq("project_id",project.id).order("created_at",{ascending:false}),
       db.from("project_institutional_responsibilities").select("*").eq("project_id",project.id).order("created_at",{ascending:false}),
       db.from("project_risks").select("*").eq("project_id",project.id).order("created_at",{ascending:false}),
       db.from("project_evidence").select("*").eq("project_id",project.id).order("created_at",{ascending:false}),
       db.from("project_activity").select("id,record_type,record_id,action,summary,created_at").eq("project_id",project.id).order("created_at",{ascending:false}).limit(100)
     ]);
-    const labels = ["project team","work items","project sites","affected-asset references","consultation records","RAP/LRP commitments","compensation progress","institutional responsibilities","risk register","project evidence","activity history"];
+    const labels = ["project team","work items","project sites","affected-asset references","consultation records","RAP/LRP commitments","compensation progress","independent monitoring findings","corrective actions","institutional responsibilities","risk register","project evidence","activity history"];
     for (let i=0;i<requests.length;i++) {
       if (requests[i].error) throw new Error("Could not load " + labels[i] + ": " + requests[i].error.message);
     }
-    const [members,workItems,sites,assets,consultations,commitments,compensation,responsibilities,risks,evidence,activity] = requests.map(row=>row.data || []);
+    const [members,workItems,sites,assets,consultations,commitments,compensation,monitoringFindings,correctiveActions,responsibilities,risks,evidence,activity] = requests.map(row=>row.data || []);
     let profiles = [];
     const ids = members.map(row=>row.user_id);
     if (ids.length) {
@@ -846,6 +866,8 @@ export function createProjectOperations(context) {
     state.consultations = consultations;
     state.commitments = commitments;
     state.compensation = compensation;
+    state.monitoringFindings = monitoringFindings;
+    state.correctiveActions = correctiveActions;
     state.responsibilities = responsibilities;
     state.risks = risks;
     state.evidence = evidence;
@@ -1150,6 +1172,37 @@ export function createProjectOperations(context) {
     await load(state.activeProject.id);state.tab="compensation";renderTabs();renderTab();message("Compensation progress updated.");
   }
 
+
+  async function createMonitoringFinding(form) {
+    if(memberRole()!=="auditor")throw new Error("Only an assigned project Auditor can submit independent monitoring findings.");
+    const d=new FormData(form);
+    const p={project_id:state.activeProject.id,finding_code:String(d.get("finding_code")||"").trim().toUpperCase(),review_type:String(d.get("review_type")||"other"),finding_category:String(d.get("finding_category")||"other"),title:String(d.get("title")||"").trim(),finding_summary:String(d.get("finding_summary")||"").trim(),severity:String(d.get("severity")||"moderate"),assessment:String(d.get("assessment")||"unable_to_verify"),methodology:String(d.get("methodology")||"").trim(),source_reference:String(d.get("source_reference")||"").trim(),evidence_reference:String(d.get("evidence_reference")||"").trim(),reviewer_notes:String(d.get("reviewer_notes")||"").trim(),reviewed_on:String(d.get("reviewed_on")||""),reviewer_user_id:user().id};
+    if(!p.finding_code||p.title.length<3||p.finding_summary.length<10||!p.reviewed_on)throw new Error("Complete the finding reference, title, summary and review date.");
+    const {error}=await supabase().from("project_monitoring_findings").insert(p);if(error)throw error;
+    form.reset();await load(state.activeProject.id);state.tab="monitoring";renderTabs();renderTab();message("Independent monitoring finding submitted. It cannot be edited by the submitting reviewer.");
+  }
+  async function createCorrectiveAction(form) {
+    if(!canWriteCommitments())throw new Error("Your project role cannot register corrective actions.");
+    const d=new FormData(form);
+    const p={project_id:state.activeProject.id,finding_id:String(d.get("finding_id")||""),action_code:String(d.get("action_code")||"").trim().toUpperCase(),action_title:String(d.get("action_title")||"").trim(),action_description:String(d.get("action_description")||"").trim(),responsible_party:String(d.get("responsible_party")||"").trim(),target_date:String(d.get("target_date")||"")||null,created_by:user().id};
+    if(!p.finding_id||!p.action_code||p.action_title.length<3||p.action_description.length<5||!p.responsible_party)throw new Error("Complete the finding link, action reference, title, description and responsible party.");
+    const {error}=await supabase().from("project_corrective_actions").insert(p);if(error)throw error;
+    form.reset();await load(state.activeProject.id);state.tab="monitoring";renderTabs();renderTab();message("Corrective action registered for project-team follow-up.");
+  }
+  async function saveCorrectiveActionStatus(form) {
+    if(!canWriteCommitments())throw new Error("Your project role cannot update corrective actions.");
+    const d=new FormData(form),payload={status:String(d.get("status")||"open"),response_reference:String(d.get("response_reference")||"").trim(),closure_evidence_reference:String(d.get("closure_evidence_reference")||"").trim()};
+    const {error}=await supabase().from("project_corrective_actions").update(payload).eq("id",form.dataset.recordId).eq("project_id",state.activeProject.id);if(error)throw error;
+    await load(state.activeProject.id);state.tab="monitoring";renderTabs();renderTab();message("Corrective action progress updated; independent reviewer acceptance is still required.");
+  }
+  async function reviewCorrectiveAction(form) {
+    if(memberRole()!=="auditor")throw new Error("Only the assigned independent Auditor can review corrective-action closure.");
+    const status=String(new FormData(form).get("status")||"");
+    if(!["accepted_closed","returned_for_action"].includes(status))throw new Error("Select a valid independent review decision.");
+    const {error}=await supabase().from("project_corrective_actions").update({status}).eq("id",form.dataset.recordId).eq("project_id",state.activeProject.id).eq("status","awaiting_review");if(error)throw error;
+    await load(state.activeProject.id);state.tab="monitoring";renderTabs();renderTab();message("Independent corrective-action review decision recorded.");
+  }
+
   async function createRisk(form) {
     if(!canWriteRisks())throw new Error("Your project role cannot maintain risks and issues.");
     const d=new FormData(form);
@@ -1227,6 +1280,8 @@ export function createProjectOperations(context) {
       "project-consultation-form":createConsultation,
       "project-commitment-form":createCommitment,
       "project-compensation-form":createCompensation,
+      "project-monitoring-finding-form":createMonitoringFinding,
+      "project-corrective-action-form":createCorrectiveAction,
       "project-responsibility-form":createResponsibility,
       "project-risk-form":createRisk,
       "project-member-form":addProjectMember,
@@ -1240,6 +1295,8 @@ export function createProjectOperations(context) {
     if (!action && form.matches("[data-compensation-status-form]")) action=saveCompensationStatus;
     if (!action && form.matches("[data-responsibility-status-form]")) action=saveResponsibilityStatus;
     if (!action && form.matches("[data-risk-status-form]")) action=saveRiskStatus;
+    if (!action && form.matches("[data-corrective-action-status-form]")) action=saveCorrectiveActionStatus;
+    if (!action && form.matches("[data-corrective-action-review-form]")) action=reviewCorrectiveAction;
     if (!action) return;
     event.preventDefault();
     const submit = form.querySelector('button[type="submit"]');
