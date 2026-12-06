@@ -572,6 +572,63 @@ export function createProjectOperations(context) {
       '</section>';
   }
 
+  function buildProjectAssuranceScorecard() {
+    const today = new Date().toISOString().slice(0, 10);
+    const readiness = getProjectReadinessChecks(assuranceBundle());
+    const open = status => !["closed", "accepted_closed", "completed", "cancelled"].includes(String(status || "").toLowerCase());
+    const overdue = (date, status) => Boolean(date && String(date).slice(0, 10) < today && open(status));
+    const highRisks = state.risks.filter(row => ["high", "critical"].includes(String(row.inherent_rating || "").toLowerCase()) && open(row.status));
+    const openRisks = state.risks.filter(row => open(row.status));
+    const overdueRisks = state.risks.filter(row => overdue(row.due_date, row.status));
+    const seriousFindings = state.monitoringFindings.filter(row => ["major", "critical"].includes(String(row.severity || "").toLowerCase()));
+    const unresolvedFindingIds = new Set(state.correctiveActions.filter(row => row.status !== "accepted_closed").map(row => row.finding_id));
+    const unresolvedSeriousFindings = seriousFindings.filter(row => unresolvedFindingIds.has(row.id) || !state.correctiveActions.some(action => action.finding_id === row.id && action.status === "accepted_closed"));
+    const openActions = state.correctiveActions.filter(row => open(row.status));
+    const overdueActions = state.correctiveActions.filter(row => overdue(row.target_date, row.status));
+    const delayedCompensation = state.compensation.filter(row => ["delayed"].includes(row.funding_status) || ["on_hold", "reconciliation_pending"].includes(row.delivery_status));
+    const compensationNeedsReview = state.compensation.filter(row => ["not_confirmed", "requested", "partially_available"].includes(row.funding_status) || ["verification_pending", "ready_for_payment", "payment_in_progress"].includes(row.delivery_status));
+    const deliveryExceptions = readiness.checks.filter(row => row.status === "attention").length;
+    const reviewExceptions = readiness.checks.filter(row => row.status === "review").length;
+    const coverageGaps = [];
+    if (!state.risks.length) coverageGaps.push("No risk records are available; risk exposure has not been assessed in LandDesk.");
+    if (!state.monitoringFindings.length) coverageGaps.push("No independent monitoring findings are recorded.");
+    if (!state.compensation.length) coverageGaps.push("No aggregate compensation progress records are available; confirm whether this module applies.");
+    if (readiness.notAssessedCount) coverageGaps.push(readiness.notAssessedCount + " existing readiness check(s) are not assessed.");
+    let outcome = "Ready for Review";
+    if (highRisks.length || unresolvedSeriousFindings.length || overdueActions.length || deliveryExceptions) outcome = "Not Ready";
+    else if (reviewExceptions || coverageGaps.length || openRisks.length || openActions.length || delayedCompensation.length || compensationNeedsReview.length) outcome = "Needs Attention";
+    return {
+      generatedAt: new Date().toISOString(), asOf: today, outcome, readiness,
+      rows: [
+        {area:"Project setup and team",status: readiness.checks.find(row=>row.id==="project-profile")?.status==="pass" && readiness.checks.find(row=>row.id==="project-team")?.status==="pass" ? "Recorded" : "Needs review",detail:"Project profile and role coverage checks."},
+        {area:"Delivery and commitments",status: deliveryExceptions ? "Not Ready" : (readiness.checks.some(row=>["work-accountability","rap-lrp-commitments"].includes(row.id) && row.status==="review") ? "Needs review" : "Recorded"),detail: readiness.checks.filter(row=>["work-accountability","rap-lrp-commitments"].includes(row.id)).map(row=>row.detail).join(" ")},
+        {area:"Risk register",status: !state.risks.length ? "Not assessed" : highRisks.length ? "Not Ready" : overdueRisks.length || openRisks.length ? "Needs review" : "Recorded",detail: state.risks.length+" risk record(s); "+highRisks.length+" open high/critical; "+overdueRisks.length+" overdue."},
+        {area:"Compensation progress",status: !state.compensation.length ? "Not assessed" : delayedCompensation.length ? "Not Ready" : compensationNeedsReview.length ? "Needs review" : "Recorded",detail: state.compensation.length+" aggregate record(s); "+delayedCompensation.length+" delayed/on hold; "+compensationNeedsReview.length+" awaiting funding or delivery follow-up."},
+        {area:"Independent monitoring",status: !state.monitoringFindings.length ? "Not assessed" : unresolvedSeriousFindings.length ? "Not Ready" : seriousFindings.length ? "Needs review" : "Recorded",detail: state.monitoringFindings.length+" finding(s); "+unresolvedSeriousFindings.length+" major/critical finding(s) without accepted corrective-action closure."},
+        {area:"Corrective actions",status: overdueActions.length ? "Not Ready" : openActions.length ? "Needs review" : state.correctiveActions.length ? "Recorded" : "Not assessed",detail: openActions.length+" open action(s); "+overdueActions.length+" overdue."},
+        {area:"Evidence and records",status: readiness.checks.find(row=>row.id==="completion-evidence")?.status==="attention" ? "Needs review" : state.evidence.length ? "Recorded" : "Not assessed",detail: state.evidence.length+" evidence file(s) in the current authorised project snapshot."}
+      ],
+      coverageGaps,
+      counts:{highRisks:highRisks.length,openRisks:openRisks.length,overdueRisks:overdueRisks.length,unresolvedSeriousFindings:unresolvedSeriousFindings.length,openActions:openActions.length,overdueActions:overdueActions.length,delayedCompensation:delayedCompensation.length,compensationNeedsReview:compensationNeedsReview.length}
+    };
+  }
+
+  function renderProjectAssuranceScorecard() {
+    const scorecard = buildProjectAssuranceScorecard();
+    const tone = scorecard.outcome === "Not Ready" ? "attention" : scorecard.outcome === "Needs Attention" ? "review" : "neutral";
+    const rows = scorecard.rows.map(row => '<article class="project-scorecard-row"><div><strong>'+escapeHtml(row.area)+'</strong><p>'+escapeHtml(row.detail)+'</p></div><span class="project-scorecard-status '+(row.status==="Not Ready"?"attention":row.status==="Needs review"||row.status==="Not assessed"?"review":"neutral")+'">'+escapeHtml(row.status)+'</span></article>').join("");
+    const gaps = scorecard.coverageGaps.length ? '<ul class="project-scorecard-gaps">'+scorecard.coverageGaps.map(item=>'<li>'+escapeHtml(item)+'</li>').join("")+'</ul>' : '<p class="project-assurance-footnote">All scorecard coverage areas have recorded information. Confirm source records before relying on this snapshot.</p>';
+    return '<section class="project-scorecard '+tone+'"><div class="project-scorecard-heading"><div><span class="eyebrow">PROJECT-LEVEL ASSURANCE GATE</span><h3>Project Assurance Scorecard</h3><p>Rule-based operational screening across delivery, risks, compensation, monitoring and evidence.</p></div><div class="project-scorecard-outcome"><small>Current status · '+escapeHtml(dateLabel(scorecard.asOf))+'</small><strong>'+escapeHtml(scorecard.outcome)+'</strong></div></div><div class="project-scorecard-grid">'+rows+'</div><div class="project-scorecard-coverage"><strong>Coverage gaps and review limitations</strong>'+gaps+'</div><div class="project-scorecard-actions"><button class="button button-outline" type="button" data-scorecard-export="csv">Export scorecard CSV</button><button class="button button-outline" type="button" data-project-tab="readiness">Open detailed readiness review</button><button class="button button-outline" type="button" data-project-tab="risks">Open risk register</button><button class="button button-outline" type="button" data-project-tab="compensation">Open compensation progress</button><button class="button button-primary" type="button" data-project-tab="monitoring">Open monitoring centre</button></div><p class="project-scorecard-disclaimer">This is an operational screening indicator based only on records visible to the signed-in user. “Ready for Review” is not project approval, statutory compliance, legal clearance, proof of compensation payment or confirmation of land rights. Missing information is not evidence that no risk exists.</p></section>';
+  }
+
+  function exportProjectScorecardCSV() {
+    const scorecard = buildProjectAssuranceScorecard();
+    const rows = [["Generated at",scorecard.generatedAt],["Overall status",scorecard.outcome],["Area","Status","Detail"],...scorecard.rows.map(row=>[row.area,row.status,row.detail]),["Coverage gaps",scorecard.coverageGaps.join(" | ")]];
+    const csv = rows.map(row=>row.map(value=>'"'+String(value ?? "").replace(/"/g,'""')+'"').join(",")).join("\r\n");
+    downloadReportFile(safeReportName(state.activeProject?.project_code || "project","assurance-scorecard.csv"),csv,"text/csv;charset=utf-8");
+    message("Project assurance scorecard exported. Treat it as a dated operational snapshot.");
+  }
+
   function renderAssuranceDashboard() {
     const bundle = assuranceBundle();
     const metrics = getProjectAssuranceMetrics(bundle);
@@ -634,7 +691,7 @@ export function createProjectOperations(context) {
       '<div class="project-report-actions"><button class="button button-outline" type="button" data-assurance-export="csv">Export CSV</button>' +
       '<button class="button button-outline" type="button" data-assurance-export="json">Download JSON</button>' +
       '<button class="button button-primary" type="button" data-assurance-export="print">Print report</button></div></div>' +
-      '<div class="project-assurance-metrics">' +
+      renderProjectAssuranceScorecard() +\n      '<div class="project-assurance-metrics">' +
       assuranceMetricCard("Open work items", metrics.openWorkItems, metrics.workItemCount + " total work items", "neutral") +
       assuranceMetricCard("Overdue work items", metrics.overdueWorkItems, "Open items past their internal due date", metrics.overdueWorkItems ? "attention" : "neutral") +
       assuranceMetricCard("Open RAP / LRP commitments", metrics.openCommitments, metrics.commitmentCount + " total commitments", "neutral") +
@@ -1317,7 +1374,7 @@ export function createProjectOperations(context) {
       const open = event.target.closest("[data-project-open]");
       const tab = event.target.closest("[data-project-tab]");
       const remove = event.target.closest("[data-project-member-remove]");
-      const assuranceExport = event.target.closest("[data-assurance-export]");
+      const assuranceExport = event.target.closest("[data-assurance-export]");\n      const scorecardExport = event.target.closest("[data-scorecard-export]");
       const compensationExport = event.target.closest("[data-compensation-export]");
       const toggle = event.target.closest("#project-create-toggle,#project-empty-create");
       const cancel = event.target.closest("#project-create-cancel");
@@ -1339,7 +1396,7 @@ export function createProjectOperations(context) {
       }
       if (cancel) { const form=$("#project-create-form"); if (form) form.hidden=true; }
       if (compensationExport) { try { exportCompensationCSV(); } catch(error) { message(error.message||"CSV export failed.",true); } return; }
-      if (assuranceExport) {
+      if (scorecardExport) { try { exportProjectScorecardCSV(); } catch(error) { message(error.message || "Scorecard export failed.",true); } return; }\n      if (assuranceExport) {
         try { exportAssuranceReport(assuranceExport.dataset.assuranceExport); }
         catch (error) { message(error.message || "The report could not be generated.", true); }
         return;
