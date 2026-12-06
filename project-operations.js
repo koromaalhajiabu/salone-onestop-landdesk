@@ -19,6 +19,14 @@ const WORKSTREAMS = [
   ["other","Other project work"]
 ];
 const WORK_STATUSES = ["Open","In progress","Waiting for evidence","Completed","On hold","Cancelled"];
+const RESPONSIBILITY_AREAS = [
+  ["land_access_coordination","Land-access coordination"],["survey_and_mapping_referral","Survey and mapping referral"],
+  ["environmental_social_safeguards","Environmental and social safeguards"],["resettlement_planning","Resettlement planning"],
+  ["consultation_and_disclosure","Consultation and disclosure"],["valuation_reference_coordination","Valuation-reference coordination"],
+  ["grievance_referral_coordination","Grievance referral coordination"],["construction_interface","Construction interface"],
+  ["monitoring_and_reporting","Monitoring and reporting"],["other","Other"]
+];
+const RESPONSIBILITY_STATUSES = ["proposed","confirmed","active","completed","referred","on_hold"];
 const COMMITMENT_STATUSES = ["Planned","In progress","Awaiting evidence","Completed","On hold","Cancelled"];
 const MEMBER_ROLES = [
   ["project_manager","Project Manager"],
@@ -36,6 +44,7 @@ const TABS = [
   ["assets","Asset references"],
   ["consultations","Consultations"],
   ["commitments","RAP / LRP commitments"],
+  ["responsibilities","Institutional responsibility matrix"],
   ["evidence","Evidence"],
   ["team","Project team"],
   ["activity","Activity history"]
@@ -44,8 +53,8 @@ const TABS = [
 export function createProjectOperations(context) {
   const state = {
     projects: [], activeProject: null, workItems: [], sites: [], assets: [], consultations: [],
-    commitments: [], members: [], evidence: [], activity: [],
-    workspacePeople: [], tab: "assurance", loading: false
+    commitments: [], responsibilities: [], members: [], evidence: [], activity: [],
+    workspacePeople: [], portfolio: [], tab: "assurance", loading: false
   };
   const root = () => $("#project-ops-root");
   const supabase = () => context.getSupabase();
@@ -59,6 +68,7 @@ export function createProjectOperations(context) {
   const canWriteSites = () => projectCan("sites");
   const canWriteAssets = () => projectCan("assets");
   const canWriteCommitments = () => projectCan("commitments");
+  const canWriteResponsibilities = () => projectCan("responsibilities");
   const canWriteEvidence = () => projectCan("evidence");
   const host = () => root();
 
@@ -338,6 +348,116 @@ export function createProjectOperations(context) {
     return `<div class="project-activity-list">${rows}</div>`;
   }
 
+  function renderResponsibilities() {
+    const areaOptions = RESPONSIBILITY_AREAS.map(([value,label])=>'<option value="' + value + '">' + escapeHtml(label) + '</option>').join("");
+    const ownerOptions = [["project_manager","Project Manager"],["resettlement_lead","Resettlement Lead"],["social_safeguards","Social Safeguards Officer"],["community_liaison","Community Liaison"],["document_controller","Document Controller"]].map(([value,label])=>'<option value="' + value + '">' + label + '</option>').join("");
+    const form = canWriteResponsibilities() ? `
+      <form id="project-responsibility-form" class="project-form">
+        <div class="project-form-heading"><h3>Record an institutional coordination responsibility</h3><p>Use an approved project document or written coordination record. This register does not delegate statutory powers or prove institutional acceptance.</p></div>
+        <div class="project-form-grid">
+          <label>Responsibility area<select name="responsibility_area" required>${areaOptions}</select></label>
+          <label>Coordination status<select name="coordination_status"><option value="proposed">Proposed</option><option value="confirmed">Confirmed for project coordination</option><option value="active">Active</option><option value="referred">Referred</option><option value="on_hold">On hold</option><option value="completed">Completed</option></select></label>
+          <label>Responsible institution<input name="responsible_institution" required maxlength="180" placeholder="Use the name stated in the source document"></label>
+          <label>Responsible unit<input name="responsible_unit" maxlength="180" placeholder="Department, unit or PIU"></label>
+          <label>Supporting institutions<input name="supporting_institutions" maxlength="900" placeholder="Comma-separated; maximum 12"></label>
+          <label>Project coordination owner<select name="coordination_owner_role" required>${ownerOptions}</select></label>
+          <label>Internal target date<input type="date" name="target_date"></label>
+          <label>External mandate / agreement reference<input name="external_mandate_reference" maxlength="240" placeholder="Reference only"></label>
+          <label class="project-grid-wide">Responsibility summary<textarea name="responsibility_summary" required minlength="5" maxlength="1800" rows="3" placeholder="Describe the project coordination activity and expected handoff."></textarea></label>
+          <label class="project-grid-wide">Notes<textarea name="notes" maxlength="1200" rows="2" placeholder="Non-sensitive coordination notes"></textarea></label>
+        </div>
+        <button class="button button-primary" type="submit">Save responsibility</button>
+      </form>` : '<div class="notice info project-inline-notice">Your role is read-only for this register. Project Managers, Resettlement Leads and Social Safeguards Officers can maintain it.</div>';
+    const cards = state.responsibilities.length ? state.responsibilities.map(item=>{
+      const area = RESPONSIBILITY_AREAS.find(row=>row[0]===item.responsibility_area)?.[1] || item.responsibility_area;
+      const status = String(item.coordination_status || "proposed").replaceAll("_"," ");
+      return '<article class="project-record-card project-responsibility-card">' +
+        '<div class="project-record-top"><span class="eyebrow">' + escapeHtml(area) + '</span><span class="project-state-chip">' + escapeHtml(status) + '</span></div>' +
+        '<h4>' + escapeHtml(item.responsible_institution) + '</h4><p>' + escapeHtml(item.responsibility_summary) + '</p>' +
+        '<div class="project-record-meta"><span>Unit: ' + escapeHtml(item.responsible_unit || "Not recorded") + '</span><span>Coordination owner: ' + escapeHtml(roleLabel(item.coordination_owner_role)) + '</span><span>Target: ' + dateLabel(item.target_date) + '</span></div>' +
+        '<div class="project-record-meta"><span>Supporting institutions: ' + escapeHtml((item.supporting_institutions || []).join(", ") || "None recorded") + '</span><span>External reference: ' + escapeHtml(item.external_mandate_reference || "Not recorded") + '</span></div>' +
+        (item.notes ? '<small class="project-followup-note">' + escapeHtml(item.notes) + '</small>' : '') +
+        (canWriteResponsibilities() ? '<form class="project-status-form" data-responsibility-status-form data-record-id="' + escapeHtml(item.id) + '"><label>Update coordination status<select name="coordination_status">' + RESPONSIBILITY_STATUSES.map(value=>'<option value="' + value + '" ' + (value===item.coordination_status?'selected':'') + '>' + escapeHtml(value.replaceAll("_"," ")) + '</option>').join("") + '</select></label><button class="button button-outline" type="submit">Save status</button></form>' : '') +
+        '<p class="project-assurance-footnote">Coordination status is not statutory approval or proof that the named institution accepted a mandate.</p></article>';
+    }).join("") : '<div class="project-empty-list"><strong>No institutional responsibilities recorded.</strong><p>Start from an approved project document, terms of reference or written coordination agreement. Do not infer statutory responsibility from this form.</p></div>';
+    return form + '<div class="project-record-list">' + cards + '</div>';
+  }
+
+  function renderPortfolio() {
+    const metricsHost=$("#project-portfolio-metrics");
+    const rowsHost=$("#project-portfolio-rows");
+    const note=$("#project-portfolio-note");
+    if(!metricsHost||!rowsHost)return;
+    const rows=state.portfolio || [];
+    const totals=rows.reduce((acc,row)=>{
+      acc.projects++;acc.openWork+=row.openWork;acc.overdueWork+=row.overdueWork;
+      acc.openCommitments+=row.openCommitments;acc.overdueCommitments+=row.overdueCommitments;
+      acc.consultationFollowUps+=row.consultationFollowUps;acc.responsibilityFollowUps+=row.responsibilityFollowUps;
+      return acc;
+    },{projects:0,openWork:0,overdueWork:0,openCommitments:0,overdueCommitments:0,consultationFollowUps:0,responsibilityFollowUps:0});
+    const card=(label,value,description,tone)=>'<article class="project-assurance-metric '+tone+'"><span>'+escapeHtml(label)+'</span><strong>'+value+'</strong><small>'+escapeHtml(description)+'</small></article>';
+    metricsHost.innerHTML=[
+      card("Visible projects",totals.projects,"Projects available to this account","neutral"),
+      card("Open work items",totals.openWork,"Across visible projects","neutral"),
+      card("Overdue work items",totals.overdueWork,"Past internal target dates","attention"),
+      card("Open RAP / LRP commitments",totals.openCommitments,"Across visible projects","neutral"),
+      card("Overdue commitments",totals.overdueCommitments,"Past internal target dates","attention"),
+      card("Consultation follow-ups",totals.consultationFollowUps,"Flagged project follow-ups","review"),
+      card("Responsibility follow-ups",totals.responsibilityFollowUps,"Proposed, referred, on hold or overdue","review")
+    ].join("");
+    rowsHost.innerHTML=rows.length?rows.map(row=>'<tr><td><button class="table-action" type="button" data-portfolio-project="' + escapeHtml(row.id) + '">' + escapeHtml(row.project_code) + '</button><br><strong>' + escapeHtml(row.name) + '</strong></td><td>' + escapeHtml(String(row.status||"").replaceAll("_"," ")) + '</td><td>' + row.openWork + '</td><td>' + row.overdueWork + '</td><td>' + row.openCommitments + '</td><td>' + row.overdueCommitments + '</td><td>' + row.consultationFollowUps + '</td><td>' + row.responsibilityCount + '</td><td>' + row.responsibilityFollowUps + '</td></tr>').join(""):'<tr><td colspan="9" class="empty-row">No visible projects. Register a project or check workspace permissions.</td></tr>';
+    if(note)note.textContent="Scope: "+rows.length+" project(s) visible to your current workspace account. Metrics come from project rows permitted by database policies; they are operational tracking indicators, not statutory or independently verified findings.";
+  }
+
+  async function loadPortfolio() {
+    const ids=state.projects.map(project=>project.id);
+    if(!supabase()||!ids.length){state.portfolio=[];renderPortfolio();return;}
+    const db=supabase();
+    const results=await Promise.all([
+      db.from("project_work_items").select("project_id,status,due_date").in("project_id",ids),
+      db.from("resettlement_commitments").select("project_id,status,due_date").in("project_id",ids),
+      db.from("consultation_events").select("project_id,follow_up_required").in("project_id",ids),
+      db.from("project_institutional_responsibilities").select("project_id,coordination_status,target_date").in("project_id",ids)
+    ]);
+    const labels=["portfolio work items","portfolio commitments","portfolio consultations","portfolio responsibilities"];
+    for(let i=0;i<results.length;i++)if(results[i].error)throw new Error("Could not load "+labels[i]+": "+results[i].error.message);
+    const [work,commitments,consultations,responsibilities]=results.map(result=>result.data||[]);
+    const today=new Date().toISOString().slice(0,10);
+    const open=status=>!["completed","cancelled"].includes(String(status||"").toLowerCase());
+    state.portfolio=state.projects.map(project=>{
+      const w=work.filter(item=>item.project_id===project.id),c=commitments.filter(item=>item.project_id===project.id);
+      const q=consultations.filter(item=>item.project_id===project.id),r=responsibilities.filter(item=>item.project_id===project.id);
+      const overdue=(item)=>item.due_date&&item.due_date<today&&open(item.status);
+      return {
+        id:project.id,project_code:project.project_code,name:project.name,status:project.status,
+        openWork:w.filter(item=>open(item.status)).length,overdueWork:w.filter(overdue).length,
+        openCommitments:c.filter(item=>open(item.status)).length,overdueCommitments:c.filter(overdue).length,
+        consultationFollowUps:q.filter(item=>item.follow_up_required).length,responsibilityCount:r.length,
+        responsibilityFollowUps:r.filter(item=>["proposed","referred","on_hold"].includes(item.coordination_status)).length+
+          r.filter(item=>item.target_date&&item.target_date<today&&item.coordination_status!=="completed").length
+      };
+    });
+    renderPortfolio();
+  }
+
+  function exportPortfolioCSV() {
+    const header=["Project code","Project name","Project status","Open work items","Overdue work items","Open RAP/LRP commitments","Overdue commitments","Consultation follow-ups","Institutional responsibilities","Responsibility follow-ups"];
+    const rows=portfolioRows();
+    const cell=value=>{let text=String(value??"");if(/^[\s\u0000-\u001f]*[=+\-@]/.test(text))text="'"+text;return '"'+text.replace(/"/g,'""')+'"';};
+    const csv=[header,...rows.map(row=>[row.project_code,row.name,row.status,row.openWork,row.overdueWork,row.openCommitments,row.overdueCommitments,row.consultationFollowUps,row.responsibilityCount,row.responsibilityFollowUps])].map(row=>row.map(cell).join(",")).join("\r\n");
+    downloadReportFile("landdesk-visible-project-portfolio-"+new Date().toISOString().slice(0,10)+".csv",csv,"text/csv;charset=utf-8");
+  }
+
+  function printPortfolioReport() {
+    const printWindow=window.open("","_blank");
+    if(!printWindow)throw new Error("Your browser blocked the portfolio report window. Allow pop-ups for this site and try again.");
+    const rows=portfolioRows().map(row=>'<tr><td>'+escapeHtml(row.project_code)+'</td><td>'+escapeHtml(row.name)+'</td><td>'+escapeHtml(row.status)+'</td><td>'+row.openWork+'</td><td>'+row.overdueWork+'</td><td>'+row.openCommitments+'</td><td>'+row.overdueCommitments+'</td><td>'+row.consultationFollowUps+'</td><td>'+row.responsibilityCount+'</td><td>'+row.responsibilityFollowUps+'</td></tr>').join("");
+    printWindow.document.open();
+    printWindow.document.write('<!doctype html><html><head><meta charset="utf-8"><title>LandDesk project portfolio</title><style>body{font:12px Arial,sans-serif;margin:24px;color:#24382f}h1{font-size:20px}table{width:100%;border-collapse:collapse}th,td{padding:7px;border:1px solid #ccd7d1;text-align:left}th{background:#eef3ef}.note{margin:15px 0;line-height:1.5}</style></head><body><h1>LandDesk — Visible Project Portfolio</h1><p>Generated '+new Date().toLocaleString("en-SL")+'</p><table><thead><tr><th>Code</th><th>Project</th><th>Status</th><th>Open work</th><th>Overdue work</th><th>Open commitments</th><th>Overdue commitments</th><th>Consultation follow-ups</th><th>Responsibilities</th><th>Coordination follow-ups</th></tr></thead><tbody>'+(rows||'<tr><td colspan="10">No visible projects.</td></tr>')+'</tbody></table><p class="note">Only projects visible to the signed-in account are included. These indicators are not statutory findings, independent performance verification or Government-wide statistics.</p><script>window.addEventListener("load",function(){window.focus();window.print();});<\\/script></body></html>');
+    printWindow.document.close();
+  }
+
+
 
   function assuranceBundle() {
     return {
@@ -347,6 +467,7 @@ export function createProjectOperations(context) {
       assets: state.assets,
       consultations: state.consultations,
       commitments: state.commitments,
+      responsibilities: state.responsibilities,
       evidence: state.evidence,
       members: state.members,
       activity: state.activity
@@ -380,7 +501,7 @@ export function createProjectOperations(context) {
   }
 
   function renderProjectRoleMatrix() {
-    const capabilityLabels = { work: "Work items", sites: "Project sites", assets: "Asset references", consultations: "Consultations", commitments: "RAP/LRP commitments", evidence: "Project evidence", all: "All project operations" };
+    const capabilityLabels = { work: "Work items", sites: "Project sites", assets: "Asset references", consultations: "Consultations", commitments: "RAP/LRP commitments", evidence: "Project evidence", responsibilities: "Institutional coordination", all: "All project operations" };
     const rows = PROJECT_ROLE_PERMISSIONS.map(item => [
       item.label,
       item.capabilities.length ? item.capabilities.map(capability => capabilityLabels[capability] || capability).join(", ") : "Read authorised project records and activity history.",
@@ -468,6 +589,8 @@ export function createProjectOperations(context) {
       assuranceMetricCard("Consultation follow-ups", metrics.consultationFollowUps, metrics.consultationCount + " event records", metrics.consultationFollowUps ? "review" : "neutral") +
       assuranceMetricCard("Asset references needing follow-up", metrics.assetsNeedingFollowUp, metrics.assetReferenceCount + " total references", metrics.assetsNeedingFollowUp ? "review" : "neutral") +
       assuranceMetricCard("Evidence files", metrics.evidenceFileCount, (metrics.evidenceBytes / 1024).toFixed(0) + " KB stored", "neutral") +
+      assuranceMetricCard("Institutional responsibilities", metrics.institutionalResponsibilityCount, metrics.responsibilityItemsNeedingConfirmation + " needing coordination follow-up", metrics.responsibilityItemsNeedingConfirmation ? "review" : "neutral") +
+      assuranceMetricCard("Overdue responsibility actions", metrics.overdueInstitutionalResponsibilities, "Past internal coordination target date", metrics.overdueInstitutionalResponsibilities ? "attention" : "neutral") +
       assuranceMetricCard("External referrals", metrics.assetsAwaitingAuthority, "References currently marked as referred", metrics.assetsAwaitingAuthority ? "review" : "neutral") +
       '</div>' +
       '<div class="project-assurance-columns"><section class="project-assurance-panel"><div class="project-assurance-panel-heading"><div><h3>Priority attention queue</h3>' +
@@ -610,6 +733,7 @@ export function createProjectOperations(context) {
       assets: renderAssets,
       consultations: renderConsultations,
       commitments: renderCommitments,
+      responsibilities: renderResponsibilities,
       evidence: renderEvidence,
       team: renderTeam,
       activity: renderActivity
@@ -653,14 +777,15 @@ export function createProjectOperations(context) {
       db.from("affected_asset_refs").select("*").eq("project_id",project.id).order("created_at",{ascending:false}),
       db.from("consultation_events").select("*").eq("project_id",project.id).order("event_date",{ascending:false}),
       db.from("resettlement_commitments").select("*").eq("project_id",project.id).order("due_date",{ascending:true}),
+      db.from("project_institutional_responsibilities").select("*").eq("project_id",project.id).order("created_at",{ascending:false}),
       db.from("project_evidence").select("*").eq("project_id",project.id).order("created_at",{ascending:false}),
       db.from("project_activity").select("id,record_type,record_id,action,summary,created_at").eq("project_id",project.id).order("created_at",{ascending:false}).limit(100)
     ]);
-    const labels = ["project team","work items","project sites","affected-asset references","consultation records","RAP/LRP commitments","project evidence","activity history"];
+    const labels = ["project team","work items","project sites","affected-asset references","consultation records","RAP/LRP commitments","institutional responsibilities","project evidence","activity history"];
     for (let i=0;i<requests.length;i++) {
       if (requests[i].error) throw new Error("Could not load " + labels[i] + ": " + requests[i].error.message);
     }
-    const [members,workItems,sites,assets,consultations,commitments,evidence,activity] = requests.map(row=>row.data || []);
+    const [members,workItems,sites,assets,consultations,commitments,responsibilities,evidence,activity] = requests.map(row=>row.data || []);
     let profiles = [];
     const ids = members.map(row=>row.user_id);
     if (ids.length) {
@@ -674,6 +799,7 @@ export function createProjectOperations(context) {
     state.assets = assets;
     state.consultations = consultations;
     state.commitments = commitments;
+    state.responsibilities = responsibilities;
     state.evidence = evidence;
     state.activity = activity;
     for (const file of state.evidence) {
@@ -690,7 +816,7 @@ export function createProjectOperations(context) {
     try {
       const db = supabase();
       if (!db || !user() || !orgId()) {
-        state.projects=[]; state.activeProject=null; renderWorkspace();
+        state.projects=[]; state.activeProject=null; state.portfolio=[]; state.responsibilities=[]; renderPortfolio(); renderWorkspace();
         message("Sign in with an authorised organisation account to use project assurance.",true);
         return;
       }
@@ -701,8 +827,10 @@ export function createProjectOperations(context) {
       state.projects = data || [];
       const requested = preferredProjectId || state.activeProject?.id;
       state.activeProject = state.projects.find(item=>item.id===requested) || state.projects[0] || null;
+      await loadPortfolio();
       if (state.activeProject) await loadSelectedProject();
-      else { state.members=[];state.workItems=[];state.sites=[];state.assets=[];state.consultations=[];state.commitments=[];state.evidence=[];state.activity=[];state.workspacePeople=[]; }
+      else { state.members=[];state.workItems=[];state.sites=[];state.assets=[];state.consultations=[];state.commitments=[];state.responsibilities=[];state.evidence=[];state.activity=[];state.workspacePeople=[]; }
+      renderPortfolio();
       renderWorkspace();
       message(state.projects.length ? "" : "No project registered yet. Create the first project to start using this workspace.");
     } catch (error) {
@@ -917,6 +1045,43 @@ export function createProjectOperations(context) {
     message("Commitment progress updated.");
   }
 
+  async function createResponsibility(form) {
+    if (!canWriteResponsibilities()) throw new Error("Your project role cannot maintain institutional responsibility records.");
+    const data=new FormData(form);
+    const payload={
+      project_id:state.activeProject.id,
+      responsibility_area:String(data.get("responsibility_area")||"other"),
+      responsible_institution:String(data.get("responsible_institution")||"").trim(),
+      responsible_unit:String(data.get("responsible_unit")||"").trim(),
+      supporting_institutions:String(data.get("supporting_institutions")||"").split(",").map(value=>value.trim()).filter(Boolean).slice(0,12),
+      coordination_owner_role:String(data.get("coordination_owner_role")||"project_manager"),
+      responsibility_summary:String(data.get("responsibility_summary")||"").trim(),
+      external_mandate_reference:String(data.get("external_mandate_reference")||"").trim(),
+      target_date:String(data.get("target_date")||"")||null,
+      coordination_status:String(data.get("coordination_status")||"proposed"),
+      notes:String(data.get("notes")||"").trim()
+    };
+    if(payload.responsible_institution.length<2||payload.responsibility_summary.length<5)throw new Error("Enter the responsible institution and a responsibility summary.");
+    if(payload.supporting_institutions.some(value=>value.length>180))throw new Error("Each supporting institution must be 180 characters or fewer.");
+    const {error}=await supabase().from("project_institutional_responsibilities").insert(payload);
+    if(error)throw error;
+    form.reset();
+    await load(state.activeProject.id);
+    state.tab="responsibilities";renderTabs();renderTab();
+    message("Institutional coordination responsibility recorded.");
+  }
+
+  async function saveResponsibilityStatus(form) {
+    if(!canWriteResponsibilities())throw new Error("Your project role cannot update institutional coordination status.");
+    const id=form.dataset.recordId;
+    const coordination_status=String(new FormData(form).get("coordination_status")||"proposed");
+    const {error}=await supabase().from("project_institutional_responsibilities").update({coordination_status}).eq("id",id).eq("project_id",state.activeProject.id);
+    if(error)throw error;
+    await load(state.activeProject.id);
+    state.tab="responsibilities";renderTabs();renderTab();
+    message("Institutional coordination status updated.");
+  }
+
   async function addProjectMember(form) {
     if (!canManageTeam()) throw new Error("Only the organisation Owner or Administrator can add project members.");
     const data = new FormData(form);
@@ -977,6 +1142,7 @@ export function createProjectOperations(context) {
       "project-asset-form":createAssetReference,
       "project-consultation-form":createConsultation,
       "project-commitment-form":createCommitment,
+      "project-responsibility-form":createResponsibility,
       "project-member-form":addProjectMember,
       "project-evidence-form":uploadEvidence
     };
@@ -985,6 +1151,7 @@ export function createProjectOperations(context) {
     if (!action && form.matches("[data-site-status-form]")) action=saveSiteStatus;
     if (!action && form.matches("[data-asset-status-form]")) action=saveAssetEvidenceStatus;
     if (!action && form.matches("[data-commitment-status-form]")) action=saveCommitmentStatus;
+    if (!action && form.matches("[data-responsibility-status-form]")) action=saveResponsibilityStatus;
     if (!action) return;
     event.preventDefault();
     const submit = form.querySelector('button[type="submit"]');
@@ -1008,6 +1175,22 @@ export function createProjectOperations(context) {
       const assuranceExport = event.target.closest("[data-assurance-export]");
       const toggle = event.target.closest("#project-create-toggle,#project-empty-create");
       const cancel = event.target.closest("#project-create-cancel");
+      const portfolioProject = event.target.closest("[data-portfolio-project]");
+      const portfolioAction = event.target.closest("[data-portfolio-action]");
+      if (portfolioProject) {
+        state.activeProject=state.projects.find(item=>item.id===portfolioProject.dataset.portfolioProject)||null;
+        state.tab="assurance";
+        await load(state.activeProject?.id);
+        return;
+      }
+      if (portfolioAction) {
+        try {
+          if(portfolioAction.dataset.portfolioAction==="refresh"){await load();message("Project portfolio refreshed.");}
+          else if(portfolioAction.dataset.portfolioAction==="csv")exportPortfolioCSV();
+          else if(portfolioAction.dataset.portfolioAction==="print")printPortfolioReport();
+        } catch(error){message(error.message||"Portfolio action failed.",true);}
+        return;
+      }
       if (cancel) { const form=$("#project-create-form"); if (form) form.hidden=true; }
       if (assuranceExport) {
         try { exportAssuranceReport(assuranceExport.dataset.assuranceExport); }
