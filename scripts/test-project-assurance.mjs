@@ -41,6 +41,9 @@ const fixture = {
     { id: "r1", plan_type: "RAP", commitment_code: "RAP-001", title: "Completed commitment", status: "Completed", evidence_reference: "", responsible_party: "Test contractor", due_date: "2026-12-01" },
     { id: "r2", plan_type: "LRP", commitment_code: "LRP-001", title: "Active commitment", status: "In progress", evidence_reference: "", responsible_party: "", due_date: null }
   ],
+  responsibilities: [
+    { id: "ir1", responsibility_area: "land_access_coordination", responsible_institution: "Synthetic Project Office", responsible_unit: "Test PIU", supporting_institutions: ["Test Survey Unit"], coordination_owner_role: "project_manager", responsibility_summary: "Coordinate project access milestones and referrals.", external_mandate_reference: "TEST-MANDATE-001", target_date: "2026-12-04", coordination_status: "proposed", notes: "Synthetic test record" }
+  ],
   evidence: [
     { id: "e1", parent_type: "work_item", parent_id: "w3", category: "completion_evidence", original_filename: "completion.pdf", mime_type: "application/pdf", file_size: 4096, notes: "Synthetic evidence" }
   ],
@@ -59,21 +62,27 @@ assert.equal(metrics.completedCommitmentsMissingEvidence, 1);
 assert.equal(metrics.consultationFollowUps, 1);
 assert.equal(metrics.assetsNeedingFollowUp, 1);
 assert.equal(metrics.assetsAwaitingAuthority, 1);
+assert.equal(metrics.institutionalResponsibilityCount, 1);
+assert.equal(metrics.responsibilityItemsNeedingConfirmation, 1);
+assert.equal(metrics.overdueInstitutionalResponsibilities, 1);
 
 const readiness = getProjectReadinessChecks(fixture, "2026-12-05");
 assert.equal(readiness.outcome, "Attention required");
 assert.ok(readiness.checks.some(item => item.id === "work-accountability" && item.status === "attention"));
 assert.ok(readiness.checks.some(item => item.id === "completion-evidence" && item.status === "attention"));
+assert.ok(readiness.checks.some(item => item.id === "institutional-responsibilities" && item.status === "review"));
 
 const report = buildProjectAssuranceReport(fixture, new Date("2026-12-05T08:00:00.000Z"));
 assert.equal(report.reportType, "LandDesk Project Assurance Snapshot");
 assert.equal(report.records.evidence[0].fileName, "completion.pdf");
+assert.equal(report.records.institutionalResponsibilities[0].responsibleInstitution, "Synthetic Project Office");
 assert.equal("storagePath" in report.records.evidence[0], false);
 
 const csv = toProjectAssuranceCSV(report);
 assert.ok(csv.includes("Work item"));
 assert.ok(csv.includes("RAP/LRP commitment"));
 assert.ok(csv.includes("Readiness check"));
+assert.ok(csv.includes("Institutional coordination"));
 
 const formulaFixture = {
   project: fixture.project,
@@ -87,6 +96,8 @@ assert.equal(projectRoleHasCapability("community_liaison", "sites"), false);
 assert.equal(projectRoleHasCapability("community_liaison", "assets"), true);
 assert.equal(projectRoleHasCapability("document_controller", "evidence"), true);
 assert.equal(projectRoleHasCapability("document_controller", "work"), false);
+assert.equal(projectRoleHasCapability("project_manager", "responsibilities"), true);
+assert.equal(projectRoleHasCapability("community_liaison", "responsibilities"), false);
 assert.equal(projectRoleHasCapability("auditor", "evidence"), false);
 assert.equal(projectRoleHasCapability("workspace_admin", "team"), true);
 
