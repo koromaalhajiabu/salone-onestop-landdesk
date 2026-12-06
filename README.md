@@ -28,6 +28,7 @@ See:
 - [Security Hardening and Pilot Acceptance Record](docs/SECURITY-HARDENING-AND-PILOT-ACCEPTANCE.md)
 - [Production Readiness and Controlled Pilot Release Plan](docs/PRODUCTION-READINESS-AND-CONTROLLED-PILOT.md)
 - [Live Production Readiness Review — 6 December 2026](docs/PRODUCTION-READINESS-REVIEW-2026-12-06.md)
+- [Platform Control Centre Operations](docs/PLATFORM-CONTROL-CENTRE-OPERATIONS.md)
 - [Reporting a security vulnerability](SECURITY.md)
 - [License and usage terms](LICENSE)
 
@@ -50,6 +51,8 @@ The current application includes:
 - Authorised project report export to CSV and JSON, plus a browser print view. Exports are limited to records already visible to the signed-in user.
 - Row-level security and project-scoped role checks on the project-operations tables and private evidence bucket.
 - Responsive project workspace on GitHub Pages PWA.
+
+The Developer Panel includes a Platform Control Centre for system-wide Active, Read-only and Frozen modes; workspace suspension/restoration; and individual registered-account suspension/restoration. These actions are database-enforced, protected by a verified TOTP/AAL2 requirement, and recorded in a private platform-control audit log. Account suspension also uses a JWT-protected server-side Supabase Edge Function to apply an Auth ban. See [Platform Control Centre Operations](docs/PLATFORM-CONTROL-CENTRE-OPERATIONS.md). These controls have not yet been validated with separate operational-role test accounts.
 
 ## Not implemented / not approved
 
