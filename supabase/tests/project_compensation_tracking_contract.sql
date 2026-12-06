@@ -14,6 +14,9 @@ begin
   if v_anon_select then raise exception 'anon can SELECT compensation tracking'; end if;
   select count(*) into v_policy_count from pg_policies where schemaname='public' and tablename='project_compensation_tracking';
   if v_policy_count < 7 then raise exception 'Expected project, platform and workspace policies'; end if;
+  if exists(select 1 from pg_policies where schemaname='public' and tablename in ('project_compensation_tracking','project_risks') and policyname in ('platform_control_read_gate','platform_control_insert_gate','platform_control_update_gate','platform_workspace_scope_read_gate') and permissive<>'RESTRICTIVE') then
+    raise exception 'Platform control and workspace gates must be restrictive on compensation and risk registers';
+  end if;
   select count(*) into v_trigger_count from pg_trigger where tgrelid='public.project_compensation_tracking'::regclass and not tgisinternal;
   if v_trigger_count < 3 then raise exception 'Expected platform write guard, activity log and updated-at triggers'; end if;
   select array_agg(column_name::text) into v_columns from information_schema.columns where table_schema='public' and table_name='project_compensation_tracking';
