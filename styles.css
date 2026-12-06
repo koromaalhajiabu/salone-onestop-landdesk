@@ -1210,3 +1210,27 @@ input,select,textarea{accent-color:var(--green2)}
  .project-portfolio-heading .project-report-actions .button{flex:1}
  .project-portfolio-table-wrap{margin-left:-2px;margin-right:-2px}
 }
+
+
+/* Project assurance scorecard */
+.project-scorecard{margin:16px 0 20px;border:1px solid var(--line);border-radius:14px;background:#fff;padding:18px;box-shadow:0 8px 24px #173c2d0a}
+.project-scorecard-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:14px}
+.project-scorecard-heading h3{margin:4px 0 5px;color:var(--green);font-size:18px}
+.project-scorecard-heading p,.project-scorecard-row p{margin:0;color:var(--muted);font-size:11px;line-height:1.5}
+.project-scorecard-outcome{min-width:150px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#f8faf8}
+.project-scorecard-outcome small{display:block;color:var(--muted);font-size:9px}
+.project-scorecard-outcome strong{display:block;margin-top:5px;color:var(--green);font-size:15px}
+.project-scorecard.attention .project-scorecard-outcome strong{color:#a33d32}
+.project-scorecard.review .project-scorecard-outcome strong{color:#94651b}
+.project-scorecard-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.project-scorecard-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border:1px solid var(--line);border-radius:9px;padding:11px}
+.project-scorecard-row strong{display:block;color:var(--green);font-size:11px;margin-bottom:4px}
+.project-scorecard-status{flex:0 0 auto;border-radius:20px;padding:5px 8px;font-size:9px;font-weight:800;background:#edf3ef;color:#365b4b}
+.project-scorecard-status.attention{background:#fbecea;color:#a33d32}
+.project-scorecard-status.review{background:#fff4df;color:#94651b}
+.project-scorecard-coverage{margin-top:13px;padding:12px;background:#f7f9f7;border-radius:9px;font-size:11px}
+.project-scorecard-coverage>strong{color:var(--green)}
+.project-scorecard-gaps{margin:8px 0 0;padding-left:18px;color:var(--muted);line-height:1.7}
+.project-scorecard-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:13px}
+.project-scorecard-disclaimer{margin:13px 0 0;color:var(--muted);font-size:10px;line-height:1.55}
+@media(max-width:650px){.project-scorecard{padding:13px}.project-scorecard-heading{display:block}.project-scorecard-outcome{margin-top:10px}.project-scorecard-grid{grid-template-columns:1fr}.project-scorecard-row{gap:7px}.project-scorecard-status{max-width:110px;text-align:center;white-space:normal}.project-scorecard-actions .button{flex:1 1 100%;justify-content:center}}
