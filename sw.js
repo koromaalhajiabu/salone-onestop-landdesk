@@ -1,4 +1,4 @@
-const CACHE = "landdesk-project-ops-v51";
+const CACHE = "landdesk-project-ops-v52";
 const ASSETS = ["./", "./index.html", "./styles.css", "./config.js", "./app.js", "./auth-bootstrap.js", "./dashboard.js", "./project-operations.js", "./project-assurance.mjs", "./nomodule-fallback.js", "./manifest.webmanifest", "./icon.svg"];
 
 self.addEventListener("install", event => event.waitUntil(
