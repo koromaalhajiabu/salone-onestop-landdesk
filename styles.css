@@ -1234,3 +1234,27 @@ input,select,textarea{accent-color:var(--green2)}
 .project-scorecard-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:13px}
 .project-scorecard-disclaimer{margin:13px 0 0;color:var(--muted);font-size:10px;line-height:1.55}
 @media(max-width:650px){.project-scorecard{padding:13px}.project-scorecard-heading{display:block}.project-scorecard-outcome{margin-top:10px}.project-scorecard-grid{grid-template-columns:1fr}.project-scorecard-row{gap:7px}.project-scorecard-status{max-width:110px;text-align:center;white-space:normal}.project-scorecard-actions .button{flex:1 1 100%;justify-content:center}}
+
+
+/* Guided overview and touch-friendly navigation */
+.quick-start-panel{margin-top:18px;padding:20px 22px}
+.quick-start-heading{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:16px}
+.quick-start-heading .eyebrow{font-size:10px;color:var(--gold-dark,#8b6b27);font-weight:850;letter-spacing:.12em}
+.quick-start-heading h3{margin:5px 0 4px;color:var(--green);font-size:18px}
+.quick-start-heading p{margin:0;color:var(--muted);font-size:12px;line-height:1.55}
+.quick-start-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.quick-start-step{display:flex;align-items:flex-start;gap:12px;padding:14px;border:1px solid var(--line);border-radius:11px;background:#fbfcfb;min-width:0}
+.quick-start-step>span{display:grid;place-items:center;flex:0 0 30px;height:30px;border-radius:9px;background:#e8f0eb;color:var(--green);font-size:11px;font-weight:900}
+.quick-start-step strong{display:block;color:var(--green);font-size:12px;margin:1px 0 5px}
+.quick-start-step p{margin:0;color:var(--muted);font-size:11px;line-height:1.55}
+.nav-btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media(max-width:700px){
+  .quick-start-panel{padding:15px 13px}
+  .quick-start-heading{align-items:flex-start;flex-direction:column;gap:11px}
+  .quick-start-heading .button{width:100%;min-height:42px;font-size:12px}
+  .quick-start-grid{grid-template-columns:1fr;gap:8px}
+  .quick-start-step{padding:11px}
+  .quick-start-step strong{font-size:12px}
+  .quick-start-step p{font-size:11px}
+  .nav-btn{font-size:12px;padding:10px 12px;min-height:40px}
+}
