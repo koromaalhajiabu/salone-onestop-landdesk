@@ -793,8 +793,14 @@ function loadConnectedData(sessionOverride = undefined) {
     });
   return connectedDataLoadPromise;
 }
-async function loadConnectedDataOnce(sessionOverride = null) {
-  setAuthProgress(sessionOverride ? "Checking the signed-in account session…" : "Restoring your saved session…");
+async function loadConnectedDataOnce(sessionOverride = undefined) {
+  setAuthProgress(
+    sessionOverride === undefined
+      ? "Restoring your saved session…"
+      : sessionOverride
+        ? "Checking the signed-in account session…"
+        : "No saved session in this browser. Sign in to continue."
+  );
   // Use the session event supplied by Supabase during startup, including null.
   // Do not re-enter getSession() while its own initialisation is in progress.
   let session = sessionOverride;
@@ -875,7 +881,19 @@ async function loadConnectedDataOnce(sessionOverride = null) {
     $("#mfa-login-panel").classList.add("hidden");
     $("#auth-form").classList.remove("hidden");
   }
-  if (!currentUser) { cases=[]; isStaff=false; canReview=false; isPlatformSuperAdmin=false; isPrivilegedAccount=false; platformWorkspaces=[]; services=[]; orgId=null; workspaceMemberships=[]; notificationRows=[]; mfaFactors=[]; loginMfaFactorId=null; loginMfaChallengeId=null; mfaEnrollment=null; forceAuthScreen=false; $("#mfa-login-panel").classList.add("hidden"); $("#auth-form").classList.remove("hidden"); updateChrome(); refreshViews(); syncAuthGate(); return; }
+  if (!currentUser) {
+    cases=[]; isStaff=false; canReview=false; isPlatformSuperAdmin=false; isPrivilegedAccount=false;
+    platformWorkspaces=[]; services=[]; orgId=null; workspaceMemberships=[]; notificationRows=[];
+    mfaFactors=[]; loginMfaFactorId=null; loginMfaChallengeId=null; mfaEnrollment=null;
+    forceAuthScreen=false;
+    $("#mfa-login-panel").classList.add("hidden");
+    $("#auth-form").classList.remove("hidden");
+    updateChrome();
+    refreshViews();
+    syncAuthGate();
+    setMessage("#auth-message", "No saved session in this browser. Enter your registered email address and password to sign in.");
+    return;
+  }
   const invitationToken = new URLSearchParams(window.location.search).get("invite");
   if (invitationToken) {
     setAuthProgress("Checking your workspace invitation…");
