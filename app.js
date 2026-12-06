@@ -1245,7 +1245,8 @@ async function loadLandDeskReadinessCentre() {
   const tableRows = snapshot.project_tables || [];
   const expectedTableNames = [
     "projects","project_members","project_work_items","consultation_events",
-    "resettlement_commitments","project_evidence","project_activity","project_sites","affected_asset_refs"
+    "resettlement_commitments","project_evidence","project_activity","project_sites",
+    "affected_asset_refs","project_institutional_responsibilities"
   ];
   const tableMap = new Map(tableRows.map(row => [row.table_name, row]));
   const tableAuditPassed = expectedTableNames.every(name => {
@@ -1254,7 +1255,7 @@ async function loadLandDeskReadinessCentre() {
   });
   const noPublicDefiners = Number(snapshot.public_security_definer_count) === 0;
   let databaseStatus = "passed";
-  let databaseDetail = "All nine project tables exist, have RLS enabled and have at least one policy. No SECURITY DEFINER function was found in the public schema.";
+  let databaseDetail = "All ten project tables exist, have RLS enabled and have at least one policy. No SECURITY DEFINER function was found in the public schema.";
   if (snapshotResult.error) {
     databaseStatus = "blocked";
     databaseDetail = "The authenticated database snapshot failed: " + snapshotResult.error.message;
