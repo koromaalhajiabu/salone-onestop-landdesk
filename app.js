@@ -612,7 +612,7 @@ async function loadMfaSettings() {
     return;
   }
   const status=statusResult.data||{};
-  mfaFactors=factorResult.data?.totp||[];
+  mfaFactors=Array.isArray(factorResult.data?.all)?factorResult.data.all:[...(factorResult.data?.totp||[]),...(factorResult.data?.phone||[])];
   const verified=mfaFactors.filter(factor=>factor.status==="verified");
   $("#mfa-account-status").textContent=verified.length
     ?"Authenticator active · "+verified.length+" verified device"+(verified.length===1?"":"s")
@@ -706,8 +706,9 @@ async function submitMfaEnrollment(event) {
 }
 
 async function removeMfaFactor(factorId) {
-  if(!mfaFactors.some(factor=>factor.id===factorId)) return;
-  const verified=mfaFactors.filter(factor=>factor.status==="verified");
+  const factor=mfaFactors.find(item=>item.id===factorId);
+  if(!factor) return;
+  const verified=mfaFactors.filter(item=>item.status==="verified");
   if(factor.status==="unverified") {
     if(!window.confirm("Remove this unfinished authenticator setup? It has not been verified and does not protect your account.")) return;
   } else if(verified.length<=1) {
