@@ -619,7 +619,7 @@ async function loadMfaSettings() {
     :"Authenticator not enrolled";
   $("#mfa-account-note").textContent=verified.length
     ?"This account has a verified authenticator. Supabase requires AAL2 at sign-in."
-    :"No verified authenticator is active. Add one to activate account-level MFA protection.";
+    :"No verified authenticator is active. An unfinished setup may not appear in the device list; a fresh setup will generate a new QR code.";
   $("#mfa-enforcement-status").textContent=status.database_enforcement
     ?"Database AAL2 enforcement active for this account"
     :"Database AAL2 enforcement activates after TOTP verification";
@@ -627,19 +627,26 @@ async function loadMfaSettings() {
   host.innerHTML=mfaFactors.length?mfaFactors.map(factor=>{
     const isVerified=factor.status==="verified";
     return '<article class="mfa-factor-row"><div><strong>'+escapeHtml(factor.friendly_name||"Authenticator device")+'</strong><small>'+(isVerified?"Verified authenticator":"Pending verification")+' · TOTP</small></div><span class="status '+(isVerified?"completed":"under-review")+'">'+(isVerified?"Active":"Pending")+'</span><button class="table-action" type="button" data-mfa-remove="'+escapeHtml(factor.id)+'">Remove</button></article>';
-  }).join(""):'<div class="empty-state">No authenticator devices are enrolled on this account.</div>';
+  }).join(""):'<div class="empty-state">No verified authenticator devices are enrolled. Incomplete setup attempts are not shown in this list.</div>';
   $("#mfa-start-enroll").textContent=verified.length?"Add another authenticator":"Set up an authenticator";
   $("#mfa-start-enroll").disabled=mfaFactors.some(factor=>factor.status==="unverified");
 }
 
 async function startMfaEnrollment() {
-  if(!isPrivilegedAccount||!currentUser) return;
+  if(!isPrivilegedAccount||!currentUser||!supabase) return;
   const button=$("#mfa-start-enroll");
+  if(!button) return;
   button.disabled=true;
   let createdFactorId=null;
-  setMessage("#mfa-enroll-message","Creating a new authenticator setup…");
+  setMessage("#mfa-start-message","Starting secure authenticator setup…");
   try {
-    const {data,error}=await supabase.auth.mfa.enroll({factorType:"totp",friendlyName:"LandDesk authenticator "+(mfaFactors.length+1)});
+    // Supabase does not include unverified factors in the normal listFactors()
+    // response. Use a unique label so an earlier abandoned setup cannot block
+    // the user with mfa_factor_name_conflict.
+    const timestamp=new Date().toISOString().replace(/[^0-9]/g,"").slice(0,14);
+    const suffix=Math.random().toString(36).slice(2,6).toUpperCase();
+    const friendlyName="LandDesk authenticator "+timestamp+"-"+suffix;
+    const {data,error}=await supabase.auth.mfa.enroll({factorType:"totp",friendlyName});
     if(error) throw error;
     const factorId=data.id;
     createdFactorId=factorId;
@@ -650,13 +657,18 @@ async function startMfaEnrollment() {
     $("#mfa-manual-secret").textContent=data.totp.secret;
     $("#mfa-enrollment-panel").classList.remove("hidden");
     $("#mfa-enroll-code").value="";
-    setMessage("#mfa-enroll-message","Scan the QR code or enter the manual key in your authenticator app, then enter its current code.");
+    setMessage("#mfa-start-message","Authenticator setup is ready. Scan the QR code below, then enter the current code to activate it.");
+    setMessage("#mfa-enroll-message","Enter the current code from your authenticator app to activate the device.");
+    $("#mfa-enrollment-panel").scrollIntoView({behavior:"smooth",block:"start"});
   } catch(error) {
     if(createdFactorId) {
       try { await supabase.auth.mfa.unenroll({factorId:createdFactorId}); } catch(cleanupError) { console.warn("Pending authenticator cleanup:",cleanupError); }
     }
-    setMessage("#mfa-enroll-message",error?.message||"Authenticator setup could not be started.",true);
-    await loadMfaSettings();
+    const message=error?.code==="mfa_factor_name_conflict"
+      ?"An unfinished setup with that device name already exists. Retry; LandDesk will generate a different name."
+      :(error?.message||"Authenticator setup could not be started.");
+    setMessage("#mfa-start-message",message,true);
+    try { await loadMfaSettings(); } catch(refreshError) { console.warn("MFA status refresh failed:",refreshError); }
   } finally {
     button.disabled=false;
   }
