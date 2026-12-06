@@ -301,7 +301,7 @@
 
       <section class="view" id="view-pilot-acceptance">
         <div class="page-heading row-between"><div><span class="eyebrow">PILOT QUALITY ASSURANCE</span><h2>Pilot acceptance & testing centre</h2><p>Run controlled role-based checks with fictional accounts and retain an append-only record of the observed outcomes.</p></div><button class="button button-outline" id="pilot-test-refresh" type="button">Refresh evidence</button></div>
-        <div class="notice warning acceptance-disclosure"><b>MANUAL TEST EVIDENCE:</b> The centre records outcomes entered by an authorized tester. It does not execute browser security tests or independently verify a result. Use separate fictional test accounts only. Never enter passwords, recovery codes, real applicant data, deeds, identity documents or sensitive parcel information.</div>
+        <div class="notice acceptance-disclosure"><b>Manual test records:</b> Results are entered by authorized testers and are not independently verified. <details class="acceptance-guidelines"><summary>Testing guidelines</summary><p>Use separate fictional test accounts. Do not enter passwords, recovery codes, real applicant data, deeds, identity documents or sensitive parcel information.</p></details></div>
         <div class="panel acceptance-workspace-panel"><label>Workspace under test<select id="pilot-test-workspace" required><option value="">Loading authorized workspaces…</option></select></label><span id="pilot-test-load-state" class="muted">Evidence is restricted to platform super admins and workspace Owners/Admins.</span></div>
         <div class="stats-grid acceptance-summary-grid">
           <article class="stat-card"><span>Test scenarios</span><strong id="pilot-test-total">10</strong><small>Defined acceptance checks</small></article>
@@ -311,7 +311,7 @@
         </div>
         <div class="panel acceptance-scenario-panel"><div class="panel-heading"><div><h3>Acceptance scenarios</h3><p>Record a new result after physically completing the steps with the required test accounts.</p></div></div><div id="pilot-test-scenarios" class="acceptance-scenario-grid"><div class="empty-state">Loading acceptance scenarios…</div></div></div>
         <div class="panel acceptance-history-panel"><div class="panel-heading"><div><h3>Test evidence register</h3><p>Historical results are retained; corrections are recorded as a new test run rather than editing prior evidence.</p></div></div><div class="table-wrap"><table><thead><tr><th>Scenario</th><th>Tested role / account label</th><th>Outcome</th><th>Tested at</th><th>Evidence reference</th></tr></thead><tbody id="pilot-test-history"><tr><td colspan="5" class="empty-row">No test evidence loaded.</td></tr></tbody></table></div></div>
-        <p class="dashboard-data-footnote">A database metadata check is not a substitute for a two-account browser test. A “Passed” entry means the tester recorded that outcome; it is not a certification, penetration test or Government acceptance.</p>
+        <p class="dashboard-data-footnote">Recorded outcomes are tester-reported evidence, not certification, penetration testing or Government acceptance.</p>
       </section>
 
       <section class="view" id="view-platform-admin">
@@ -537,7 +537,7 @@
       <label>Actual result observed<textarea name="actual_result" required maxlength="2500" rows="4" placeholder="Describe exactly what happened. Do not include passwords or personal data."></textarea></label>
       <label>Non-sensitive evidence reference (optional)<input name="evidence_reference" maxlength="400" autocomplete="off" placeholder="e.g. internal test note ID or GitHub issue"></label>
       <label>Additional notes (optional)<textarea name="notes" maxlength="1200" rows="3" placeholder="Reproducible details only. Do not include applicant data or credentials."></textarea></label>
-      <p class="notice warning">The result is saved with your authenticated user ID and timestamp. Saved evidence cannot be edited or deleted from this application.</p>
+      <p class="notice">This entry is timestamped and permanently retained; corrections must be submitted as a new test run.</p>
       <div class="form-actions"><button class="button button-outline" id="cancel-pilot-test" type="button">Cancel</button><button class="button button-primary" type="submit">Save test evidence</button></div>
       <p id="pilot-test-form-message" class="form-message" role="status" aria-live="polite"></p>
     </form>
