@@ -128,3 +128,10 @@ Do not convert the current generic applications table into a resettlement databa
 ## Added 6 December 2026 — Project risk and issue register
 
 The `project_risks` table and Project Operations tab provide project-scoped tracking for land-access, schedule, environmental/social, consultation, resettlement, institutional, financial, legal-referral and security risks. Records include severity, description, mitigation action, optional project-member owner, target date, status, residual rating and external reference. The table has row-level security, project-role write restrictions, platform-wide control gates and activity-history triggers. This is an operational risk register; it does not make legal findings, resolve grievances or replace statutory escalation routes.
+
+
+## Added 6 December 2026 — Compensation and financial progress monitoring
+
+The `project_compensation_tracking` register records project-level aggregate financial and delivery progress against authorised RAP/LRP or other project references. It supports currency-specific approved aggregate amounts, reported aggregate paid amounts, aggregate case counts, funding status, delivery status, responsible party, external payment-batch references, reconciliation references and evidence references. Database checks prevent reported aggregate amounts or completed case counts from exceeding their recorded approved totals. Project-team write permissions, platform mode gates, workspace scoping and activity-history triggers apply.
+
+**Data boundary:** this register must not contain beneficiary names, national identity numbers, household-level details, individual entitlements, individual compensation amounts, bank details or personal payment instructions. Figures are reported aggregate indicators and are not independently verified payment confirmations. LandDesk does not approve compensation, determine legal entitlements, instruct payment providers or replace official financial systems and statutory processes.
