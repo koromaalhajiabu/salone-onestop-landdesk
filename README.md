@@ -120,3 +120,10 @@ See [Institutional Acceptance and Pilot Plan](docs/INSTITUTIONAL-ACCEPTANCE-AND-
 - [Data Protection and Right to Access Information Bill — second reading report](https://moice.gov.sl/data-protection-and-right-to-access-information-bill-passes-second-reading-in-parliament/)
 
 LandDesk is a Koroma Leone Tech prototype and proposal. It must not be presented as an official Government of Sierra Leone service or as legally certified.
+
+
+## Project Delivery Assurance & Institutional Coordination
+
+The project workspace includes registration and onboarding, a project-level assurance/readiness review, a project-scoped Institutional Responsibility Matrix, and a cross-project delivery portfolio for projects visible to the signed-in account. Portfolio metrics are constrained by the existing project row-level security model. Project reports support CSV, JSON and print-to-PDF output.
+
+The responsibility matrix records coordination references from approved project plans or written agreements; it does not allocate or delegate statutory powers, certify institutional acceptance or replace official institutional records. Portfolio summaries are operational indicators, not Government-wide statistics or independent performance findings. The Pilot Acceptance & Testing Centre retains manually recorded evidence and does not automatically pass tests. Continue to use synthetic data until an authorised institutional pilot, data governance, separate-account tests, backup/restore drills and independent security review are complete.
