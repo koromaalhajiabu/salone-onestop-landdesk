@@ -123,3 +123,8 @@ Do not convert the current generic applications table into a resettlement databa
 - External grievance and land-record references remain references; LandDesk does not become the legal source of truth.
 - A project can export its authorised operational records without exporting another project's information.
 
+
+
+## Added 6 December 2026 — Project risk and issue register
+
+The `project_risks` table and Project Operations tab provide project-scoped tracking for land-access, schedule, environmental/social, consultation, resettlement, institutional, financial, legal-referral and security risks. Records include severity, description, mitigation action, optional project-member owner, target date, status, residual rating and external reference. The table has row-level security, project-role write restrictions, platform-wide control gates and activity-history triggers. This is an operational risk register; it does not make legal findings, resolve grievances or replace statutory escalation routes.
