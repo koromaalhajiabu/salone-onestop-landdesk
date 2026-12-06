@@ -7,7 +7,7 @@ let supabaseLoadError = null;
 async function loadSupabaseClient() {
   if (!connected) return;
   try {
-    const modulePromise = import("https://esm.sh/@supabase/supabase-js@2.58.0");
+    const modulePromise = import("https://esm.sh/@supabase/supabase-js@2.120.0");
     const timeoutPromise = new Promise((_, reject) =>
       setTimeout(() => reject(new Error("The secure sign-in library did not load in time. Check your internet connection or browser content settings, then refresh.")), 12000)
     );
@@ -754,6 +754,18 @@ async function removeMfaFactor(factorId) {
   }
 }
 
+function awaitStage(promise, stage, timeoutMs = 15000) {
+  let timeoutId;
+  const timeout = new Promise((_, reject) => {
+    timeoutId = window.setTimeout(() => {
+      reject(new Error(stage + " timed out after " + Math.round(timeoutMs / 1000) + " seconds. Check the connection and retry."));
+    }, timeoutMs);
+  });
+  return Promise.race([Promise.resolve(promise), timeout]).finally(() => {
+    if (timeoutId) window.clearTimeout(timeoutId);
+  });
+}
+
 let connectedDataLoadPromise = null;
 function setAuthProgress(message) {
   if ($("#auth-message") && !$("#app-shell").hidden) return;
@@ -761,22 +773,36 @@ function setAuthProgress(message) {
 }
 function loadConnectedData(sessionOverride = null) {
   if (connectedDataLoadPromise) return connectedDataLoadPromise;
-  connectedDataLoadPromise = loadConnectedDataOnce(sessionOverride).finally(() => {
-    connectedDataLoadPromise = null;
-  });
+  connectedDataLoadPromise = loadConnectedDataOnce(sessionOverride)
+    .catch(error => {
+      console.error("Account initialisation failed:", error);
+      forceAuthScreen = true;
+      $("#auth-form").classList.remove("hidden");
+      $("#mfa-login-panel").classList.add("hidden");
+      updateChrome();
+      syncAuthGate();
+      setMessage("#auth-message", "Sign-in was recognised, but account setup could not finish: " + (error?.message || "Unknown startup error"), true);
+      return null;
+    })
+    .finally(() => {
+      connectedDataLoadPromise = null;
+    });
   return connectedDataLoadPromise;
 }
 async function loadConnectedDataOnce(sessionOverride = null) {
   setAuthProgress("Session found. Checking account security…");
   let session = sessionOverride;
   if (!session) {
-    const {data:{session:storedSession},error:sessionError}=await supabase.auth.getSession();
+    const sessionResult = await awaitStage(supabase.auth.getSession(), "Restoring the saved session");
+    const {data:{session:storedSession},error:sessionError}=sessionResult;
     if (sessionError) throw sessionError;
     session = storedSession;
   }
   currentUser=session?.user||null;
   if (currentUser) {
-    const {data:platformAccess,error:platformAccessError}=await supabase.rpc("platform_get_my_access_state");
+    setAuthProgress("Checking platform access permissions…");
+    const accessResult = await awaitStage(supabase.rpc("platform_get_my_access_state"), "Platform access verification");
+    const {data:platformAccess,error:platformAccessError}=accessResult;
     if (platformAccessError || !platformAccess) {
       forceAuthScreen=true;
       setMessage("#auth-message","Platform access status could not be verified. The workspace is being kept closed. Refresh and try again.",true);
@@ -800,7 +826,8 @@ async function loadConnectedDataOnce(sessionOverride = null) {
   }
   if (currentUser) {
     setAuthProgress("Checking your account security settings…");
-    const {data:securityStatus,error:securityStatusError}=await supabase.rpc("landdesk_mfa_status");
+    const securityResult = await awaitStage(supabase.rpc("landdesk_mfa_status"), "Account security verification");
+    const {data:securityStatus,error:securityStatusError}=securityResult;
     if (securityStatusError) {
       forceAuthScreen=true;
       $("#auth-form").classList.remove("hidden");
@@ -811,7 +838,8 @@ async function loadConnectedDataOnce(sessionOverride = null) {
     }
     isPrivilegedAccount=Boolean(securityStatus?.is_privileged);
     setAuthProgress("Verifying your sign-in assurance level…");
-    const {data:aalData,error:aalError}=await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    const aalResult = await awaitStage(supabase.auth.mfa.getAuthenticatorAssuranceLevel(), "Sign-in assurance verification");
+    const {data:aalData,error:aalError}=aalResult;
     if (aalError) {
       forceAuthScreen=true;
       setMessage("#auth-message","The authenticator session level could not be checked. Refresh and try again.",true);
@@ -819,7 +847,8 @@ async function loadConnectedDataOnce(sessionOverride = null) {
       return;
     }
     if (aalData?.nextLevel==="aal2" && aalData?.currentLevel!=="aal2") {
-      const {data:factorData,error:factorError}=await supabase.auth.mfa.listFactors();
+      const factorResult = await awaitStage(supabase.auth.mfa.listFactors(), "Authenticator device lookup");
+      const {data:factorData,error:factorError}=factorResult;
       if (factorError) {
         forceAuthScreen=true;
         setMessage("#auth-message","Your registered authenticator could not be loaded: "+factorError.message,true);
