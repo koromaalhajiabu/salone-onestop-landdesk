@@ -1,4 +1,4 @@
-create table public.project_compensation_tracking (
+create table if not exists public.project_compensation_tracking (
   id uuid primary key default gen_random_uuid(),
   project_id uuid not null references public.projects(id) on delete cascade,
   record_code text not null,
@@ -30,13 +30,23 @@ create table public.project_compensation_tracking (
 alter table public.project_compensation_tracking enable row level security;
 revoke all on public.project_compensation_tracking from anon, authenticated;
 grant select,insert,update on public.project_compensation_tracking to authenticated;
+drop policy if exists project_compensation_read_project on public.project_compensation_tracking;
 create policy project_compensation_read_project on public.project_compensation_tracking for select to authenticated using (private.can_access_project(project_id));
+drop policy if exists project_compensation_insert_project_team on public.project_compensation_tracking;
 create policy project_compensation_insert_project_team on public.project_compensation_tracking for insert to authenticated with check (created_by=(select auth.uid()) and private.can_project_act(project_id,array['project_manager','resettlement_lead','social_safeguards']));
+drop policy if exists project_compensation_update_project_team on public.project_compensation_tracking;
 create policy project_compensation_update_project_team on public.project_compensation_tracking for update to authenticated using (private.can_project_act(project_id,array['project_manager','resettlement_lead','social_safeguards'])) with check (private.can_project_act(project_id,array['project_manager','resettlement_lead','social_safeguards']));
+drop policy if exists platform_control_read_gate on public.project_compensation_tracking;
 create policy platform_control_read_gate on public.project_compensation_tracking for select to authenticated using (private.platform_control_read_allowed());
+drop policy if exists platform_control_insert_gate on public.project_compensation_tracking;
 create policy platform_control_insert_gate on public.project_compensation_tracking for insert to authenticated with check (private.platform_control_write_allowed());
+drop policy if exists platform_control_update_gate on public.project_compensation_tracking;
 create policy platform_control_update_gate on public.project_compensation_tracking for update to authenticated using (private.platform_control_write_allowed()) with check (private.platform_control_write_allowed());
+drop policy if exists platform_workspace_scope_read_gate on public.project_compensation_tracking;
 create policy platform_workspace_scope_read_gate on public.project_compensation_tracking for select to authenticated using (private.platform_project_read_allowed(project_id));
+drop trigger if exists platform_control_write_guard on public.project_compensation_tracking;
 create trigger platform_control_write_guard before insert or update or delete on public.project_compensation_tracking for each row execute function private.platform_control_write_guard();
+drop trigger if exists project_compensation_activity_log on public.project_compensation_tracking;
 create trigger project_compensation_activity_log after insert or update on public.project_compensation_tracking for each row execute function private.log_project_operation_activity();
+drop trigger if exists project_compensation_updated_at on public.project_compensation_tracking;
 create trigger project_compensation_updated_at before update on public.project_compensation_tracking for each row execute function private.set_project_updated_by();
