@@ -774,7 +774,7 @@ function setAuthProgress(message) {
   // later refresh fails and the auth gate is reopened, it must not show stale text.
   setMessage("#auth-message", authLoadStage);
 }
-function loadConnectedData(sessionOverride = null) {
+function loadConnectedData(sessionOverride = undefined) {
   if (connectedDataLoadPromise) return connectedDataLoadPromise;
   connectedDataLoadPromise = loadConnectedDataOnce(sessionOverride)
     .catch(error => {
@@ -795,8 +795,10 @@ function loadConnectedData(sessionOverride = null) {
 }
 async function loadConnectedDataOnce(sessionOverride = null) {
   setAuthProgress(sessionOverride ? "Checking the signed-in account session…" : "Restoring your saved session…");
+  // Use the session event supplied by Supabase during startup, including null.
+  // Do not re-enter getSession() while its own initialisation is in progress.
   let session = sessionOverride;
-  if (!session) {
+  if (sessionOverride === undefined) {
     const sessionResult = await awaitStage(supabase.auth.getSession(), "Restoring the saved session");
     const {data:{session:storedSession},error:sessionError}=sessionResult;
     if (sessionError) throw sessionError;
@@ -1911,6 +1913,11 @@ async function init() {
   void loadProjectOperations();
   await loadSupabaseClient();
   if (connected && supabase) {
+    let initialSessionSeen = false;
+    let resolveInitialSession;
+    const initialSessionSignal = new Promise(resolve => { resolveInitialSession = resolve; });
+    const initialSessionTimer = window.setTimeout(() => resolveInitialSession(false), 18000);
+
     supabase.auth.onAuthStateChange((event, session) => {
       if (event === "PASSWORD_RECOVERY") {
         currentUser = session?.user || null;
@@ -1920,10 +1927,17 @@ async function init() {
         return;
       }
 
-      // INITIAL_SESSION is handled by the explicit loadConnectedData() call
-      // immediately below. Token refreshes do not require a full workspace
-      // reload; doing so can race an existing load and expose stale auth text.
-      if (event === "INITIAL_SESSION" || event === "TOKEN_REFRESHED" || event === "USER_UPDATED") return;
+      if (event === "INITIAL_SESSION") {
+        initialSessionSeen = true;
+        window.clearTimeout(initialSessionTimer);
+        resolveInitialSession(true);
+        // Consume Supabase's restored session directly, rather than invoking
+        // getSession() again during the initial auth bootstrap.
+        setTimeout(() => loadConnectedData(session || null), 0);
+        return;
+      }
+
+      if (event === "TOKEN_REFRESHED" || event === "USER_UPDATED") return;
 
       if (event === "SIGNED_OUT") {
         currentUser = null;
@@ -1933,13 +1947,18 @@ async function init() {
       }
 
       if (event === "SIGNED_IN") {
-        // The sign-in submit handler also starts the load. Avoid a second
-        // complete bootstrap after that same account has already loaded.
         if (session?.user?.id && currentUser?.id === session.user.id && !forceAuthScreen) return;
         setTimeout(() => loadConnectedData(session || null), 0);
       }
     });
-    await loadConnectedData();
+
+    const receivedInitialSession = await initialSessionSignal;
+    if (!receivedInitialSession && !initialSessionSeen) {
+      setAuthProgress("Supabase did not finish restoring the saved session.");
+      setMessage("#auth-message",
+        "Supabase Auth did not complete its initial session check within 18 seconds. The workspace remains closed. Check the network connection and retry; your account and MFA settings have not been changed.",
+        true);
+    }
   } else {
     updateChrome();
     syncAuthGate();
