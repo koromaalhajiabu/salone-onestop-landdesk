@@ -30,6 +30,7 @@ let mfaEnrollment = null;
 let loginMfaFactorId = null;
 let loginMfaChallengeId = null;
 let platformWorkspaces = [];
+let platformControlSnapshot = null;
 let demoStaff = false;
 let cases = [];
 let services = [];
@@ -747,6 +748,29 @@ async function loadConnectedDataOnce(sessionOverride = null) {
   }
   currentUser=session?.user||null;
   if (currentUser) {
+    const {data:platformAccess,error:platformAccessError}=await supabase.rpc("platform_get_my_access_state");
+    if (platformAccessError || !platformAccess) {
+      forceAuthScreen=true;
+      setMessage("#auth-message","Platform access status could not be verified. The workspace is being kept closed. Refresh and try again.",true);
+      syncAuthGate();
+      return;
+    }
+    if (!platformAccess.is_platform_super_admin &&
+        (platformAccess.user_suspended || platformAccess.mode==="frozen")) {
+      await supabase.auth.signOut({scope:"local"});
+      currentUser=null;
+      forceAuthScreen=false;
+      setMessage("#auth-message",
+        platformAccess.user_suspended
+          ? "This account has been suspended by platform administration. Contact the Platform Super Admin."
+          : "LandDesk is temporarily in maintenance mode. Please try again later.",
+        true);
+      updateChrome();
+      syncAuthGate();
+      return;
+    }
+  }
+  if (currentUser) {
     setAuthProgress("Checking your account security settings…");
     const {data:securityStatus,error:securityStatusError}=await supabase.rpc("landdesk_mfa_status");
     if (securityStatusError) {
@@ -895,6 +919,157 @@ async function revokeWorkspaceInvitation(id) {
   if(error){setMessage("#platform-invite-message",error.message||"Invitation could not be revoked.",true);return;}
   await loadPlatformWorkspaceInvitations($("#platform-workspace-select").value);
 }
+
+async function loadPlatformControls() {
+  if (!isPlatformSuperAdmin || !supabase) return;
+  const auditHost=$("#platform-control-audit");
+  if(auditHost) auditHost.innerHTML='<div class="empty-state">Loading control history…</div>';
+  const {data,error}=await supabase.rpc("platform_get_control_snapshot");
+  if(error) {
+    if(auditHost) auditHost.innerHTML='<div class="empty-state">Control centre unavailable. A verified authenticator and AAL2 session are required.</div>';
+    setMessage("#platform-system-message",error.message||"Platform controls could not be loaded.",true);
+    return;
+  }
+  platformControlSnapshot=data||{};
+  const mode=platformControlSnapshot.mode||"active";
+  $("#platform-current-mode").textContent=({active:"Active",read_only:"Read-only",frozen:"Frozen"})[mode]||mode;
+  $("#platform-current-mode").className="platform-control-mode platform-control-mode-"+mode;
+  $("#platform-system-mode").value=mode;
+  $("#platform-system-reason").value="";
+  const workspaceSelect=$("#platform-control-workspace");
+  const previous=workspaceSelect.value;
+  const workspaces=platformControlSnapshot.workspaces||[];
+  workspaceSelect.innerHTML='<option value="">Choose a workspace</option>'+workspaces.map(o=>
+    '<option value="'+escapeHtml(o.id)+'">'+escapeHtml(o.name)+(o.is_active?" · Active":" · Suspended")+'</option>'
+  ).join("");
+  if(workspaces.some(o=>o.id===previous)) workspaceSelect.value=previous;
+  else if(workspaces.length) workspaceSelect.value=workspaces[0].id;
+  updatePlatformWorkspaceControlButton();
+  const logs=platformControlSnapshot.recent_audit||[];
+  auditHost.innerHTML=logs.length?logs.map(item=>{
+    const state=Object.keys(item.new_state||{}).map(key=>key.replaceAll("_"," ")+": "+String(item.new_state[key])).join(" · ");
+    return '<article class="platform-control-audit-item"><div><strong>'+escapeHtml(item.action.replaceAll("_"," "))+'</strong><small>'+
+      escapeHtml(item.actor_email||"Platform administrator")+' · '+escapeHtml(item.scope_type)+
+      (item.target_email?" · "+escapeHtml(item.target_email):"")+
+      (item.workspace_name?" · "+escapeHtml(item.workspace_name):"")+
+      '</small><p>'+escapeHtml(item.reason||"")+'</p></div><div class="platform-control-audit-meta"><span>'+
+      escapeHtml(state)+'</span><time>'+escapeHtml(formatDate(item.created_at))+'</time></div></article>';
+  }).join(""):'<div class="empty-state">No platform control actions have been recorded.</div>';
+  setMessage("#platform-system-message","Control status loaded. Mutations require verified MFA (AAL2).");
+}
+
+function updatePlatformWorkspaceControlButton() {
+  const select=$("#platform-control-workspace");
+  const button=$("#platform-workspace-control-submit");
+  const label=$("#platform-workspace-control-label");
+  if(!select||!button||!label)return;
+  const item=(platformControlSnapshot?.workspaces||[]).find(o=>o.id===select.value);
+  if(!item) {
+    button.disabled=true;
+    button.textContent="Select a workspace";
+    label.textContent="Choose a workspace to view its status.";
+    return;
+  }
+  button.disabled=false;
+  button.textContent=item.is_active?"Suspend workspace":"Restore workspace";
+  label.textContent=item.name+" is currently "+(item.is_active?"active.":"suspended.");
+}
+
+async function handlePlatformSystemControlSubmit(event) {
+  event.preventDefault();
+  if(!isPlatformSuperAdmin)return;
+  const mode=$("#platform-system-mode").value;
+  const reason=$("#platform-system-reason").value.trim();
+  if(reason.length<10) {
+    setMessage("#platform-system-message","Enter a reason of at least 10 characters.",true);
+    return;
+  }
+  const current=platformControlSnapshot?.mode||"active";
+  if(mode===current) {
+    setMessage("#platform-system-message","The platform is already in that mode.");
+    return;
+  }
+  const labels={active:"ACTIVE",read_only:"READ-ONLY",frozen:"FROZEN"};
+  const detail=mode==="frozen"
+    ?"This blocks ordinary users from reading or changing operational records. Your Platform Super Admin account retains recovery access."
+    :mode==="read_only"
+      ?"This allows authorised users to view records but blocks data changes."
+      :"This restores normal read and write access for accounts and workspaces that are active.";
+  if(!window.confirm("Change LandDesk to "+labels[mode]+" mode?\n\n"+detail+"\n\nReason: "+reason))return;
+  const button=$("#platform-system-submit");
+  button.disabled=true;
+  setMessage("#platform-system-message","Applying platform mode…");
+  try {
+    const {error}=await supabase.rpc("platform_set_system_mode",{p_mode:mode,p_reason:reason});
+    if(error)throw error;
+    setMessage("#platform-system-message","Platform mode changed to "+labels[mode]+".");
+    await loadPlatformControls();
+  } catch(error) {
+    setMessage("#platform-system-message",error.message||"Platform mode could not be changed.",true);
+  } finally {
+    button.disabled=false;
+  }
+}
+
+async function handlePlatformWorkspaceControlSubmit(event) {
+  event.preventDefault();
+  if(!isPlatformSuperAdmin)return;
+  const id=$("#platform-control-workspace").value;
+  const item=(platformControlSnapshot?.workspaces||[]).find(o=>o.id===id);
+  const reason=$("#platform-workspace-control-reason").value.trim();
+  if(!item){setMessage("#platform-workspace-control-message","Choose a workspace.",true);return;}
+  if(reason.length<10){setMessage("#platform-workspace-control-message","Enter a reason of at least 10 characters.",true);return;}
+  const activate=!item.is_active;
+  if(!window.confirm((activate?"Restore":"Suspend")+" "+item.name+"? "+(activate?"Its authorised members will regain access.":"Its members will no longer be able to access its workspace records and evidence.")+"\n\nReason: "+reason))return;
+  const button=$("#platform-workspace-control-submit");
+  button.disabled=true;
+  setMessage("#platform-workspace-control-message",activate?"Restoring workspace…":"Suspending workspace…");
+  try {
+    const {error}=await supabase.rpc("platform_set_workspace_status",{
+      p_organization_id:id,p_is_active:activate,p_reason:reason
+    });
+    if(error)throw error;
+    $("#platform-workspace-control-reason").value="";
+    setMessage("#platform-workspace-control-message",item.name+" has been "+(activate?"restored.":"suspended."));
+    await Promise.all([loadPlatformControls(),loadPlatformAdminOverview()]);
+  } catch(error) {
+    setMessage("#platform-workspace-control-message",error.message||"Workspace status could not be changed.",true);
+  } finally {
+    button.disabled=false;
+  }
+}
+
+async function handlePlatformUserControlSubmit(event) {
+  event.preventDefault();
+  if(!isPlatformSuperAdmin)return;
+  const email=$("#platform-control-user-email").value.trim();
+  const action=$("#platform-control-user-action").value;
+  const reason=$("#platform-control-user-reason").value.trim();
+  if(!email||reason.length<10) {
+    setMessage("#platform-user-control-message","Enter a registered email and a reason of at least 10 characters.",true);
+    return;
+  }
+  const suspending=action==="suspend";
+  if(!window.confirm((suspending?"Suspend":"Restore")+" access for "+email+"? "+(suspending?"Their workspace access will be blocked and Supabase Auth sign-in/refresh will be banned.":"Their database suspension will be cleared and the Auth ban will be removed.")+"\n\nReason: "+reason))return;
+  const button=$("#platform-user-control-submit");
+  button.disabled=true;
+  setMessage("#platform-user-control-message",suspending?"Suspending account…":"Restoring account…");
+  try {
+    const {data,error}=await supabase.functions.invoke("platform-user-access",{
+      body:{email,action,reason}
+    });
+    if(error)throw error;
+    $("#platform-control-user-reason").value="";
+    if(data?.warning) setMessage("#platform-user-control-message","Database status updated, but Auth requires attention: "+data.warning,true);
+    else setMessage("#platform-user-control-message",data?.message||"Account access updated.");
+    await loadPlatformControls();
+  } catch(error) {
+    setMessage("#platform-user-control-message",error.message||"Account access could not be changed.",true);
+  } finally {
+    button.disabled=false;
+  }
+}
+
 async function loadPlatformAdminOverview() {
   if (!isPlatformSuperAdmin || !supabase) return;
   $("#platform-admin-identity").textContent=currentUser?.email||"Platform owner";
@@ -937,6 +1112,7 @@ async function loadPlatformAdminOverview() {
     '<span class="platform-audit-change">'+escapeHtml(item.old_role||"new")+' → '+escapeHtml(item.new_role||"—")+'</span><time>'+platformDate(item.created_at)+'</time></div>'
   )).join(""):'<div class="empty-state">No platform role changes recorded yet.</div>';
   await loadPlatformWorkspaceMembers();
+  await loadPlatformControls();
 }
 
 
@@ -1600,6 +1776,11 @@ function bindEvents(){
     finally{button.disabled=false;}
   });
     $("#platform-role-form").addEventListener("submit",handlePlatformRoleSubmit);
+    $("#platform-system-control-form").addEventListener("submit",handlePlatformSystemControlSubmit);
+    $("#platform-workspace-control-form").addEventListener("submit",handlePlatformWorkspaceControlSubmit);
+    $("#platform-control-workspace").addEventListener("change",updatePlatformWorkspaceControlButton);
+    $("#platform-user-control-form").addEventListener("submit",handlePlatformUserControlSubmit);
+    $("#platform-control-refresh").addEventListener("click",loadPlatformControls);
   $("#platform-invite-form").addEventListener("submit",handlePlatformInviteSubmit);
   $("#platform-invite-copy").addEventListener("click",async()=>{
     const input=$("#platform-invite-link");
