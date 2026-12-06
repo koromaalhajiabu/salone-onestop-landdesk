@@ -392,9 +392,9 @@ export function createProjectOperations(context) {
     const totals=rows.reduce((acc,row)=>{
       acc.projects++;acc.openWork+=row.openWork;acc.overdueWork+=row.overdueWork;
       acc.openCommitments+=row.openCommitments;acc.overdueCommitments+=row.overdueCommitments;
-      acc.consultationFollowUps+=row.consultationFollowUps;acc.responsibilityFollowUps+=row.responsibilityFollowUps;
+      acc.consultationFollowUps+=row.consultationFollowUps;acc.assetFollowUps+=row.assetFollowUps;acc.responsibilityFollowUps+=row.responsibilityFollowUps;
       return acc;
-    },{projects:0,openWork:0,overdueWork:0,openCommitments:0,overdueCommitments:0,consultationFollowUps:0,responsibilityFollowUps:0});
+    },{projects:0,openWork:0,overdueWork:0,openCommitments:0,overdueCommitments:0,consultationFollowUps:0,assetFollowUps:0,responsibilityFollowUps:0});
     const card=(label,value,description,tone)=>'<article class="project-assurance-metric '+tone+'"><span>'+escapeHtml(label)+'</span><strong>'+value+'</strong><small>'+escapeHtml(description)+'</small></article>';
     metricsHost.innerHTML=[
       card("Visible projects",totals.projects,"Projects available to this account","neutral"),
@@ -403,9 +403,10 @@ export function createProjectOperations(context) {
       card("Open RAP / LRP commitments",totals.openCommitments,"Across visible projects","neutral"),
       card("Overdue commitments",totals.overdueCommitments,"Past internal target dates","attention"),
       card("Consultation follow-ups",totals.consultationFollowUps,"Flagged project follow-ups","review"),
+      card("Asset follow-ups",totals.assetFollowUps,"Asset references awaiting evidence or follow-up","review"),
       card("Responsibility follow-ups",totals.responsibilityFollowUps,"Proposed, referred, on hold or overdue","review")
     ].join("");
-    rowsHost.innerHTML=rows.length?rows.map(row=>'<tr><td><button class="table-action" type="button" data-portfolio-project="' + escapeHtml(row.id) + '">' + escapeHtml(row.project_code) + '</button><br><strong>' + escapeHtml(row.name) + '</strong></td><td>' + escapeHtml(String(row.status||"").replaceAll("_"," ")) + '</td><td>' + row.openWork + '</td><td>' + row.overdueWork + '</td><td>' + row.openCommitments + '</td><td>' + row.overdueCommitments + '</td><td>' + row.consultationFollowUps + '</td><td>' + row.responsibilityCount + '</td><td>' + row.responsibilityFollowUps + '</td></tr>').join(""):'<tr><td colspan="9" class="empty-row">No visible projects. Register a project or check workspace permissions.</td></tr>';
+    rowsHost.innerHTML=rows.length?rows.map(row=>'<tr><td><button class="table-action" type="button" data-portfolio-project="' + escapeHtml(row.id) + '">' + escapeHtml(row.project_code) + '</button><br><strong>' + escapeHtml(row.name) + '</strong></td><td>' + escapeHtml(String(row.status||"").replaceAll("_"," ")) + '</td><td>' + row.openWork + '</td><td>' + row.overdueWork + '</td><td>' + row.openCommitments + '</td><td>' + row.overdueCommitments + '</td><td>' + row.consultationFollowUps + '</td><td>' + row.assetFollowUps + '</td><td>' + row.responsibilityCount + '</td><td>' + row.responsibilityFollowUps + '</td></tr>').join(""):'<tr><td colspan="10" class="empty-row">No visible projects. Register a project or check workspace permissions.</td></tr>';
     if(note)note.textContent="Scope: "+rows.length+" project(s) visible to your current workspace account. Metrics come from project rows permitted by database policies; they are operational tracking indicators, not statutory or independently verified findings.";
   }
 
@@ -417,22 +418,25 @@ export function createProjectOperations(context) {
       db.from("project_work_items").select("project_id,status,due_date").in("project_id",ids),
       db.from("resettlement_commitments").select("project_id,status,due_date").in("project_id",ids),
       db.from("consultation_events").select("project_id,follow_up_required").in("project_id",ids),
+      db.from("affected_asset_refs").select("project_id,evidence_status").in("project_id",ids),
       db.from("project_institutional_responsibilities").select("project_id,coordination_status,target_date").in("project_id",ids)
     ]);
-    const labels=["portfolio work items","portfolio commitments","portfolio consultations","portfolio responsibilities"];
+    const labels=["portfolio work items","portfolio commitments","portfolio consultations","portfolio asset references","portfolio responsibilities"];
     for(let i=0;i<results.length;i++)if(results[i].error)throw new Error("Could not load "+labels[i]+": "+results[i].error.message);
-    const [work,commitments,consultations,responsibilities]=results.map(result=>result.data||[]);
+    const [work,commitments,consultations,assets,responsibilities]=results.map(result=>result.data||[]);
     const today=new Date().toISOString().slice(0,10);
     const open=status=>!["completed","cancelled"].includes(String(status||"").toLowerCase());
     state.portfolio=state.projects.map(project=>{
       const w=work.filter(item=>item.project_id===project.id),c=commitments.filter(item=>item.project_id===project.id);
-      const q=consultations.filter(item=>item.project_id===project.id),r=responsibilities.filter(item=>item.project_id===project.id);
+      const q=consultations.filter(item=>item.project_id===project.id),a=assets.filter(item=>item.project_id===project.id),r=responsibilities.filter(item=>item.project_id===project.id);
       const overdue=(item)=>item.due_date&&item.due_date<today&&open(item.status);
       return {
         id:project.id,project_code:project.project_code,name:project.name,status:project.status,
         openWork:w.filter(item=>open(item.status)).length,overdueWork:w.filter(overdue).length,
         openCommitments:c.filter(item=>open(item.status)).length,overdueCommitments:c.filter(overdue).length,
-        consultationFollowUps:q.filter(item=>item.follow_up_required).length,responsibilityCount:r.length,
+        consultationFollowUps:q.filter(item=>item.follow_up_required).length,
+        assetFollowUps:a.filter(item=>["identified","evidence_requested","follow_up_required"].includes(item.evidence_status)).length,
+        responsibilityCount:r.length,
         responsibilityFollowUps:r.filter(item=>["proposed","referred","on_hold"].includes(item.coordination_status)).length+
           r.filter(item=>item.target_date&&item.target_date<today&&item.coordination_status!=="completed").length
       };
@@ -441,19 +445,19 @@ export function createProjectOperations(context) {
   }
 
   function exportPortfolioCSV() {
-    const header=["Project code","Project name","Project status","Open work items","Overdue work items","Open RAP/LRP commitments","Overdue commitments","Consultation follow-ups","Institutional responsibilities","Responsibility follow-ups"];
+    const header=["Project code","Project name","Project status","Open work items","Overdue work items","Open RAP/LRP commitments","Overdue commitments","Consultation follow-ups","Asset follow-ups","Institutional responsibilities","Responsibility follow-ups"];
     const rows=portfolioRows();
     const cell=value=>{let text=String(value??"");if(/^[\s\u0000-\u001f]*[=+\-@]/.test(text))text="'"+text;return '"'+text.replace(/"/g,'""')+'"';};
-    const csv=[header,...rows.map(row=>[row.project_code,row.name,row.status,row.openWork,row.overdueWork,row.openCommitments,row.overdueCommitments,row.consultationFollowUps,row.responsibilityCount,row.responsibilityFollowUps])].map(row=>row.map(cell).join(",")).join("\r\n");
+    const csv=[header,...rows.map(row=>[row.project_code,row.name,row.status,row.openWork,row.overdueWork,row.openCommitments,row.overdueCommitments,row.consultationFollowUps,row.assetFollowUps,row.responsibilityCount,row.responsibilityFollowUps])].map(row=>row.map(cell).join(",")).join("\r\n");
     downloadReportFile("landdesk-visible-project-portfolio-"+new Date().toISOString().slice(0,10)+".csv",csv,"text/csv;charset=utf-8");
   }
 
   function printPortfolioReport() {
     const printWindow=window.open("","_blank");
     if(!printWindow)throw new Error("Your browser blocked the portfolio report window. Allow pop-ups for this site and try again.");
-    const rows=portfolioRows().map(row=>'<tr><td>'+escapeHtml(row.project_code)+'</td><td>'+escapeHtml(row.name)+'</td><td>'+escapeHtml(row.status)+'</td><td>'+row.openWork+'</td><td>'+row.overdueWork+'</td><td>'+row.openCommitments+'</td><td>'+row.overdueCommitments+'</td><td>'+row.consultationFollowUps+'</td><td>'+row.responsibilityCount+'</td><td>'+row.responsibilityFollowUps+'</td></tr>').join("");
+    const rows=portfolioRows().map(row=>'<tr><td>'+escapeHtml(row.project_code)+'</td><td>'+escapeHtml(row.name)+'</td><td>'+escapeHtml(row.status)+'</td><td>'+row.openWork+'</td><td>'+row.overdueWork+'</td><td>'+row.openCommitments+'</td><td>'+row.overdueCommitments+'</td><td>'+row.consultationFollowUps+'</td><td>'+row.assetFollowUps+'</td><td>'+row.responsibilityCount+'</td><td>'+row.responsibilityFollowUps+'</td></tr>').join("");
     printWindow.document.open();
-    printWindow.document.write('<!doctype html><html><head><meta charset="utf-8"><title>LandDesk project portfolio</title><style>body{font:12px Arial,sans-serif;margin:24px;color:#24382f}h1{font-size:20px}table{width:100%;border-collapse:collapse}th,td{padding:7px;border:1px solid #ccd7d1;text-align:left}th{background:#eef3ef}.note{margin:15px 0;line-height:1.5}</style></head><body><h1>LandDesk — Visible Project Portfolio</h1><p>Generated '+new Date().toLocaleString("en-SL")+'</p><table><thead><tr><th>Code</th><th>Project</th><th>Status</th><th>Open work</th><th>Overdue work</th><th>Open commitments</th><th>Overdue commitments</th><th>Consultation follow-ups</th><th>Responsibilities</th><th>Coordination follow-ups</th></tr></thead><tbody>'+(rows||'<tr><td colspan="10">No visible projects.</td></tr>')+'</tbody></table><p class="note">Only projects visible to the signed-in account are included. These indicators are not statutory findings, independent performance verification or Government-wide statistics.</p><script>window.addEventListener("load",function(){window.focus();window.print();});<\\/script></body></html>');
+    printWindow.document.write('<!doctype html><html><head><meta charset="utf-8"><title>LandDesk project portfolio</title><style>body{font:12px Arial,sans-serif;margin:24px;color:#24382f}h1{font-size:20px}table{width:100%;border-collapse:collapse}th,td{padding:7px;border:1px solid #ccd7d1;text-align:left}th{background:#eef3ef}.note{margin:15px 0;line-height:1.5}</style></head><body><h1>LandDesk — Visible Project Portfolio</h1><p>Generated '+new Date().toLocaleString("en-SL")+'</p><table><thead><tr><th>Code</th><th>Project</th><th>Status</th><th>Open work</th><th>Overdue work</th><th>Open commitments</th><th>Overdue commitments</th><th>Consultation follow-ups</th><th>Asset follow-ups</th><th>Responsibilities</th><th>Coordination follow-ups</th></tr></thead><tbody>'+(rows||'<tr><td colspan="11">No visible projects.</td></tr>')+'</tbody></table><p class="note">Only projects visible to the signed-in account are included. These indicators are not statutory findings, independent performance verification or Government-wide statistics.</p><script>window.addEventListener("load",function(){window.focus();window.print();});<\\/script></body></html>');
     printWindow.document.close();
   }
 
@@ -678,6 +682,9 @@ export function createProjectOperations(context) {
       escapeHtml(item.topic) + '</td><td>' + escapeHtml(item.community) + '</td><td>' + item.participantsTotal +
       '</td><td>' + escapeHtml(item.followUpRequired ? "Follow-up required" : "Recorded") + '</td></tr>'
     ).join("");
+    const responsibilityRows = (report.records.institutionalResponsibilities || []).map(item =>
+      '<tr><td>' + escapeHtml(item.responsibilityArea) + '</td><td>' + escapeHtml(item.responsibleInstitution) + '</td><td>' + escapeHtml(item.responsibleUnit || "Not recorded") + '</td><td>' + escapeHtml(item.coordinationOwnerRole) + '</td><td>' + escapeHtml(item.coordinationStatus) + '</td><td>' + escapeHtml(dateLabel(item.targetDate)) + '</td><td>' + escapeHtml(item.externalMandateReference || "Not recorded") + '</td></tr>'
+    ).join("");
     const evidenceRows = report.records.evidence.map(item =>
       '<tr><td>' + escapeHtml(item.fileName) + '</td><td>' + escapeHtml(item.category) + '</td><td>' +
       escapeHtml(item.parentType) + '</td><td>' + escapeHtml((Number(item.fileSize) / 1024).toFixed(0) + " KB") + '</td><td>' +
@@ -698,6 +705,8 @@ export function createProjectOperations(context) {
       '<h2>Project sites</h2><table><thead><tr><th>Site code</th><th>Name</th><th>Type</th><th>Administrative locality</th><th>Status</th><th>External map/site ref</th></tr></thead><tbody>' + (siteRows || '<tr><td colspan="6">No site references recorded.</td></tr>') + '</tbody></table>' +
       '<h2>Affected-asset references</h2><table><thead><tr><th>Reference</th><th>Category</th><th>Impact</th><th>Evidence status</th><th>Locality</th><th>External references</th></tr></thead><tbody>' + (assetRows || '<tr><td colspan="6">No asset references recorded.</td></tr>') + '</tbody></table>' +
       '<h2>Consultation and disclosure events</h2><table><thead><tr><th>Date</th><th>Event</th><th>Topic</th><th>Community</th><th>Aggregate participants</th><th>Follow-up</th></tr></thead><tbody>' + (consultationRows || '<tr><td colspan="6">No consultation events recorded.</td></tr>') + '</tbody></table>' +
+      '<h2>Institutional responsibility coordination</h2><table><thead><tr><th>Area</th><th>Institution</th><th>Unit</th><th>Project coordination owner</th><th>Status</th><th>Target date</th><th>External reference</th></tr></thead><tbody>' + (responsibilityRows || '<tr><td colspan="7">No institutional coordination records.</td></tr>') + '</tbody></table>' +
+      '<p class="small muted">The coordination matrix is not a statutory delegation, mandate determination or evidence of institutional acceptance.</p>' +
       '<h2>Evidence register</h2><table><thead><tr><th>File</th><th>Category</th><th>Parent</th><th>Size</th><th>Recorded</th></tr></thead><tbody>' + (evidenceRows || '<tr><td colspan="5">No evidence files recorded.</td></tr>') + '</tbody></table>' +
       '<h2>Recent activity (up to 25 entries)</h2><table><thead><tr><th>Date</th><th>Record</th><th>Action</th><th>Summary</th></tr></thead><tbody>' + (activityRows || '<tr><td colspan="4">No activity entries recorded.</td></tr>') + '</tbody></table>' +
       '<div class="notice"><b>Scope:</b> ' + escapeHtml(report.disclaimer) + '</div><p class="small muted">Generated from project records visible to the signed-in user. This report is a snapshot and may exclude records beyond the current activity-history retrieval limit. Confirm underlying records in the authorised project workspace before relying on this report.</p>' +
