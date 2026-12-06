@@ -794,7 +794,7 @@ function loadConnectedData(sessionOverride = null) {
   return connectedDataLoadPromise;
 }
 async function loadConnectedDataOnce(sessionOverride = null) {
-  setAuthProgress("Session found. Checking account security…");
+  setAuthProgress(sessionOverride ? "Checking the signed-in account session…" : "Restoring your saved session…");
   let session = sessionOverride;
   if (!session) {
     const sessionResult = await awaitStage(supabase.auth.getSession(), "Restoring the saved session");
