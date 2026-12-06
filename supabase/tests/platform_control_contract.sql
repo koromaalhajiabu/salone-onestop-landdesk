@@ -108,6 +108,12 @@ BEGIN
     RAISE EXCEPTION 'Project membership helper does not enforce active workspace state.';
   END IF;
 
+
+  SELECT pg_get_functiondef('private.platform_control_write_guard()'::regprocedure) INTO v_definition;
+  IF position('session_userin(''postgres'',''supabase_admin'')' in replace(v_definition,' ',''))=0 THEN
+    RAISE EXCEPTION 'Database maintenance bypass for the privileged postgres/supabase_admin session is missing.';
+  END IF;
+
   IF (SELECT mode FROM public.platform_control_state WHERE singleton=true) NOT IN ('active','read_only','frozen') THEN
     RAISE EXCEPTION 'Platform mode state is invalid.';
   END IF;
