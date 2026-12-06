@@ -1,6 +1,6 @@
 # Proposed project-operations data model
 
-**Status:** Mixed implementation/design record. The seven entities listed below under the implemented foundation exist in the dedicated Supabase database as of 5 December 2026. Later privacy-sensitive entities remain design proposals only.
+**Status:** Mixed implementation/design record. The ten project-operation entities listed below under the implemented foundation exist in the dedicated Supabase database as of 6 December 2026. Privacy-sensitive entities later in this document remain design proposals only.
 
 ## Design objective
 
@@ -21,6 +21,7 @@ The first pilot should use synthetic data and avoid storing directly identifiabl
 | project_activity | Trigger-generated project, team, work item, consultation, commitment, site, asset-reference and evidence activity | Read-only to ordinary authenticated users |
 | project_sites | Project work-area register with administrative locality and external site/map references | No cadastral geometry, title boundary or precise coordinate record |
 | affected_asset_refs | Project-generated asset reference, category, impact type, locality, external survey/valuation/land-record references and evidence status | No owner/household identity, asset values, compensation amounts or legal verification decision |
+| project_institutional_responsibilities | Project-scoped coordination area, institution/unit, supporting institutions, project coordination owner, internal target date, external mandate reference and coordination status | Coordination tracker only; institution names and mandates must come from approved project records. “Confirmed” is not statutory delegation, Government endorsement or proof of institutional acceptance |
 
 Project roles: Project Manager, Resettlement Lead, Social Safeguards Officer, Community Liaison, Document Controller and Auditor. Organisation Owners/Admins can create projects and administer project membership. The project creator is automatically added as Project Manager.
 
@@ -44,6 +45,10 @@ The Internal Project Readiness Review checks project profile fields, team covera
 Authorised project members can export the current selected-project snapshot to CSV or JSON and open a printable report. Exports omit Storage object paths and signed URLs. Activity history is limited to the 100 most recent entries loaded by the existing workspace query, and report users must confirm source records before relying on a snapshot.
 
 The shared role capability matrix is covered by deterministic unit tests. Manual role acceptance scenarios are available in the Pilot Acceptance & Testing Centre; these require separate authenticated accounts and recorded tester evidence. They are not automatically marked as passed.
+
+The Institutional Responsibility Matrix is project-scoped and maintained by Project Managers, Resettlement Leads and Social Safeguards Officers. It records the institution/unit named in an approved plan, terms of reference or written coordination record, plus a project coordination owner and internal target date. It does not decide which institution has statutory jurisdiction, create or delegate a mandate, or establish that an institution has accepted responsibility. The project team must confirm each entry against its issuing source.
+
+The Project Delivery Portfolio is a cross-project operational summary built from the project rows visible to the signed-in account. Its RLS-constrained counts cover open/overdue work items and commitments, consultation follow-ups and institutional coordination follow-ups. It is not Government-wide reporting, independent performance verification or a statutory performance assessment.
 
 ## Proposed entities still to design/build
 
