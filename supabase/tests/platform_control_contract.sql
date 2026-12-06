@@ -25,7 +25,7 @@ BEGIN
   IF EXISTS (
     SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
     WHERE n.nspname='public' AND c.relkind='r'
-      AND has_table_privilege('anon',format('public.%I',c.relname),'SELECT')
+      AND has_table_privilege('anon',c.oid,'SELECT')
   ) THEN
     RAISE EXCEPTION 'Anonymous role has direct SELECT access to a public application table.';
   END IF;
