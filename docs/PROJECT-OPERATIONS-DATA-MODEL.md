@@ -117,7 +117,7 @@ Do not convert the current generic applications table into a resettlement databa
 - A member of Project A cannot read any Project B record by list, direct ID or document URL.
 - A Community Liaison cannot read restricted compensation or personal data unless the role has an approved purpose.
 - A Document Controller cannot alter a project decision or change a commitment's statutory outcome.
-- An Auditor cannot create, edit, assign or approve operational records.
+- An Auditor cannot create, edit or assign operational delivery records. An Auditor may submit immutable independent monitoring findings and review corrective-action closure, but cannot create or update the project team’s corrective-action response.
 - An ordinary project manager cannot change legal ownership, title, valuation or statutory approval status.
 - Every work-item assignment, status transition, evidence upload/review and commitment update creates a traceable audit event.
 - External grievance and land-record references remain references; LandDesk does not become the legal source of truth.
@@ -135,3 +135,12 @@ The `project_risks` table and Project Operations tab provide project-scoped trac
 The `project_compensation_tracking` register records project-level aggregate financial and delivery progress against authorised RAP/LRP or other project references. It supports currency-specific approved aggregate amounts, reported aggregate paid amounts, aggregate case counts, funding status, delivery status, responsible party, external payment-batch references, reconciliation references and evidence references. Database checks prevent reported aggregate amounts or completed case counts from exceeding their recorded approved totals. Project-team write permissions, platform mode gates, workspace scoping and activity-history triggers apply.
 
 **Data boundary:** this register must not contain beneficiary names, national identity numbers, household-level details, individual entitlements, individual compensation amounts, bank details or personal payment instructions. Figures are reported aggregate indicators and are not independently verified payment confirmations. LandDesk does not approve compensation, determine legal entitlements, instruct payment providers or replace official financial systems and statutory processes.
+
+
+## Added 6 December 2026 — Independent monitoring, verification and compliance evidence centre
+
+The `project_monitoring_findings` register captures independent reviewer findings with a review type, category, severity, evidence assessment, methodology, source/evidence references and review date. Findings are insert-only after submission; the reviewer cannot edit or delete a submitted finding. A project member assigned the Auditor (read-only) role may submit these review records while remaining read-only for operational delivery records.
+
+The `project_corrective_actions` register links each response to a finding. Project Managers, Resettlement Leads and Social Safeguards Officers may create and update action responses, evidence references and target dates. The action must be submitted as `awaiting_review` before the independent Auditor can record `accepted_closed` or `returned_for_action`. Project-team roles cannot set those independent review outcomes. Both tables have project-scoped RLS, restrictive platform/workspace gates and activity-history triggers.
+
+**Verification boundary:** an evidence assessment records what the reviewer concluded against the cited references and method; it does not guarantee authenticity, prove legal compliance, determine ownership or entitlement, approve a RAP/LRP or replace statutory monitoring, inspection, grievance or enforcement processes. Keep personal and beneficiary information out of findings and action notes.
