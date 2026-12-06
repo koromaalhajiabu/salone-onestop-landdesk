@@ -455,9 +455,10 @@ export function createProjectOperations(context) {
   function printPortfolioReport() {
     const printWindow=window.open("","_blank");
     if(!printWindow)throw new Error("Your browser blocked the portfolio report window. Allow pop-ups for this site and try again.");
+    printWindow.addEventListener("load",()=>{printWindow.focus();printWindow.print();},{once:true});
     const rows=portfolioRows().map(row=>'<tr><td>'+escapeHtml(row.project_code)+'</td><td>'+escapeHtml(row.name)+'</td><td>'+escapeHtml(row.status)+'</td><td>'+row.openWork+'</td><td>'+row.overdueWork+'</td><td>'+row.openCommitments+'</td><td>'+row.overdueCommitments+'</td><td>'+row.consultationFollowUps+'</td><td>'+row.assetFollowUps+'</td><td>'+row.responsibilityCount+'</td><td>'+row.responsibilityFollowUps+'</td></tr>').join("");
     printWindow.document.open();
-    printWindow.document.write('<!doctype html><html><head><meta charset="utf-8"><title>LandDesk project portfolio</title><style>body{font:12px Arial,sans-serif;margin:24px;color:#24382f}h1{font-size:20px}table{width:100%;border-collapse:collapse}th,td{padding:7px;border:1px solid #ccd7d1;text-align:left}th{background:#eef3ef}.note{margin:15px 0;line-height:1.5}</style></head><body><h1>LandDesk — Visible Project Portfolio</h1><p>Generated '+new Date().toLocaleString("en-SL")+'</p><table><thead><tr><th>Code</th><th>Project</th><th>Status</th><th>Open work</th><th>Overdue work</th><th>Open commitments</th><th>Overdue commitments</th><th>Consultation follow-ups</th><th>Asset follow-ups</th><th>Responsibilities</th><th>Coordination follow-ups</th></tr></thead><tbody>'+(rows||'<tr><td colspan="11">No visible projects.</td></tr>')+'</tbody></table><p class="note">Only projects visible to the signed-in account are included. These indicators are not statutory findings, independent performance verification or Government-wide statistics.</p><script>window.addEventListener("load",function(){window.focus();window.print();});<\\/script></body></html>');
+    printWindow.document.write('<!doctype html><html><head><meta charset="utf-8"><title>LandDesk project portfolio</title><style>body{font:12px Arial,sans-serif;margin:24px;color:#24382f}h1{font-size:20px}table{width:100%;border-collapse:collapse}th,td{padding:7px;border:1px solid #ccd7d1;text-align:left}th{background:#eef3ef}.note{margin:15px 0;line-height:1.5}</style></head><body><h1>LandDesk — Visible Project Portfolio</h1><p>Generated '+new Date().toLocaleString("en-SL")+'</p><table><thead><tr><th>Code</th><th>Project</th><th>Status</th><th>Open work</th><th>Overdue work</th><th>Open commitments</th><th>Overdue commitments</th><th>Consultation follow-ups</th><th>Asset follow-ups</th><th>Responsibilities</th><th>Coordination follow-ups</th></tr></thead><tbody>'+(rows||'<tr><td colspan="11">No visible projects.</td></tr>')+'</tbody></table><p class="note">Only projects visible to the signed-in account are included. These indicators are not statutory findings, independent performance verification or Government-wide statistics.</p></body></html>');
     printWindow.document.close();
   }
 
@@ -652,6 +653,7 @@ export function createProjectOperations(context) {
   function printAssuranceReport(report) {
     const printWindow = window.open("", "_blank");
     if (!printWindow) throw new Error("Your browser blocked the report window. Allow pop-ups for this site and try again.");
+    printWindow.addEventListener("load", () => { printWindow.focus(); printWindow.print(); }, { once: true });
     const readinessRows = report.readiness.checks.map(item =>
       '<tr><td>' + escapeHtml(item.group) + '</td><td>' + escapeHtml(item.title) + '</td><td>' +
       escapeHtml(item.status.replaceAll("_", " ")) + '</td><td>' + escapeHtml(item.detail) + '</td></tr>'
@@ -710,7 +712,7 @@ export function createProjectOperations(context) {
       '<h2>Evidence register</h2><table><thead><tr><th>File</th><th>Category</th><th>Parent</th><th>Size</th><th>Recorded</th></tr></thead><tbody>' + (evidenceRows || '<tr><td colspan="5">No evidence files recorded.</td></tr>') + '</tbody></table>' +
       '<h2>Recent activity (up to 25 entries)</h2><table><thead><tr><th>Date</th><th>Record</th><th>Action</th><th>Summary</th></tr></thead><tbody>' + (activityRows || '<tr><td colspan="4">No activity entries recorded.</td></tr>') + '</tbody></table>' +
       '<div class="notice"><b>Scope:</b> ' + escapeHtml(report.disclaimer) + '</div><p class="small muted">Generated from project records visible to the signed-in user. This report is a snapshot and may exclude records beyond the current activity-history retrieval limit. Confirm underlying records in the authorised project workspace before relying on this report.</p>' +
-      '<script>window.addEventListener("load",function(){window.focus();window.print();});<\/script></body></html>';
+      '</body></html>';
     printWindow.document.open();
     printWindow.document.write(content);
     printWindow.document.close();
