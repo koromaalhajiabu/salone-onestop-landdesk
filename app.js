@@ -5,7 +5,8 @@ const cfg = window.SALONE_CONFIG || {};
 const connected = /^https:\/\/.+\.supabase\.co$/.test(cfg.supabaseUrl || "") && !!cfg.supabasePublishableKey && !String(cfg.supabasePublishableKey).includes("YOUR_");
 let supabase = null;
 let supabaseLoadError = null;
-if (connected) {
+async function loadSupabaseClient() {
+  if (!connected) return;
   try {
     const modulePromise = import("https://esm.sh/@supabase/supabase-js@2.58.0");
     const timeoutPromise = new Promise((_, reject) =>
@@ -1835,8 +1836,10 @@ function bindEvents(){
 }
 
 async function init() {
+  // Bind the sign-in interface before waiting for any third-party network module.
   bindEvents();
   setAuthMode("signin");
+  await loadSupabaseClient();
   if (connected && supabase) {
     supabase.auth.onAuthStateChange((event, session) => {
       if (event === "PASSWORD_RECOVERY") {
