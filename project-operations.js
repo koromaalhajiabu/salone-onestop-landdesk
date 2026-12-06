@@ -1216,7 +1216,30 @@ export function createProjectOperations(context) {
       }
     });
     rootNode.addEventListener("submit",handleSubmit);
+    const portfolioRoot=$("#project-portfolio-panel");
+    if(portfolioRoot && portfolioRoot.dataset.portfolioBound!=="true"){
+      portfolioRoot.dataset.portfolioBound="true";
+      portfolioRoot.addEventListener("click",async event=>{
+        const action=event.target.closest("[data-portfolio-action]");
+        const open=event.target.closest("[data-portfolio-project]");
+        if(open){
+          state.activeProject=state.projects.find(item=>item.id===open.dataset.portfolioProject)||null;
+          state.tab="assurance";
+          await load(state.activeProject?.id);
+          return;
+        }
+        if(action){
+          try{
+            if(action.dataset.portfolioAction==="refresh"){await load();message("Project portfolio refreshed.");}
+            else if(action.dataset.portfolioAction==="csv")exportPortfolioCSV();
+            else if(action.dataset.portfolioAction==="print")printPortfolioReport();
+          }catch(error){message(error.message||"Portfolio action failed.",true);}
+        }
+      });
+    }
   }
+
+  function portfolioRows(){return state.portfolio || [];}
 
   return {load,bind};
 }
