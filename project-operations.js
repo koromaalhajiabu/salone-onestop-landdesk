@@ -45,6 +45,7 @@ const TABS = [
   ["consultations","Consultations"],
   ["commitments","RAP / LRP commitments"],
   ["responsibilities","Institutional responsibility matrix"],
+  ["risks","Risk and issue register"],
   ["evidence","Evidence"],
   ["team","Project team"],
   ["activity","Activity history"]
@@ -53,7 +54,7 @@ const TABS = [
 export function createProjectOperations(context) {
   const state = {
     projects: [], activeProject: null, workItems: [], sites: [], assets: [], consultations: [],
-    commitments: [], responsibilities: [], members: [], evidence: [], activity: [],
+    commitments: [], responsibilities: [], risks: [], members: [], evidence: [], activity: [],
     workspacePeople: [], portfolio: [], tab: "assurance", loading: false
   };
   const root = () => $("#project-ops-root");
@@ -69,6 +70,7 @@ export function createProjectOperations(context) {
   const canWriteAssets = () => projectCan("assets");
   const canWriteCommitments = () => projectCan("commitments");
   const canWriteResponsibilities = () => projectCan("responsibilities");
+  const canWriteRisks = () => projectCan("work");
   const canWriteEvidence = () => projectCan("evidence");
   const host = () => root();
 
@@ -340,6 +342,13 @@ export function createProjectOperations(context) {
     const cards = state.members.length ? state.members.map(member => `
       <article class="project-member-row"><div class="project-member-avatar">${escapeHtml((member.full_name || "U").trim().slice(0,1).toUpperCase())}</div><div><strong>${escapeHtml(member.full_name || "Project member")}</strong><small>${escapeHtml(member.user_id.slice(0,8))} · ${escapeHtml(member.role.replaceAll("_"," "))}</small></div>${member.user_id===user()?.id?'<span class="project-state-chip">You</span>':canManageTeam()? `<button class="table-action" type="button" data-project-member-remove="${escapeHtml(member.user_id)}">Remove</button>` : ""}</article>`).join("") : '<div class="project-empty-list">No project members have been added.</div>';
     return form + `<div class="project-member-list">${cards}</div>`;
+  }
+
+  function renderRisks() {
+    const owners=state.members.map(m=>'<option value="'+escapeHtml(m.user_id)+'">'+escapeHtml(m.full_name||m.user_id.slice(0,8))+'</option>').join("");
+    const form=canWriteRisks()?'<form id="project-risk-form" class="project-form"><h3>Register a project risk or issue</h3><p>Track delivery risks and mitigation actions. Do not enter sensitive personal information.</div><div class="project-form-grid"><label>Reference<input name="risk_code" required maxlength="40" placeholder="RISK-001"></label><label>Category<select name="category"><option value="land_access">Land access</option><option value="schedule">Schedule / delivery</option><option value="environmental_social">Environmental / social</option><option value="consultation">Consultation</option><option value="resettlement">Resettlement</option><option value="institutional">Institutional</option><option value="financial">Financial</option><option value="legal_referral">Legal / referral</option><option value="security">Security</option><option value="other">Other</option></select></label><label class="project-grid-wide">Title<input name="title" required maxlength="180"></label><label class="project-grid-wide">Description<textarea name="description" required minlength="10" maxlength="4000"></textarea></label><label>Severity<select name="inherent_rating"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option><option value="critical">Critical</option></select></label><label>Project owner<select name="owner_user_id"><option value="">Unassigned</option>'+owners+'</select></label><label class="project-grid-wide">Mitigation action<textarea name="mitigation_action" required minlength="5" maxlength="3000"></textarea></label><label>Target date<input type="date" name="due_date"></label><label>External reference<input name="external_reference" maxlength="240"></label></div><button class="button button-primary" type="submit">Save risk / issue</button></form>':'<div class="notice info">Your project role is read-only for risk management.</div>';
+    const cards=state.risks.length?state.risks.map(r=>'<article class="project-record-card"><div class="project-record-top"><span class="eyebrow">'+escapeHtml(r.risk_code)+' · '+escapeHtml(r.category.replaceAll("_"," "))+'</span><span class="status">'+escapeHtml(r.inherent_rating.toUpperCase())+'</span></div><h4>'+escapeHtml(r.title)+'</h4><p>'+escapeHtml(r.description)+'</p><div class="project-record-meta"><span>Owner: '+escapeHtml(state.members.find(m=>m.user_id===r.owner_user_id)?.full_name||(r.owner_user_id?"Project member":"Unassigned"))+'</span><span>Target: '+dateLabel(r.due_date)+'</span><span>Residual: '+escapeHtml(r.residual_rating||"Not assessed")+'</span><span>Status: '+escapeHtml(r.status)+'</span></div><p>Mitigation: '+escapeHtml(r.mitigation_action)+'</p>'+(canWriteRisks()?'<form class="project-status-form" data-risk-status-form data-record-id="'+escapeHtml(r.id)+'"><label>Status<select name="status">'+["open","mitigating","monitoring","accepted","closed"].map(v=>'<option '+(v===r.status?'selected':'')+'>'+v+'</option>').join("")+'</select></label><label>Residual rating<select name="residual_rating"><option value="">Not assessed</option>'+["low","medium","high","critical"].map(v=>'<option '+(v===r.residual_rating?'selected':'')+'>'+v+'</option>').join("")+'</select></label><button class="button button-outline" type="submit">Update risk</button></form>':'')+'</article>').join(""):'<div class="project-empty-list"><strong>No risks or issues registered.</strong><p>Add a record when a documented delivery concern needs monitoring.</p></div>';
+    return form+'<div class="project-record-list">'+cards+'</div>';
   }
 
   function renderActivity() {
@@ -745,6 +754,7 @@ export function createProjectOperations(context) {
       consultations: renderConsultations,
       commitments: renderCommitments,
       responsibilities: renderResponsibilities,
+      risks: renderRisks,
       evidence: renderEvidence,
       team: renderTeam,
       activity: renderActivity
@@ -789,14 +799,15 @@ export function createProjectOperations(context) {
       db.from("consultation_events").select("*").eq("project_id",project.id).order("event_date",{ascending:false}),
       db.from("resettlement_commitments").select("*").eq("project_id",project.id).order("due_date",{ascending:true}),
       db.from("project_institutional_responsibilities").select("*").eq("project_id",project.id).order("created_at",{ascending:false}),
+      db.from("project_risks").select("*").eq("project_id",project.id).order("created_at",{ascending:false}),
       db.from("project_evidence").select("*").eq("project_id",project.id).order("created_at",{ascending:false}),
       db.from("project_activity").select("id,record_type,record_id,action,summary,created_at").eq("project_id",project.id).order("created_at",{ascending:false}).limit(100)
     ]);
-    const labels = ["project team","work items","project sites","affected-asset references","consultation records","RAP/LRP commitments","institutional responsibilities","project evidence","activity history"];
+    const labels = ["project team","work items","project sites","affected-asset references","consultation records","RAP/LRP commitments","institutional responsibilities","risk register","project evidence","activity history"];
     for (let i=0;i<requests.length;i++) {
       if (requests[i].error) throw new Error("Could not load " + labels[i] + ": " + requests[i].error.message);
     }
-    const [members,workItems,sites,assets,consultations,commitments,responsibilities,evidence,activity] = requests.map(row=>row.data || []);
+    const [members,workItems,sites,assets,consultations,commitments,responsibilities,risks,evidence,activity] = requests.map(row=>row.data || []);
     let profiles = [];
     const ids = members.map(row=>row.user_id);
     if (ids.length) {
@@ -811,6 +822,7 @@ export function createProjectOperations(context) {
     state.consultations = consultations;
     state.commitments = commitments;
     state.responsibilities = responsibilities;
+    state.risks = risks;
     state.evidence = evidence;
     state.activity = activity;
     for (const file of state.evidence) {
@@ -1093,6 +1105,22 @@ export function createProjectOperations(context) {
     message("Institutional coordination status updated.");
   }
 
+  async function createRisk(form) {
+    if(!canWriteRisks())throw new Error("Your project role cannot maintain risks and issues.");
+    const d=new FormData(form);
+    const p={project_id:state.activeProject.id,risk_code:String(d.get("risk_code")||"").trim().toUpperCase(),category:String(d.get("category")||"other"),title:String(d.get("title")||"").trim(),description:String(d.get("description")||"").trim(),inherent_rating:String(d.get("inherent_rating")||"medium").toLowerCase(),mitigation_action:String(d.get("mitigation_action")||"").trim(),owner_user_id:String(d.get("owner_user_id")||"")||null,due_date:String(d.get("due_date")||"")||null,external_reference:String(d.get("external_reference")||"").trim(),created_by:user().id};
+    if(!p.risk_code||p.title.length<3||p.description.length<10||p.mitigation_action.length<5)throw new Error("Complete the reference, title, description and mitigation action.");
+    const {error}=await supabase().from("project_risks").insert(p);if(error)throw error;
+    form.reset();await load(state.activeProject.id);state.tab="risks";renderTabs();renderTab();message("Project risk / issue recorded.");
+  }
+
+  async function saveRiskStatus(form) {
+    if(!canWriteRisks())throw new Error("Your project role cannot update risks and issues.");
+    const d=new FormData(form),p={status:String(d.get("status")||"open"),residual_rating:String(d.get("residual_rating")||"")||null};
+    const {error}=await supabase().from("project_risks").update(p).eq("id",form.dataset.recordId).eq("project_id",state.activeProject.id);if(error)throw error;
+    await load(state.activeProject.id);state.tab="risks";renderTabs();renderTab();message("Risk status updated.");
+  }
+
   async function addProjectMember(form) {
     if (!canManageTeam()) throw new Error("Only the organisation Owner or Administrator can add project members.");
     const data = new FormData(form);
@@ -1154,6 +1182,7 @@ export function createProjectOperations(context) {
       "project-consultation-form":createConsultation,
       "project-commitment-form":createCommitment,
       "project-responsibility-form":createResponsibility,
+      "project-risk-form":createRisk,
       "project-member-form":addProjectMember,
       "project-evidence-form":uploadEvidence
     };
@@ -1163,6 +1192,7 @@ export function createProjectOperations(context) {
     if (!action && form.matches("[data-asset-status-form]")) action=saveAssetEvidenceStatus;
     if (!action && form.matches("[data-commitment-status-form]")) action=saveCommitmentStatus;
     if (!action && form.matches("[data-responsibility-status-form]")) action=saveResponsibilityStatus;
+    if (!action && form.matches("[data-risk-status-form]")) action=saveRiskStatus;
     if (!action) return;
     event.preventDefault();
     const submit = form.querySelector('button[type="submit"]');
