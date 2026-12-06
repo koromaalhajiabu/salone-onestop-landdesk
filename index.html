@@ -422,6 +422,7 @@
         <div class="panel mfa-device-panel">
           <div class="panel-heading"><div><h3>Authenticator devices</h3><p>Add a second device or authenticator app before relying on MFA as your only sign-in route.</p></div><button class="button button-primary" type="button" id="mfa-start-enroll">Set up an authenticator</button></div>
           <div id="mfa-factors-list" class="mfa-factor-list"><div class="empty-state">Loading authenticator devices…</div></div>
+          <p id="mfa-start-message" class="form-message" role="status" aria-live="polite"></p>
         </div>
         <div class="panel mfa-enrollment-panel hidden" id="mfa-enrollment-panel">
           <div class="panel-heading"><div><h3>Set up TOTP authenticator</h3><p>Scan this QR code with a compatible authenticator app. Keep the manual setup key private.</p></div></div>
@@ -472,7 +473,7 @@
 
   <script src="config.js"></script>
   <script src="auth-bootstrap.js"></script>
-  <script type="module" src="app.js?v=20261206-13"></script>
+  <script type="module" src="app.js?v=20261206-14"></script>
   <script nomodule src="nomodule-fallback.js"></script>
 </body>
 </html>
