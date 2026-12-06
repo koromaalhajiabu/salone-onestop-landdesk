@@ -123,3 +123,25 @@ LandDesk has a useful project-level workflow foundation, a meaningful set of dat
 However, the available evidence does not establish that all role boundaries work in practice, privileged MFA is activated, invitation email is reliable, recovery works, independent security testing has passed or an institution has approved the service and its data processing.
 
 **Keep the release at demonstration / pre-pilot status. Do not enter confidential or operational government records.** Move to a controlled pilot only after all Gate B evidence is completed and signed by the authorised sponsor.
+
+## 7. Platform Control Centre implementation — 6 December 2026
+
+A server-enforced Platform Control Centre was added after the initial audit:
+
+- System-wide Active, Read-only and Frozen modes.
+- Workspace suspension/restoration, using the existing `organizations.is_active` state.
+- Registered-user suspension/restoration in a private access-control table.
+- Restrictive database RLS gates on all 24 pre-existing application tables.
+- Server-side write guards on all 24 application tables to cover existing SECURITY DEFINER workflow functions.
+- Global access gates on Supabase Storage and additional workspace-state checks for project evidence and legacy application-document paths.
+- Private append-only control audit records with actor, scope, before/after state, reason and timestamp.
+- A JWT-protected `platform-user-access` Edge Function that applies or clears Supabase Auth bans without exposing the service-role key.
+- Mutating control operations require Platform Super Admin status, a verified TOTP factor and AAL2.
+
+The live database contains 27 public tables, all with RLS enabled. The 24 existing application tables have all four restrictive system mode policies and a write-guard trigger. The three new control tables have RLS enabled, no direct client grants and explicit direct-client deny policies. Anonymous function execution is denied for the control RPCs.
+
+A new read-only contract test, `supabase/tests/platform_control_contract.sql`, passed against the live database. A signed-in transaction simulation confirmed that the Platform Super Admin can read the control snapshot while unverified MFA is reported as not ready, and a system-mode mutation is denied without a verified TOTP/AAL2 session.
+
+**Current observed MFA state:** The account's TOTP factors remain `unverified` in the last live Auth database inspection. The Platform Control Centre therefore shows the current status but keeps destructive controls disabled until a factor is verified and the session reaches AAL2.
+
+**Still not tested:** Distinct-user end-to-end attempts for Frozen/Read-only behavior, workspace suspension, personnel suspension, Auth ban/restore, and cross-account Storage isolation. The connected workspace still has only one member. The control implementation has passed database contract checks; this is not an independent penetration test or institutional production approval.
