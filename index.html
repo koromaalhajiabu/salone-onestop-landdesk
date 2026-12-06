@@ -305,6 +305,55 @@
           <article class="stat-card"><span>Case records</span><strong id="platform-stat-cases">—</strong><small>Across all customer workspaces</small></article>
           <article class="stat-card"><span>Platform access</span><strong class="platform-live-state">Active</strong><small>Separate from workspace permissions</small></article>
         </div>
+
+        <section class="platform-control-centre" aria-labelledby="platform-control-centre-title">
+          <div class="platform-control-heading">
+            <div><span class="eyebrow">SYSTEM OWNER CONTROLS</span><h3 id="platform-control-centre-title">Platform Control Centre</h3>
+              <p>Pause the platform, restrict a workspace or suspend a user. Every change is enforced by the database and recorded in the control history.</p></div>
+            <div class="platform-mode-indicator"><small>Current platform mode</small><strong id="platform-current-mode" class="platform-control-mode platform-control-mode-active">Checking…</strong></div>
+          </div>
+          <div class="platform-control-grid">
+            <article class="platform-control-card platform-control-system">
+              <div class="platform-control-card-title"><span class="platform-control-number">01</span><div><h4>System-wide operation</h4><p>Controls ordinary user access across LandDesk.</p></div></div>
+              <form id="platform-system-control-form" class="platform-control-form">
+                <label>Platform mode<select id="platform-system-mode" required>
+                  <option value="active">Active — normal operation</option>
+                  <option value="read_only">Read-only — viewing permitted</option>
+                  <option value="frozen">Frozen — ordinary access paused</option>
+                </select></label>
+                <label>Reason for change<textarea id="platform-system-reason" rows="2" minlength="10" maxlength="500" required placeholder="Enter a clear operational or security reason"></textarea></label>
+                <button class="button button-primary" id="platform-system-submit" type="submit">Apply platform mode</button>
+                <p id="platform-system-message" class="form-message" role="status" aria-live="polite"></p>
+              </form>
+              <p class="platform-control-footnote">Your Platform Super Admin account retains recovery access during Read-only and Frozen modes. Changes require a verified authenticator and AAL2 session.</p>
+            </article>
+            <article class="platform-control-card">
+              <div class="platform-control-card-title"><span class="platform-control-number">02</span><div><h4>Workspace suspension</h4><p>Stops access to one workspace without affecting other workspaces.</p></div></div>
+              <form id="platform-workspace-control-form" class="platform-control-form">
+                <label>Workspace<select id="platform-control-workspace" required><option value="">Loading workspaces…</option></select></label>
+                <p id="platform-workspace-control-label" class="platform-control-state-copy">Choose a workspace to view its status.</p>
+                <label>Reason for change<textarea id="platform-workspace-control-reason" rows="2" minlength="10" maxlength="500" required placeholder="Why is this workspace being suspended or restored?"></textarea></label>
+                <button class="button button-outline" id="platform-workspace-control-submit" type="submit" disabled>Select a workspace</button>
+                <p id="platform-workspace-control-message" class="form-message" role="status" aria-live="polite"></p>
+              </form>
+            </article>
+            <article class="platform-control-card">
+              <div class="platform-control-card-title"><span class="platform-control-number">03</span><div><h4>Personnel access control</h4><p>Suspend or restore one registered account across the platform.</p></div></div>
+              <form id="platform-user-control-form" class="platform-control-form">
+                <label>Registered user's email<input id="platform-control-user-email" type="email" maxlength="254" autocomplete="off" required placeholder="staff@example.gov.sl"></label>
+                <label>Action<select id="platform-control-user-action" required><option value="suspend">Suspend account</option><option value="restore">Restore account</option></select></label>
+                <label>Reason for change<textarea id="platform-control-user-reason" rows="2" minlength="10" maxlength="500" required placeholder="State the reason for suspension or restoration"></textarea></label>
+                <button class="button button-outline" id="platform-user-control-submit" type="submit">Apply account action</button>
+                <p id="platform-user-control-message" class="form-message" role="status" aria-live="polite"></p>
+              </form>
+              <p class="platform-control-footnote">Platform Super Admin accounts are protected from this control. Suspension is not deletion; account records and history are retained.</p>
+            </article>
+          </div>
+          <article class="platform-control-history">
+            <div class="panel-heading"><div><h4>Platform control history</h4><p>Recent global mode changes, workspace suspensions and personnel access actions.</p></div><button class="button button-outline" type="button" id="platform-control-refresh">Refresh history</button></div>
+            <div id="platform-control-audit" class="platform-control-audit-list"><div class="empty-state">Control history will load here.</div></div>
+          </article>
+        </section>
         <section class="platform-core-section" aria-labelledby="platform-core-modules-title">
           <div class="platform-core-heading">
             <div>
@@ -473,7 +522,7 @@
 
   <script src="config.js"></script>
   <script src="auth-bootstrap.js"></script>
-  <script type="module" src="app.js?v=20261206-15"></script>
+  <script type="module" src="app.js?v=20261206-platform-controls-1"></script>
   <script nomodule src="nomodule-fallback.js"></script>
 </body>
 </html>
