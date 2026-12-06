@@ -691,7 +691,8 @@ export function createProjectOperations(context) {
       '<div class="project-report-actions"><button class="button button-outline" type="button" data-assurance-export="csv">Export CSV</button>' +
       '<button class="button button-outline" type="button" data-assurance-export="json">Download JSON</button>' +
       '<button class="button button-primary" type="button" data-assurance-export="print">Print report</button></div></div>' +
-      renderProjectAssuranceScorecard() +\n      '<div class="project-assurance-metrics">' +
+      renderProjectAssuranceScorecard() +
+      '<div class="project-assurance-metrics">' +
       assuranceMetricCard("Open work items", metrics.openWorkItems, metrics.workItemCount + " total work items", "neutral") +
       assuranceMetricCard("Overdue work items", metrics.overdueWorkItems, "Open items past their internal due date", metrics.overdueWorkItems ? "attention" : "neutral") +
       assuranceMetricCard("Open RAP / LRP commitments", metrics.openCommitments, metrics.commitmentCount + " total commitments", "neutral") +
@@ -1374,7 +1375,8 @@ export function createProjectOperations(context) {
       const open = event.target.closest("[data-project-open]");
       const tab = event.target.closest("[data-project-tab]");
       const remove = event.target.closest("[data-project-member-remove]");
-      const assuranceExport = event.target.closest("[data-assurance-export]");\n      const scorecardExport = event.target.closest("[data-scorecard-export]");
+      const assuranceExport = event.target.closest("[data-assurance-export]");
+      const scorecardExport = event.target.closest("[data-scorecard-export]");
       const compensationExport = event.target.closest("[data-compensation-export]");
       const toggle = event.target.closest("#project-create-toggle,#project-empty-create");
       const cancel = event.target.closest("#project-create-cancel");
@@ -1396,7 +1398,8 @@ export function createProjectOperations(context) {
       }
       if (cancel) { const form=$("#project-create-form"); if (form) form.hidden=true; }
       if (compensationExport) { try { exportCompensationCSV(); } catch(error) { message(error.message||"CSV export failed.",true); } return; }
-      if (scorecardExport) { try { exportProjectScorecardCSV(); } catch(error) { message(error.message || "Scorecard export failed.",true); } return; }\n      if (assuranceExport) {
+      if (scorecardExport) { try { exportProjectScorecardCSV(); } catch(error) { message(error.message || "Scorecard export failed.",true); } return; }
+      if (assuranceExport) {
         try { exportAssuranceReport(assuranceExport.dataset.assuranceExport); }
         catch (error) { message(error.message || "The report could not be generated.", true); }
         return;
