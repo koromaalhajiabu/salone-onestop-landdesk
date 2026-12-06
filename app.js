@@ -932,6 +932,10 @@ async function loadPlatformControls() {
   }
   platformControlSnapshot=data||{};
   const mode=platformControlSnapshot.mode||"active";
+  const mfaReady=platformControlSnapshot.mfa_ready===true;
+  $("#platform-system-submit").disabled=!mfaReady;
+  $("#platform-user-control-submit").disabled=!mfaReady;
+  setMessage("#platform-system-message",mfaReady?"Authenticator verified. Platform control actions are enabled.":"Platform status is visible, but all control changes are locked until you verify your authenticator and obtain an AAL2 session.",!mfaReady);
   $("#platform-current-mode").textContent=({active:"Active",read_only:"Read-only",frozen:"Frozen"})[mode]||mode;
   $("#platform-current-mode").className="platform-control-mode platform-control-mode-"+mode;
   $("#platform-system-mode").value=mode;
@@ -970,8 +974,8 @@ function updatePlatformWorkspaceControlButton() {
     label.textContent="Choose a workspace to view its status.";
     return;
   }
-  button.disabled=false;
-  button.textContent=item.is_active?"Suspend workspace":"Restore workspace";
+  button.disabled=platformControlSnapshot?.mfa_ready!==true;
+  button.textContent=platformControlSnapshot?.mfa_ready===true?(item.is_active?"Suspend workspace":"Restore workspace"):"Verify MFA to manage workspaces";
   label.textContent=item.name+" is currently "+(item.is_active?"active.":"suspended.");
 }
 
