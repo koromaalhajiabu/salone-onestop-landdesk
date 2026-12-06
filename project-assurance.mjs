@@ -1,7 +1,7 @@
 export const PROJECT_ROLE_PERMISSIONS = Object.freeze([
-  { role: "project_manager", label: "Project Manager", capabilities: ["work", "sites", "assets", "consultations", "commitments", "evidence"], limits: "No project team administration in the current interface." },
-  { role: "resettlement_lead", label: "Resettlement Lead", capabilities: ["work", "sites", "assets", "consultations", "commitments", "evidence"], limits: "Cannot manage project membership." },
-  { role: "social_safeguards", label: "Social Safeguards Officer", capabilities: ["work", "sites", "assets", "consultations", "commitments", "evidence"], limits: "Cannot manage project membership." },
+  { role: "project_manager", label: "Project Manager", capabilities: ["work", "sites", "assets", "consultations", "commitments", "evidence", "responsibilities"], limits: "No project team administration in the current interface." },
+  { role: "resettlement_lead", label: "Resettlement Lead", capabilities: ["work", "sites", "assets", "consultations", "commitments", "evidence", "responsibilities"], limits: "Cannot manage project membership." },
+  { role: "social_safeguards", label: "Social Safeguards Officer", capabilities: ["work", "sites", "assets", "consultations", "commitments", "evidence", "responsibilities"], limits: "Cannot manage project membership." },
   { role: "community_liaison", label: "Community Liaison", capabilities: ["work", "assets", "consultations", "evidence"], limits: "Cannot update sites or RAP/LRP commitments; cannot manage membership." },
   { role: "document_controller", label: "Document Controller", capabilities: ["evidence"], limits: "Evidence access only; no operational record writes." },
   { role: "auditor", label: "Auditor — read-only", capabilities: [], limits: "Can read permitted records and activity history; cannot write or upload." },
@@ -53,6 +53,7 @@ export function getProjectAssuranceMetrics(bundle = {}, asOf = new Date()) {
   const evidence = list(bundle.evidence);
   const sites = list(bundle.sites);
   const members = list(bundle.members);
+  const responsibilities = list(bundle.responsibilities);
   const today = dateKey(asOf);
 
   const openWorkItems = workItems.filter(item => isOpen(item.status));
@@ -99,7 +100,10 @@ export function getProjectAssuranceMetrics(bundle = {}, asOf = new Date()) {
     assetsNeedingFollowUp: assetsNeedingFollowUp.length,
     assetsAwaitingAuthority: assetsAwaitingAuthority.length,
     assetsWithExternalReference: assetsWithExternalReference.length,
-    activityCount: list(bundle.activity).length
+    activityCount: list(bundle.activity).length,
+    institutionalResponsibilityCount: responsibilities.length,
+    responsibilityItemsNeedingConfirmation: responsibilities.filter(item => ["proposed", "referred", "on_hold"].includes(item.coordination_status)).length,
+    overdueInstitutionalResponsibilities: responsibilities.filter(item => item.target_date && String(item.target_date).slice(0, 10) < today && item.coordination_status !== "completed").length
   };
 }
 
@@ -112,6 +116,7 @@ export function getProjectReadinessChecks(bundle = {}, asOf = new Date()) {
   const commitments = list(bundle.commitments);
   const members = list(bundle.members);
   const activity = list(bundle.activity);
+  const responsibilities = list(bundle.responsibilities);
   const metrics = getProjectAssuranceMetrics(bundle, asOf);
 
   const hasManager = members.some(member => member.role === "project_manager");
@@ -230,6 +235,19 @@ export function getProjectReadinessChecks(bundle = {}, asOf = new Date()) {
       : activity.length + " activity event(s) are available in the current snapshot."
   ));
 
+  const responsibilityFollowUps = responsibilities.filter(item => ["proposed", "referred", "on_hold"].includes(item.coordination_status));
+  const overdueResponsibilities = responsibilities.filter(item => item.target_date && String(item.target_date).slice(0, 10) < metrics.asOf && item.coordination_status !== "completed");
+  checks.push(check(
+    "institutional-responsibilities", "Institutional coordination", "Institutional responsibility coverage",
+    !responsibilities.length ? "not_assessed" : responsibilityFollowUps.length || overdueResponsibilities.length ? "review" : "pass",
+    responsibilityFollowUps.length + overdueResponsibilities.length,
+    !responsibilities.length
+      ? "No institutional coordination responsibilities have been recorded. Confirm which organisations and units need to coordinate on this project."
+      : responsibilityFollowUps.length || overdueResponsibilities.length
+        ? responsibilityFollowUps.length + " responsibility item(s) remain proposed, referred or on hold; " + overdueResponsibilities.length + " item(s) are past their coordination target date."
+        : responsibilities.length + " responsibility item(s) are recorded with no outstanding coordination status or overdue target date. Confirm the underlying mandate references with the issuing institutions."
+  ));
+
   const attentionCount = checks.filter(item => item.status === "attention").length;
   const reviewCount = checks.filter(item => item.status === "review").length;
   const assessedCount = checks.filter(item => item.status === "pass" || item.status === "attention" || item.status === "review").length;
@@ -263,7 +281,7 @@ export function buildProjectAssuranceReport(bundle = {}, generatedAt = new Date(
 
   return {
     reportType: "LandDesk Project Assurance Snapshot",
-    reportVersion: "1.0",
+    reportVersion: "1.1",
     generatedAt: generatedAt instanceof Date ? generatedAt.toISOString() : String(generatedAt),
     asOf: metrics.asOf,
     disclaimer: "Internal project-management snapshot only. Not a statutory approval, legal determination, title record, valuation, compensation decision or Government clearance.",
@@ -322,6 +340,19 @@ export function buildProjectAssuranceReport(bundle = {}, generatedAt = new Date(
         category: item.category, fileName: item.original_filename, mimeType: item.mime_type,
         fileSize: Number(item.file_size) || 0, notes: item.notes || "", createdAt: item.created_at
       })),
+      institutionalResponsibilities: list(bundle.responsibilities).map(item => ({
+        id: item.id,
+        responsibilityArea: item.responsibility_area,
+        responsibleInstitution: item.responsible_institution,
+        responsibleUnit: item.responsible_unit || "",
+        supportingInstitutions: list(item.supporting_institutions),
+        coordinationOwnerRole: item.coordination_owner_role,
+        responsibilitySummary: item.responsibility_summary,
+        externalMandateReference: item.external_mandate_reference || "",
+        targetDate: item.target_date || "",
+        coordinationStatus: item.coordination_status,
+        notes: item.notes || ""
+      })),
       team: members.map(member => ({
         accountReference: shortId(member.user_id), role: member.role,
         memberName: member.full_name || ""
@@ -379,6 +410,12 @@ export function toProjectAssuranceCSV(report) {
   for (const item of list(report.records?.evidence)) {
     rows.push(["Evidence file", item.fileName, item.category, "Stored", "",
       item.createdAt, item.parentType + ":" + item.parentId, item.notes, item.createdAt]);
+  }
+  for (const item of list(report.records?.institutionalResponsibilities)) {
+    rows.push(["Institutional coordination", item.responsibilityArea, item.responsibilitySummary,
+      item.coordinationStatus, item.responsibleInstitution + (item.responsibleUnit ? " · " + item.responsibleUnit : ""),
+      item.targetDate, item.externalMandateReference,
+      "Owner role: " + item.coordinationOwnerRole + "; Supporting institutions: " + list(item.supportingInstitutions).join("; ") + "; Notes: " + item.notes, ""]);
   }
   for (const item of list(report.records?.team)) {
     rows.push(["Team member", item.accountReference, item.memberName, item.role, item.accountReference, "", "", "", ""]);
