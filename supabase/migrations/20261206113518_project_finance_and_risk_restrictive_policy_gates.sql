@@ -1,0 +1,16 @@
+drop policy if exists platform_control_read_gate on public.project_compensation_tracking;
+drop policy if exists platform_control_insert_gate on public.project_compensation_tracking;
+drop policy if exists platform_control_update_gate on public.project_compensation_tracking;
+drop policy if exists platform_workspace_scope_read_gate on public.project_compensation_tracking;
+create policy platform_control_read_gate on public.project_compensation_tracking as restrictive for select to authenticated using (private.platform_control_read_allowed());
+create policy platform_control_insert_gate on public.project_compensation_tracking as restrictive for insert to authenticated with check (private.platform_control_write_allowed());
+create policy platform_control_update_gate on public.project_compensation_tracking as restrictive for update to authenticated using (private.platform_control_write_allowed()) with check (private.platform_control_write_allowed());
+create policy platform_workspace_scope_read_gate on public.project_compensation_tracking as restrictive for select to authenticated using (private.platform_project_read_allowed(project_id));
+drop policy if exists platform_control_read_gate on public.project_risks;
+drop policy if exists platform_control_insert_gate on public.project_risks;
+drop policy if exists platform_control_update_gate on public.project_risks;
+drop policy if exists platform_workspace_scope_read_gate on public.project_risks;
+create policy platform_control_read_gate on public.project_risks as restrictive for select to authenticated using (private.platform_control_read_allowed());
+create policy platform_control_insert_gate on public.project_risks as restrictive for insert to authenticated with check (private.platform_control_write_allowed());
+create policy platform_control_update_gate on public.project_risks as restrictive for update to authenticated using (private.platform_control_write_allowed()) with check (private.platform_control_write_allowed());
+create policy platform_workspace_scope_read_gate on public.project_risks as restrictive for select to authenticated using (private.platform_project_read_allowed(project_id));
