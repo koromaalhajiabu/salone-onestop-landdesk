@@ -88,7 +88,7 @@ function formatDate(value) { return new Date(value).toLocaleString("en-SL", {dat
 function statusClass(status) { return String(status || "").toLowerCase().replaceAll(" ", "-"); }
 function escapeHtml(value) { return String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;", "'":"&#39;"}[ch])); }
 function makeReference() { return `LD-${new Date().getFullYear()}-${Math.random().toString(36).slice(2,8).toUpperCase()}`; }
-function setMessage(selector, text, isError=false) { const el=$(selector); if (!el) return; el.textContent=text; el.style.color=isError ? "#a93832" : "#1d5b4f"; }
+function setMessage(selector, text, isError=false) { const el=$(selector); if (!el) return; el.textContent=text; el.classList.toggle("is-error", !!isError); }
 
 function hasWorkspaceRole(organizationId, roles) {
   return workspaceMemberships.some(member => member.organization_id === organizationId && roles.includes(member.role));
@@ -106,7 +106,7 @@ function canManageWorkspaceOperations() {
 
 function updateChrome() {
   $("#mode-pill").textContent = connected ? "CONNECTED WORKSPACE" : "DEMO MODE";
-  $("#connection-state").innerHTML = connected ? "<i style='background:#279764'></i> Supabase connected" : "<i></i> Local demo";
+  $("#connection-state").innerHTML = connected ? "<i class='is-connected'></i> Supabase connected" : "<i></i> Local demo";
   $("#demo-notice").classList.toggle("hidden", connected);
   $("#auth-button").textContent = currentUser ? "Sign out" : "Sign in";
   $("#profile-button").textContent = currentUser ? (currentUser.email || "U").slice(0,2).toUpperCase() : "KL";
@@ -1250,7 +1250,7 @@ async function handleAuthSubmit(event) {
       return;
     }
     if (authMode === "recovery") {
-      if (password.length < 8) throw new Error("Your new password must contain at least 8 characters.");
+      if (password.length < 12) throw new Error("Your new password must contain at least 12 characters.");
       const { error } = await supabase.auth.updateUser({ password });
       if (error) throw error;
       await supabase.auth.signOut();
@@ -1265,7 +1265,7 @@ async function handleAuthSubmit(event) {
     if (authMode === "signup") {
       const fullName = String(data.get("full_name") || "").trim();
       if (!fullName) throw new Error("Enter your full name.");
-      if (password.length < 8) throw new Error("Your password must contain at least 8 characters.");
+      if (password.length < 12) throw new Error("Your password must contain at least 12 characters.");
       const signupRedirect = new URL(window.location.href);
       signupRedirect.hash = "";
       const invitationToken = new URLSearchParams(window.location.search).get("invite");
@@ -1329,6 +1329,12 @@ function setAuthMode(mode) {
   $("#auth-message").textContent = "";
   $("#auth-email").required = !isRecovery;
   $("#auth-password").required = !isReset;
+  // The 12-character minimum is a *new-password* policy (sign-up, and the
+  // "choose a new password" recovery step). It must not be applied when
+  // simply signing in: an existing account's password may predate this
+  // policy and be shorter, and native HTML validation would otherwise block
+  // that correct password from ever being submitted, locking the user out.
+  $("#auth-password").minLength = isSignup || isRecovery ? 12 : 0;
   $("#auth-password").autocomplete = isSignup || isRecovery ? "new-password" : "current-password";
   $("#password-label-text").textContent = isRecovery ? "New password" : "Password";
   $("#auth-password").placeholder = isRecovery ? "Create a new password" : "Enter your password";
@@ -1647,10 +1653,10 @@ async function init() {
     syncAuthGate();
     setMessage("#auth-message", supabaseLoadError?.message || "Account access is not connected. Check the app configuration and refresh the page.", true);
     const state = $("#connection-state");
-    if (state) state.innerHTML = "<i style='background:#b93832'></i> Sign-in service unavailable";
+    if (state) state.innerHTML = "<i class='is-error'></i> Sign-in service unavailable";
   }
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
     navigator.serviceWorker.register("./sw.js").catch(err => console.warn("Service worker:", err));
   }
 }
-init().catch(error=>{console.error("Application startup failed:",error);setMessage("#auth-message","The application could not finish loading. Refresh the page and try again. If this continues, contact the platform administrator.",true);const state=$("#connection-state");if(state)state.innerHTML="<i style='background:#b93832'></i> Setup issue";});
+init().catch(error=>{console.error("Application startup failed:",error);setMessage("#auth-message","The application could not finish loading. Refresh the page and try again. If this continues, contact the platform administrator.",true);const state=$("#connection-state");if(state)state.innerHTML="<i class='is-error'></i> Setup issue";});

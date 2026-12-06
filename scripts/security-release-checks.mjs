@@ -9,7 +9,7 @@ const read = (path) => {
   return readFileSync(path, "utf8");
 };
 
-const browserFiles = ["app.js", "auth-bootstrap.js", "dashboard.js", "config.js", "sw.js"];
+const browserFiles = ["app.js", "auth-bootstrap.js", "dashboard.js", "project-operations.js", "nomodule-fallback.js", "config.js", "sw.js"];
 for (const path of browserFiles) {
   const source = read(path);
   const dangerousPatterns = [
@@ -21,16 +21,35 @@ for (const path of browserFiles) {
   for (const item of dangerousPatterns) {
     if (item.pattern.test(source)) failures.push(`${path} contains a possible ${item.label}.`);
   }
+  // A .style.* assignment or a style="" literal defeats the page's strict
+  // style-src CSP (no 'unsafe-inline'). Dynamic bar/progress widths must use
+  // the fixed .pw-N / .ph-N utility classes in styles.css instead.
+  if (/\.style\s*[.\[]/.test(source)) failures.push(`${path} sets an element's .style property, which requires a CSP style-src unsafe-inline exception.`);
+  if (/\bstyle\s*=\s*["'`]/.test(source)) failures.push(`${path} builds an inline style="" attribute, which requires a CSP style-src unsafe-inline exception.`);
 }
 
 const shell = read("sw.js");
-for (const asset of ["./auth-bootstrap.js", "./dashboard.js", "./config.js", "./app.js"]) {
+for (const asset of ["./auth-bootstrap.js", "./dashboard.js", "./config.js", "./app.js", "./project-operations.js", "./project-assurance.mjs", "./nomodule-fallback.js"]) {
   if (!shell.includes(asset)) failures.push(`PWA shell cache does not include ${asset}.`);
 }
 
 const html = read("index.html");
 if (!html.includes('<script src="auth-bootstrap.js"></script>')) {
   failures.push("Independent authentication bootstrap is not loaded before the app module.");
+}
+const cspMeta = html.match(/<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]+)"/i);
+if (!cspMeta) {
+  failures.push("index.html is missing its Content-Security-Policy meta tag.");
+} else if (/unsafe-inline/i.test(cspMeta[1])) {
+  failures.push("index.html's Content-Security-Policy must not include 'unsafe-inline'.");
+}
+if (/\son[a-z]+\s*=\s*["']/i.test(html)) {
+  failures.push("index.html contains an inline event-handler attribute (onclick=, onsubmit=, ...), which requires a CSP unsafe-inline exception.");
+}
+for (const [, attrs, body] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+  if (body.trim().length && !/\bsrc=/.test(attrs)) {
+    failures.push("index.html contains an inline <script> body, which requires a CSP unsafe-inline/hash exception.");
+  }
 }
 
 const migration = read("supabase/migrations/20261204215015_harden_private_function_execute_grants.sql").toLowerCase();

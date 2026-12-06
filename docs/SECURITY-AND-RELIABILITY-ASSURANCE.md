@@ -50,6 +50,15 @@ Run these tests with fictional records and dedicated test accounts only. Do not 
 
 Record the test account identifiers, test time, role, expected result, actual result and evidence reference. Never store passwords or recovery codes in the test report.
 
+## Frontend hardening (completed this review)
+
+- **Content-Security-Policy:** `index.html` now ships a `<meta>` CSP with no `unsafe-inline` exception: `script-src`, `style-src`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, and a documented `connect-src` allowlist limited to this Supabase project and the pinned `esm.sh` module URL. Every inline `<script>` body, inline event-handler attribute (`onclick=`, `onsubmit=`), and `style=""`/`.style.*` assignment was removed from the app shell and its scripts so the policy can be enforced without exceptions. `scripts/security-release-checks.mjs` and the GitHub Actions workflow now fail the build if any of these regress. Note: `frame-ancestors` cannot be enforced via `<meta>` (browsers ignore it there) and GitHub Pages cannot add the equivalent `X-Frame-Options`/`Content-Security-Policy` HTTP response header; enforcing anti-clickjacking at the HTTP layer requires fronting this origin with a host that can set response headers before an institutional go-live.
+- **Password policy unified:** The sign-up, password-recovery and invitation-acceptance flows all now require a minimum of 12 characters (previously 8 on sign-up/recovery vs. 12 on invitations). Existing sign-in is unaffected — the 12-character minimum only applies to *choosing* a new password, so an existing account's shorter, pre-policy password still works for sign-in.
+- **Static analysis:** A CodeQL workflow (`.github/workflows/codeql.yml`) now scans JavaScript on every push/PR to `main` and weekly on a schedule, using the `security-and-quality` query pack.
+- **Governance files:** Added `SECURITY.md` (private vulnerability-disclosure process and contact) and `LICENSE` (proprietary; institutional review and evaluation permitted, no redistribution license granted).
+
+These are code-level fixes verifiable from this repository; none of them substitute for the independent review, MFA rollout completion, restore rehearsal or institutional authorization steps below, which remain open.
+
 ## Open security actions
 
 - **Leaked-password protection:** Supabase Security Advisor reported this control as disabled. Enable it in the project's Auth password-security settings and rerun the advisor. The current integration does not expose an Auth configuration write tool, so this dashboard setting is still a manual action. See the [Supabase password security guide](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection).

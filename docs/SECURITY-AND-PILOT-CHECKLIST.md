@@ -21,14 +21,16 @@ This checklist is a pre-deployment control document. It does not certify the app
 - [ ] Ensure all exposed tables have row-level security enabled and least-privilege grants.
 - [ ] Confirm no service-role key, secret API key, database password or provider credential is present in client code or Git history.
 - [ ] Confirm Auth Site URL and exact production redirect URLs.
-- [ ] Configure supported password-strength and breached-password controls for the subscription tier in use.
+- [x] Client-side password-strength minimum unified at 12 characters across sign-up, recovery and invitation acceptance. **Still open:** Supabase's server-side breached-password control (leaked-password protection) is disabled and must be enabled in the Supabase dashboard — a client-side minimum length does not substitute for it.
 - [ ] Define rate limits, account lockout/abuse response and credential-recovery support.
 - [ ] Complete independent application security testing against the selected OWASP ASVS baseline.
 - [ ] Verify audit retention, log access, timestamp handling and protection against unauthorized modification.
 - [ ] Define encryption, backup frequency, restoration objectives, recovery-point objective (RPO), recovery-time objective (RTO) and run a restore drill.
 - [ ] For the current Free plan, schedule manual database exports and separate Storage object exports to an approved off-site destination; do not assume automated backups or PITR.
-- [ ] Complete dependency review, vulnerability scanning and change/deployment approval procedures.
+- [x] Automated static-analysis scanning (CodeQL, `security-and-quality` query pack) runs on every push/PR to `main` and weekly. **Still open:** a dependency/SCA scanner (e.g. GitHub Dependabot alerts, or `npm audit` equivalent) and a documented change/deployment approval procedure; this app currently has no `package.json`/lockfile, since its only runtime dependency (`@supabase/supabase-js`) loads from a CDN rather than a committed dependency tree — see `SECURITY.md` for the vulnerability-disclosure process this adds.
 - [ ] Perform load and resilience testing using realistic expected public-service demand.
+- [x] A private security-vulnerability disclosure process is documented (`SECURITY.md`) and repository licensing terms are documented (`LICENSE`).
+- [x] A Content-Security-Policy with no `unsafe-inline` exception is enforced on the main application page (`index.html`), with inline scripts, inline event handlers and inline styles eliminated from the app shell. **Still open:** `frame-ancestors`/`X-Frame-Options` cannot be set via `<meta>` or by GitHub Pages; enforcing it requires a hosting layer that can add response headers.
 
 ## Notification tests
 

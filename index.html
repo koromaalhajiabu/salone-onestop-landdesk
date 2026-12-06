@@ -5,16 +5,27 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#123b35">
   <meta name="description" content="LandDesk is a project-level land-access and resettlement assurance workspace for coordinating actions, commitments and evidence without duplicating statutory land systems.">
-  <script>
-    // Prevent a native browser navigation if the external app module fails to load.
-    document.addEventListener("submit", function (event) {
-      if (event.target && event.target.id === "auth-form") event.preventDefault();
-    }, true);
-  </script>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://esm.sh; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://pytfjomehpdmryetxtlo.supabase.co wss://pytfjomehpdmryetxtlo.supabase.co https://esm.sh; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <!--
+    Notes for whoever reviews this page's security headers:
+    - frame-ancestors (and X-Frame-Options, which has no meta-tag form at all) cannot be set by a
+      <meta> tag per the Fetch/CSP specs; GitHub Pages does not let a static site set custom
+      response headers either. If anti-clickjacking must be enforced at the HTTP layer rather than
+      only declared here, front this origin with a host that can add response headers (e.g. a
+      Cloudflare proxy, or a different static host with a headers config) before an institutional
+      go-live. See docs/SECURITY-AND-PILOT-CHECKLIST.md.
+    - script-src trusts https://esm.sh only because app.js dynamically imports the pinned
+      @supabase/supabase-js@2.58.0 build from it at runtime (see app.js). That import has no
+      Subresource Integrity check — browsers do not support the integrity attribute on dynamic
+      import() — so esm.sh is a trusted supply-chain dependency, not a sandboxed one. Self-hosting
+      a vendored copy of the library removes this trust requirement; see SECURITY.md.
+  -->
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <title>LandDesk | Project Delivery Assurance</title>
-  <link rel="stylesheet" href="styles.css?v=20261205-7">
+  <link rel="stylesheet" href="styles.css?v=20261206-8">
 </head>
 <body>
   <a class="skip-link" id="skip-link" href="#auth-title">Skip to main content</a>
@@ -48,7 +59,7 @@
           <h2 id="auth-title">Sign in to LandDesk</h2>
           <p id="auth-subtitle">Enter your registered account details to continue to the LandDesk project workspace.</p>
         </div>
-        <form id="auth-form" class="auth-form" method="post" action="#" onsubmit="event.preventDefault();if(this.dataset.authHandlerBound!==\u0027true\u0027){var m=document.getElementById(\u0027auth-message\u0027);if(m)m.textContent=\u0027The sign-in script did not initialize. Please reopen the app and contact the platform administrator if this continues.\u0027;}return false;" novalidate>
+        <form id="auth-form" class="auth-form" method="post" action="#" novalidate>
           <label id="name-field" class="hidden" for="auth-full-name">Full name
             <input id="auth-full-name" name="full_name" type="text" maxlength="120" autocomplete="name" placeholder="Your full name">
           </label>
@@ -57,7 +68,7 @@
           </label>
           <label id="password-field-label" for="auth-password"><span id="password-label-text">Password</span>
             <span class="password-field">
-              <input id="auth-password" name="password" type="password" required minlength="8" autocomplete="current-password" placeholder="Enter your password">
+              <input id="auth-password" name="password" type="password" required autocomplete="current-password" placeholder="Enter your password">
               <button id="toggle-password" class="password-toggle" type="button" aria-label="Show password" aria-pressed="false">Show</button>
             </span>
           </label>
@@ -65,7 +76,7 @@
             <span class="auth-form-hint">Enter your registered email address (not your account name) and password.</span>
             <button id="forgot-password" class="text-button" type="button">Forgot password?</button>
           </div>
-          <button class="button button-primary auth-submit" id="auth-submit" type="button" onclick="var f=document.getElementById('auth-form');if(!f||f.dataset.authHandlerBound!=='true'){var m=document.getElementById('auth-message');if(m)m.textContent='The sign-in application script has not loaded. Check your connection and reopen this page. If the message remains, the administrator must repair the app loading issue.';}">Sign in</button>
+          <button class="button button-primary auth-submit" id="auth-submit" type="button">Sign in</button>
           <p id="auth-message" class="form-message" role="status" aria-live="polite"></p>
           <div class="auth-switch"><span id="auth-switch-prompt">New to LandDesk?</span><button class="text-button" id="auth-mode-toggle" type="button">Create an account</button></div>
         </form>
@@ -459,10 +470,9 @@
   </dialog>
   <dialog id="case-dialog" class="case-dialog"><div class="dialog-head"><div><span class="eyebrow">CASE DETAILS</span><h3 id="detail-title">Case file</h3></div><button class="close-button" id="close-case-dialog" aria-label="Close">×</button></div><div id="case-detail-content"></div></dialog>
 
-  <script>document.getElementById("auth-year").textContent = new Date().getFullYear();</script>
   <script src="config.js"></script>
   <script src="auth-bootstrap.js"></script>
-  <script type="module" src="app.js?v=20261205-12"></script>
-  <script nomodule>document.body.innerHTML='<p>This app needs a modern browser with JavaScript modules enabled.</p>';</script>
+  <script type="module" src="app.js?v=20261206-13"></script>
+  <script nomodule src="nomodule-fallback.js"></script>
 </body>
 </html>

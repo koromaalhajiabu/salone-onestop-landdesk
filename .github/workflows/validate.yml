@@ -8,6 +8,8 @@ on:
       - "auth-bootstrap.js"
       - "dashboard.js"
       - "project-operations.js"
+      - "project-assurance.mjs"
+      - "nomodule-fallback.js"
       - "config.js"
       - "sw.js"
       - "index.html"
@@ -42,6 +44,7 @@ jobs:
           node --check dashboard.js
           node --check project-operations.js
           node --check project-assurance.mjs
+          node --check nomodule-fallback.js
           node --check config.js
           node --check sw.js
           node --check scripts/security-release-checks.mjs
@@ -77,8 +80,32 @@ jobs:
           const closes = (stripped.match(/\}/g) || []).length;
           if (opens !== closes) throw new Error(`CSS brace mismatch: ${opens} opening, ${closes} closing.`);
           const sw = readFileSync('sw.js', 'utf8');
-          for (const asset of ['./', './index.html', './styles.css', './config.js', './app.js', './auth-bootstrap.js', './dashboard.js', './project-operations.js', './project-assurance.mjs', './manifest.webmanifest', './icon.svg']) {
+          for (const asset of ['./', './index.html', './styles.css', './config.js', './app.js', './auth-bootstrap.js', './dashboard.js', './project-operations.js', './project-assurance.mjs', './nomodule-fallback.js', './manifest.webmanifest', './icon.svg']) {
             if (!sw.includes(asset)) throw new Error('Service worker does not precache ' + asset);
           }
           console.log(`CSS check passed: ${opens} balanced rules; PWA asset list passed.`);
+          NODE
+
+      - name: Check Content-Security-Policy and absence of inline scripts/handlers
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs';
+          const html = readFileSync('index.html', 'utf8');
+          const cspMatch = html.match(/<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]+)"/i);
+          if (!cspMatch) throw new Error('No Content-Security-Policy meta tag found in index.html.');
+          const csp = cspMatch[1];
+          if (/unsafe-inline/i.test(csp)) throw new Error("CSP must not include 'unsafe-inline'.");
+          if (!/object-src\s+'none'/i.test(csp)) throw new Error("CSP must set object-src 'none'.");
+          if (!/frame-ancestors\s+'none'/i.test(csp)) throw new Error("CSP must set frame-ancestors 'none' (note: <meta> cannot enforce this at the HTTP layer; see the comment above the tag).");
+          // Every <script> in the page must load an external file; no inline script bodies.
+          const scriptTags = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
+          for (const [, attrs, body] of scriptTags) {
+            if (body.trim().length && !/\bsrc=/.test(attrs)) {
+              throw new Error('index.html contains an inline <script> body, which requires a CSP unsafe-inline/hash exception: ' + body.slice(0, 60));
+            }
+          }
+          // No inline event-handler attributes (onclick=, onsubmit=, etc.), which also require 'unsafe-inline'.
+          const inlineHandlers = [...html.matchAll(/\son[a-z]+\s*=\s*["']/gi)];
+          if (inlineHandlers.length) throw new Error(`index.html contains ${inlineHandlers.length} inline event-handler attribute(s) (onclick=, onsubmit=, ...), which require a CSP unsafe-inline exception.`);
+          console.log('CSP check passed: strict policy present, no inline script bodies or event-handler attributes.');
           NODE

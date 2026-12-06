@@ -27,6 +27,8 @@ See:
 - [Project Role Permission and Acceptance Tests](docs/PROJECT-ROLE-ACCEPTANCE-TESTS.md)
 - [Security Hardening and Pilot Acceptance Record](docs/SECURITY-HARDENING-AND-PILOT-ACCEPTANCE.md)
 - [Production Readiness and Controlled Pilot Release Plan](docs/PRODUCTION-READINESS-AND-CONTROLLED-PILOT.md)
+- [Reporting a security vulnerability](SECURITY.md)
+- [License and usage terms](LICENSE)
 
 ## Implemented project-operations foundation
 

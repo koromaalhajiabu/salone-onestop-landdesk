@@ -5,6 +5,10 @@ const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({
   "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
 }[char]));
 const dateLabel = value => value ? new Date(value + (String(value).length === 10 ? "T12:00:00" : "")).toLocaleDateString("en-SL",{year:"numeric",month:"short",day:"numeric"}) : "—";
+// Rounds to the nearest 5% step so progress bars can use a fixed CSS width/height
+// utility class (styles.css .pw-N / .ph-N) instead of an inline "style" attribute,
+// which keeps the page compatible with a strict style-src Content-Security-Policy.
+const pctClass = (value, prefix = "pw") => prefix + "-" + Math.max(0, Math.min(100, Math.round((Number(value) || 0) / 5) * 5));
 const WORKSTREAMS = [
   ["land_access","Project land-access coordination"],
   ["affected_asset","Affected-asset and impact verification"],
@@ -359,7 +363,7 @@ export function createProjectOperations(context) {
     const percent = total ? Math.round((completed / total) * 100) : 0;
     return '<div class="project-assurance-progress-row"><div><span>' + escapeHtml(label) +
       '</span><b>' + (total ? percent + "%" : "No records") + '</b></div>' +
-      '<div class="project-assurance-progress-track"><span style="width:' + percent + '%"></span></div>' +
+      '<div class="project-assurance-progress-track"><span class="' + pctClass(percent, "pw") + '"></span></div>' +
       '<small>' + completed + ' of ' + total + ' recorded as completed</small></div>';
   }
 
