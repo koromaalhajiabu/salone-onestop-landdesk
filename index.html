@@ -17,7 +17,7 @@
       Cloudflare proxy, or a different static host with a headers config) before an institutional
       go-live. See docs/SECURITY-AND-PILOT-CHECKLIST.md.
     - script-src trusts https://esm.sh only because app.js dynamically imports the pinned
-      @supabase/supabase-js@2.58.0 build from it at runtime (see app.js). That import has no
+      @supabase/supabase-js@2.120.0 build from it at runtime (see app.js). That import has no
       Subresource Integrity check — browsers do not support the integrity attribute on dynamic
       import() — so esm.sh is a trusted supply-chain dependency, not a sandboxed one. Self-hosting
       a vendored copy of the library removes this trust requirement; see SECURITY.md.
@@ -546,7 +546,7 @@
 
   <script src="config.js"></script>
   <script src="auth-bootstrap.js"></script>
-  <script type="module" src="app.js?v=20261206-session-start-8"></script>
+  <script type="module" src="app.js?v=20261206-session-start-9"></script>
   <script nomodule src="nomodule-fallback.js"></script>
 </body>
 </html>
