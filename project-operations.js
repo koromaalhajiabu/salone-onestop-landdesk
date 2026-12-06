@@ -653,7 +653,7 @@ export function createProjectOperations(context) {
       assuranceProgress("Work items", metrics.completedWorkItems, metrics.workItemCount) +
       assuranceProgress("RAP / LRP commitments", metrics.completedCommitments, metrics.commitmentCount) +
       '<div class="project-assurance-mini-summary"><span><b>' + metrics.siteCount + '</b> sites</span><span><b>' + metrics.assetReferenceCount + '</b> asset references</span><span><b>' + metrics.teamMemberCount + '</b> team members</span><span><b>' + metrics.activityCount + '</b> recent activity entries</span></div>' +
-      '<button class="button button-outline project-readiness-link" type="button" data-project-tab="readiness">Open project readiness review</button></section></div>' +
+      '<button class="button button-outline project-readiness-link" type="button" data-project-tab="readiness">Open project readiness review</button><button class="button button-primary project-readiness-link" type="button" data-project-tab="monitoring">Open independent monitoring &amp; verification</button></section></div>' +
       renderProjectRoleMatrix() +
       '<p class="project-assurance-disclaimer">This dashboard is an internal management snapshot from records visible to your account. It is not a statutory approval, legal determination, title record, official valuation, compensation decision or Government clearance.</p>';
   }
