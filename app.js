@@ -78,7 +78,7 @@ let projectOperationsLoadError = null;
 async function loadProjectOperations() {
   if (projectOperations) return projectOperations;
   try {
-    const moduleUrl = "./project-operations.js?v=20261206-lazy-project-ops-4";
+    const moduleUrl = "./project-operations.js";
     const { createProjectOperations } = await import(moduleUrl);
     projectOperations = createProjectOperations({getSupabase:()=>supabase,getUser:()=>currentUser,getOrgId:()=>orgId,canManage:()=>canManageWorkspaceOperations()});
     projectOperations.bind();
