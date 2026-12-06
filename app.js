@@ -88,7 +88,8 @@ async function loadProjectOperations() {
     console.error("Project workspace module failed to load:", error);
     const message = $("#project-ops-message");
     if (message) {
-      message.textContent = "The project workspace did not load. Sign-in remains available. Refresh the page or contact the platform administrator if this continues.";
+      const reason = error instanceof Error && error.message ? error.message : "Unknown module loading error";
+      message.textContent = "Project workspace failed to initialise: " + reason + ". Sign-in remains available. Refresh the page after the repair is deployed.";
       message.classList.add("is-error");
     }
     return null;
