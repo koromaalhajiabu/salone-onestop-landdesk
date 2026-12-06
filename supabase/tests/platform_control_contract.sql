@@ -114,6 +114,13 @@ BEGIN
     RAISE EXCEPTION 'Database maintenance bypass for the privileged postgres/supabase_admin session is missing.';
   END IF;
 
+  SELECT pg_get_functiondef('private.set_project_responsibility_updated_by()'::regprocedure) INTO v_definition;
+  IF position('new.project_idisdistinctfromold.project_id' in replace(v_definition,' ',''))=0
+     OR position('new.created_byisdistinctfromold.created_by' in replace(v_definition,' ',''))=0
+     OR position('new.idisdistinctfromold.id' in replace(v_definition,' ',''))=0 THEN
+    RAISE EXCEPTION 'Institutional responsibility identity, project assignment or creator immutability guard is missing.';
+  END IF;
+
   IF (SELECT mode FROM public.platform_control_state WHERE singleton=true) NOT IN ('active','read_only','frozen') THEN
     RAISE EXCEPTION 'Platform mode state is invalid.';
   END IF;
