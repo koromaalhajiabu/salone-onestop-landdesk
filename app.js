@@ -581,7 +581,7 @@ async function showLoginMfaGate(verifiedFactors) {
   $("#auth-title").textContent="Verify your sign-in";
   $("#auth-subtitle").textContent="Enter the current code from your registered authenticator to continue.";
   syncAuthGate();
-  try { await startLoginMfaChallenge(); }
+  try { await awaitStage(startLoginMfaChallenge(),"Authenticator challenge"); }
   catch(error) { setMessage("#mfa-login-message",error?.message||"Could not start authenticator verification.",true); }
 }
 
@@ -767,21 +767,25 @@ function awaitStage(promise, stage, timeoutMs = 15000) {
 }
 
 let connectedDataLoadPromise = null;
+let authLoadStage = "Preparing secure account access";
 function setAuthProgress(message) {
-  if ($("#auth-message") && !$("#app-shell").hidden) return;
-  setMessage("#auth-message", message);
+  authLoadStage = String(message || "Preparing secure account access");
+  // Keep the latest stage even while the workspace shell is visible. If a
+  // later refresh fails and the auth gate is reopened, it must not show stale text.
+  setMessage("#auth-message", authLoadStage);
 }
 function loadConnectedData(sessionOverride = null) {
   if (connectedDataLoadPromise) return connectedDataLoadPromise;
   connectedDataLoadPromise = loadConnectedDataOnce(sessionOverride)
     .catch(error => {
-      console.error("Account initialisation failed:", error);
+      const detail = error?.message || "Unknown startup error";
+      console.error("Account initialisation failed during [" + authLoadStage + "]:", error);
       forceAuthScreen = true;
       $("#auth-form").classList.remove("hidden");
       $("#mfa-login-panel").classList.add("hidden");
       updateChrome();
       syncAuthGate();
-      setMessage("#auth-message", "Sign-in was recognised, but account setup could not finish: " + (error?.message || "Unknown startup error"), true);
+      setMessage("#auth-message", "Account setup stopped during: " + authLoadStage + ". " + detail + " Your account has not been locked. Retry after checking the connection.", true);
       return null;
     })
     .finally(() => {
@@ -873,7 +877,7 @@ async function loadConnectedDataOnce(sessionOverride = null) {
   const invitationToken = new URLSearchParams(window.location.search).get("invite");
   if (invitationToken) {
     setAuthProgress("Checking your workspace invitation…");
-    const {data:invitationResult,error:invitationError}=await supabase.rpc("accept_workspace_invitation",{p_token:invitationToken});
+    const {data:invitationResult,error:invitationError}=await awaitStage(supabase.rpc("accept_workspace_invitation",{p_token:invitationToken}),"Workspace invitation verification");
     const cleanUrl=new URL(window.location.href);
     const needsPasswordSetup=cleanUrl.searchParams.get("set_password")==="1";
     cleanUrl.searchParams.delete("invite");cleanUrl.searchParams.delete("set_password");
@@ -885,32 +889,35 @@ async function loadConnectedDataOnce(sessionOverride = null) {
     }
   }
   setAuthProgress("Security checks passed. Loading your account permissions…");
-  const {data:platformRole,error:platformRoleError}=await supabase.from("platform_admins").select("role").eq("user_id",currentUser.id).eq("is_active",true).maybeSingle();
+  const {data:platformRole,error:platformRoleError}=await awaitStage(supabase.from("platform_admins").select("role").eq("user_id",currentUser.id).eq("is_active",true).maybeSingle(),"Platform role lookup");
   if(platformRoleError) console.warn("Platform role lookup:",platformRoleError.message);
   isPlatformSuperAdmin=platformRole?.role==="platform_super_admin";
   setAuthProgress("Loading your workspace membership…");
-  const {data:members,error:memberError}=await supabase.from("organization_members").select("organization_id, role").eq("user_id",currentUser.id);
+  const {data:members,error:memberError}=await awaitStage(supabase.from("organization_members").select("organization_id, role").eq("user_id",currentUser.id),"Workspace membership lookup");
   if(memberError) console.warn("Membership lookup:",memberError.message);
   workspaceMemberships=members||[];
   isStaff=!!members?.some(m=>["owner","admin","officer","reviewer","auditor"].includes(m.role));
   canReview=!!members?.some(m=>["owner","admin","officer","reviewer"].includes(m.role));
   orgId=members?.[0]?.organization_id||null;
   setAuthProgress("Loading workspace services…");
-  const {data:svc, error:serviceError}=await supabase.from("service_catalog").select("id, name, organization_id, department_name").eq("is_active",true).order("name");
+  const {data:svc, error:serviceError}=await awaitStage(supabase.from("service_catalog").select("id, name, organization_id, department_name").eq("is_active",true).order("name"),"Workspace service catalogue lookup");
   if(serviceError) console.warn("Service catalogue:",serviceError.message);
   services=svc||[];
   setAuthProgress("Loading project work items…");
   let query=supabase.from("applications").select("*").order("updated_at",{ascending:false}).limit(200);
   if(!isStaff) query=query.eq("applicant_user_id",currentUser.id);
-  const {data,error}=await query;
+  const {data,error}=await awaitStage(query,"Project work item lookup");
   if(error){console.error(error);cases=[];setMessage("#form-message","Could not load project work items. Check the database setup and access policies.",true);} else cases=(data||[]).map(row=>({...row, service_type:row.service_name||row.service_type||"Project work item", documents:row.document_checklist||{}}));
   setAuthProgress("Loading workspace activity…");
-  const {data:events,error:eventError}=await supabase.from("application_events").select("id, application_id, action, actor_label, created_at, applications(reference_code)").order("created_at",{ascending:false}).limit(100);
+  const {data:events,error:eventError}=await awaitStage(supabase.from("application_events").select("id, application_id, action, actor_label, created_at, applications(reference_code)").order("created_at",{ascending:false}).limit(100),"Workspace activity lookup");
   audit=eventError?[]:(events||[]).map(ev=>({id:ev.id,reference_code:ev.applications?.reference_code||"Case",action:ev.action,actor:ev.actor_label||"System",at:ev.created_at}));
   updateChrome();refreshViews();syncAuthGate();
   setAuthProgress("Loading your notifications…");
-  await loadNotifications();
-  if(isPlatformSuperAdmin) { setAuthProgress("Loading administrator workspace details…"); await loadPlatformAdminOverview(); }
+  await awaitStage(loadNotifications(),"Notification loading");
+  if(isPlatformSuperAdmin) {
+    setAuthProgress("Loading administrator workspace details…");
+    await awaitStage(loadPlatformAdminOverview(),"Administrator workspace loading");
+  }
 }
 
 
@@ -1912,8 +1919,25 @@ async function init() {
         syncAuthGate();
         return;
       }
-      if (event === "SIGNED_OUT") forceAuthScreen = false;
-      setTimeout(loadConnectedData, 0);
+
+      // INITIAL_SESSION is handled by the explicit loadConnectedData() call
+      // immediately below. Token refreshes do not require a full workspace
+      // reload; doing so can race an existing load and expose stale auth text.
+      if (event === "INITIAL_SESSION" || event === "TOKEN_REFRESHED" || event === "USER_UPDATED") return;
+
+      if (event === "SIGNED_OUT") {
+        currentUser = null;
+        forceAuthScreen = false;
+        setTimeout(() => loadConnectedData(null), 0);
+        return;
+      }
+
+      if (event === "SIGNED_IN") {
+        // The sign-in submit handler also starts the load. Avoid a second
+        // complete bootstrap after that same account has already loaded.
+        if (session?.user?.id && currentUser?.id === session.user.id && !forceAuthScreen) return;
+        setTimeout(() => loadConnectedData(session || null), 0);
+      }
     });
     await loadConnectedData();
   } else {
