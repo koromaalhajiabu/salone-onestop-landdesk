@@ -1,4 +1,3 @@
-import { createProjectOperations } from "./project-operations.js";
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const cfg = window.SALONE_CONFIG || {};
@@ -73,7 +72,28 @@ const pilotAcceptanceScenarios = Object.freeze([
 let pilotAcceptanceRows = [];
 let pilotAcceptanceOrganizationId = null;
 let readinessOrganizationId = null;
-const projectOperations = createProjectOperations({getSupabase:()=>supabase,getUser:()=>currentUser,getOrgId:()=>orgId,canManage:()=>canManageWorkspaceOperations()});
+let projectOperations = null;
+let projectOperationsLoadError = null;
+
+async function loadProjectOperations() {
+  if (projectOperations) return projectOperations;
+  try {
+    const moduleUrl = "./project-operations.js?v=20261206-lazy-project-ops-4";
+    const { createProjectOperations } = await import(moduleUrl);
+    projectOperations = createProjectOperations({getSupabase:()=>supabase,getUser:()=>currentUser,getOrgId:()=>orgId,canManage:()=>canManageWorkspaceOperations()});
+    projectOperations.bind();
+    return projectOperations;
+  } catch (error) {
+    projectOperationsLoadError = error;
+    console.error("Project workspace module failed to load:", error);
+    const message = $("#project-ops-message");
+    if (message) {
+      message.textContent = "The project workspace did not load. Sign-in remains available. Refresh the page or contact the platform administrator if this continues.";
+      message.classList.add("is-error");
+    }
+    return null;
+  }
+}
 
 const demoCases = [
   {id:"demo-1",reference_code:"LD-2026-00421",client_name:"Project Liaison A",client_phone:"+232 00 000 001",service_type:"Affected-asset and impact verification",priority:"Normal",district:"Western Area Urban",chiefdom:"Western Area",locality:"Wilberforce",parcel_reference:"DEMO-PROJECT-WORK-018",details:"Project team requests a review of an affected-asset reference and confirmation of outstanding evidence. Fictional training record.",documents:{identity:false,plan:true,deed:false,receipt:true},status:"Under review",created_at:"2026-12-02T09:30:00Z",updated_at:"2026-12-03T11:15:00Z",review_note:"Check whether the external survey or asset reference is recorded before routing."},
@@ -156,7 +176,10 @@ function showView(view) {
   if (view === "audit") renderAudit();
   if (view === "backup-recovery") renderBackupReadiness();
   if (view === "case-assignments") loadCaseAssignments();
-  if (view === "project-operations") projectOperations.load();
+  if (view === "project-operations") {
+    if (projectOperations) projectOperations.load();
+    else void loadProjectOperations().then(module => module?.load());
+  }
   if (view === "approval-queue") loadApprovalQueue();
   if (view === "platform-admin") loadPlatformWorkspaceMembers();
   if (view === "readiness-centre") loadLandDeskReadinessCentre();
@@ -1720,8 +1743,6 @@ function bindEvents(){
     authForm.addEventListener("submit", handleAuthSubmit);
     authForm.dataset.authHandlerBound = "true";
   }
-  try { projectOperations.bind(); }
-  catch (error) { console.error("Project operations event setup failed:", error); }
   $$(".nav-btn").forEach(btn=>btn.addEventListener("click",()=>showView(btn.dataset.view)));
   document.addEventListener("click",event=>{
     const goto=event.target.closest("[data-goto]");
@@ -1836,9 +1857,21 @@ function bindEvents(){
 }
 
 async function init() {
-  // Bind the sign-in interface before waiting for any third-party network module.
-  bindEvents();
+  // The authentication path must not depend on optional project-workspace modules.
+  const authForm = $("#auth-form");
+  if (authForm && !authForm.dataset.authHandlerBound) {
+    authForm.addEventListener("submit", handleAuthSubmit);
+    authForm.dataset.authHandlerBound = "true";
+  }
   setAuthMode("signin");
+
+  // Bind the remaining interface defensively. An unrelated panel error must not
+  // disable sign-in or prevent the Supabase client from loading.
+  try { bindEvents(); }
+  catch (error) { console.error("Non-authentication interface setup failed:", error); }
+
+  // Load project operations independently after the sign-in controls are live.
+  void loadProjectOperations();
   await loadSupabaseClient();
   if (connected && supabase) {
     supabase.auth.onAuthStateChange((event, session) => {
